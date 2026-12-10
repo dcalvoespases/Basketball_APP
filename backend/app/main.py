@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import scheduler
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="ACB app backend", version="1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.db_path = settings.db_path
+    app.add_middleware(GZipMiddleware, minimum_size=1024)  # player pages carry every shot; matches are ~200 KB
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"],
                        allow_headers=["*"])
     app.include_router(router)

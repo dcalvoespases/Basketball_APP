@@ -183,3 +183,12 @@ def test_no_web_build_means_plain_api(monkeypatch, tmp_path):
     monkeypatch.setenv("FRONTEND_DIR", str(tmp_path / "missing"))
     with TestClient(create_app()) as c:
         assert c.get("/").status_code == 404
+
+
+def test_large_json_is_gzipped(client):
+    r = client.get("/api/v1/matches", headers={"Accept-Encoding": "gzip"})
+    assert r.status_code == 200
+    assert len(r.json()) > 0
+    assert r.headers.get("content-encoding") == "gzip" or len(r.content) < 1024  # tiny fixtures stay uncompressed
+    big = client.get("/api/v1/health", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in big.headers

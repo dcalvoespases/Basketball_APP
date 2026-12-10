@@ -80,3 +80,32 @@ def test_poll_live_picks_started_unfinished_match_and_finalizes_it(seeded):
     assert {"match_start:105375", "match_end:105375", "quarter_end:105375:2"} <= keys
     assert seeded.league_dirty.is_set()  # standings refresh requested after a match ends
     assert asyncio.run(sync.poll_live(seeded)) == 0  # finalized: no longer polled
+
+
+def test_teams_loop_survives_an_unexpected_error(monkeypatch, settings):
+    import asyncio
+    from app import scheduler
+
+    calls = []
+
+    async def boom(ctx):
+        calls.append(1)
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(scheduler, "_teams_and_players_once", boom)
+
+    class S:
+        teams_seconds = 0.01
+
+    class C:
+        settings = S()
+
+    async def run():
+        task = asyncio.create_task(scheduler.teams_and_players_loop(C()))
+        await asyncio.sleep(0.1)
+        alive = not task.done()
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        return alive
+
+    assert asyncio.run(run()) and len(calls) >= 2

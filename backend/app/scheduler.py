@@ -33,12 +33,15 @@ async def league_loop(ctx: Ctx):
             pass
 
 
+async def _teams_and_players_once(ctx: Ctx):
+    await run_job(ctx, "teams_list", sync.sync_teams_list)
+    await sync.sync_all_teams(ctx)
+    await sync.sync_players(ctx)
+
+
 async def teams_and_players_loop(ctx: Ctx):
-    while True:
-        await run_job(ctx, "teams_list", sync.sync_teams_list)
-        await sync.sync_all_teams(ctx)
-        await sync.sync_players(ctx)
-        await asyncio.sleep(ctx.settings.teams_seconds)
+    # through _every so an unexpected error (e.g. a locked database) cannot kill the loop for good
+    await _every(ctx.settings.teams_seconds, _teams_and_players_once, ctx)
 
 
 async def backfill_loop(ctx: Ctx):
