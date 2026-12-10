@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View, type RefreshControlProps } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
-import { space } from '@/theme/tokens';
+import { maxContentWidth, space } from '@/theme/tokens';
 
 import { SettingsButton } from './SettingsButton';
 import { T } from './ui';
@@ -24,9 +24,11 @@ export function useRefresh(refetchers: (() => Promise<unknown>)[]): RefreshContr
 export function TabHeader({ title }: { title: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top + space.sm, paddingLeft: space.lg, paddingRight: space.sm, paddingBottom: space.xs, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <T v="display" accessibilityRole="header">{title}</T>
-      <SettingsButton />
+    <View style={{ paddingTop: insets.top + space.sm, paddingBottom: space.xs }}>
+      <View style={{ width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingLeft: space.lg, paddingRight: space.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T v="display" accessibilityRole="header">{title}</T>
+        <SettingsButton />
+      </View>
     </View>
   );
 }
@@ -35,7 +37,7 @@ export function Page({ children, refresh }: { children: ReactNode; refresh?: Ref
   const { colors } = useTheme();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
-      contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+      contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl * 2, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );

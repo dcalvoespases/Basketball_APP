@@ -9,6 +9,7 @@ import { API_BASE_URL } from '@/api/client';
 import type { EventType } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { Page } from '@/components/Screen';
+import { PressableScale } from '@/components/motion';
 import { Card, Section, Segmented, T, TeamLogo } from '@/components/ui';
 import { LANG_CODES, resources, type LangCode } from '@/i18n/languages';
 import { usePrefs, type ThemeMode } from '@/state/prefs';
@@ -20,12 +21,12 @@ const NOTIF: EventType[] = ['match_start', 'quarter_end', 'match_end', 'top_play
 function PickRow({ id, name, logo, selected, onPick }: { id: number | null; name: string; logo?: string | null; selected: boolean; onPick: (id: number | null) => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onPick(id)}
+    <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onPick(id)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 6, paddingHorizontal: space.lg }}>
       {id == null ? <View style={{ width: 32 }} /> : <TeamLogo uri={logo} size={32} />}
       <T style={{ flex: 1 }}>{name}</T>
       {selected ? <Icon name="check" color={colors.accent} /> : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 

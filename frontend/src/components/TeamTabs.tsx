@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useCalendar, useRoster, useTeamNews } from '@/api/hooks';
 import type { CalendarEntry, RosterPlayer, TeamBrief } from '@/api/types';
@@ -10,6 +10,7 @@ import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
+import { PressableScale } from './motion';
 import { NewsRow } from './NewsViews';
 import { useRefresh } from './Screen';
 import { Avatar, Badge, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, OfflineNotice } from './ui';
@@ -104,8 +105,8 @@ function RosterRow({ p, onPress, last }: { p: RosterPlayer; onPress: () => void;
     </View>
   );
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
+    <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
       <Avatar uri={p.photo} name={p.name} size={44} />
       <View style={{ flex: 1, gap: 2 }}>
         <T v="label" numberOfLines={1}>{p.name}</T>
@@ -116,7 +117,7 @@ function RosterRow({ p, onPress, last }: { p: RosterPlayer; onPress: () => void;
         </View>
       </View>
       {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
-    </Pressable>
+    </PressableScale>
   );
 }
 

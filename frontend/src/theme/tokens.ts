@@ -9,6 +9,7 @@ export type ThemeColors = {
   surface: string; // cards
   surfaceAlt: string; // chips, inputs, segmented track
   surfaceRaised: string; // modals, floating bars
+  segmentActive: string; // selected segment of a segmented control
   border: string;
   text: string;
   textMuted: string;
@@ -33,6 +34,7 @@ export const light: ThemeColors = {
   surface: '#FFFFFF',
   surfaceAlt: '#E9EBF2',
   surfaceRaised: '#FFFFFF',
+  segmentActive: '#FFFFFF',
   border: '#E3E6EE',
   text: '#0E1118',
   textMuted: '#586072',
@@ -57,6 +59,7 @@ export const dark: ThemeColors = {
   surface: '#13151C',
   surfaceAlt: '#1D202A',
   surfaceRaised: '#1A1D27',
+  segmentActive: '#2E3445',
   border: '#242836',
   text: '#F4F5F9',
   textMuted: '#9AA2B4',

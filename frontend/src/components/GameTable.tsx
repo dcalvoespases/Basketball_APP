@@ -10,7 +10,7 @@ import { space } from '@/theme/tokens';
 
 import { T, TeamLogo } from './ui';
 
-const W = { res: 64, min: 42, num: 32, pm: 38 };
+const W = { res: 52, min: 40, num: 26, pm: 34 };
 
 export function GameTable({ games }: { games: GameRow[] }) {
   const { t } = useTranslation();
@@ -26,8 +26,8 @@ export function GameTable({ games }: { games: GameRow[] }) {
       </View>
       {games.map((g) => (
         <View key={g.match_id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <TeamLogo uri={g.opponent?.logo} size={24} />
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <TeamLogo uri={g.opponent?.logo} size={22} />
             <View style={{ flex: 1 }}>
               <T v="label" numberOfLines={1}>{g.is_home ? '' : '@ '}{g.opponent?.abbr}</T>
               <T v="tiny" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T>

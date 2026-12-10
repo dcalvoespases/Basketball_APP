@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { useAllMatches, useStandings } from '@/api/hooks';
 import type { Standing } from '@/api/types';
 import { FormDots } from '@/components/FormDots';
 import { Icon } from '@/components/Icon';
 import { UpcomingCard } from '@/components/MatchViews';
+import { enter, PressableScale } from '@/components/motion';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { Card, ErrorState, OfflineNotice, Section, SkeletonRows, T, TeamLogo } from '@/components/ui';
+import { Card, ErrorState, OfflineNotice, Section, StandingsSkeleton, T, TeamLogo } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { teamForm } from '@/lib/matches';
@@ -26,11 +28,11 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
   const pm = signed(s.plus_minus);
   const bar = zone?.relegation ? colors.negative : zone?.playoffs ? colors.positive : 'transparent';
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <PressableScale scaleTo={0.99} onPress={onPress} accessibilityRole="button"
       accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
-      style={({ pressed }) => [styles.row, { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1, backgroundColor: favorite ? colors.surfaceAlt : undefined }]}>
+      style={[styles.row, { borderBottomColor: colors.border, backgroundColor: favorite ? colors.accentSoft : undefined }]}>
       <View style={[styles.bar, { backgroundColor: bar }]} />
-      <View style={[styles.pos, zone?.copa && { backgroundColor: colors.accent }]}>
+      <View style={[styles.pos, zone?.copa && { backgroundColor: colors.accentFill }]}>
         <T v="label" num color={zone?.copa ? colors.onAccent : colors.textMuted}>{s.position}</T>
       </View>
       <TeamLogo uri={s.team.logo} size={34} />
@@ -48,7 +50,7 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
       <T v="label" num style={styles.num}>{s.wins}</T>
       <T v="label" num style={styles.num}>{s.losses}</T>
       <T v="label" num color={plusMinusColor(s.plus_minus, colors)} style={styles.pm}>{pm}</T>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -92,7 +94,7 @@ export default function StandingsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <TabHeader title={t('standings.title')} />
-      {standings.isPending ? <SkeletonRows n={12} height={52} />
+      {standings.isPending ? <StandingsSkeleton />
         : !standings.data ? <ErrorState onRetry={() => standings.refetch()} />
         : (
           <Page refresh={refresh}>
@@ -115,9 +117,11 @@ export default function StandingsScreen() {
                   <T v="tiny" muted style={styles.num}>{t('standings.losses')}</T>
                   <T v="tiny" muted style={styles.pm}>{t('standings.plusMinus')}</T>
                 </View>
-                {standings.data.map((s) => (
-                  <Row key={s.team.id} s={s} zone={zones.get(s.team.id)} form={forms.get(s.team.id) ?? []} favorite={s.team.id === prefs.favoriteTeamId}
-                    onPress={() => router.push(`/team/${s.team.id}`)} />
+                {standings.data.map((s, i) => (
+                  <Animated.View key={s.team.id} entering={enter(i)}>
+                    <Row s={s} zone={zones.get(s.team.id)} form={forms.get(s.team.id) ?? []} favorite={s.team.id === prefs.favoriteTeamId}
+                      onPress={() => router.push(`/team/${s.team.id}`)} />
+                  </Animated.View>
                 ))}
               </Card>
             </View>

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { usePlayer, usePlayerGames } from '@/api/hooks';
 import type { Player } from '@/api/types';
@@ -10,6 +10,7 @@ import { Court, CourtLegend, type CourtMode } from '@/components/Court';
 import { PlayerStats } from '@/components/PlayerStats';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
+import { PressableScale } from '@/components/motion';
 import { Page, useRefresh } from '@/components/Screen';
 import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
@@ -47,10 +48,10 @@ function Status({ p }: { p: Player }) {
           {s.reason ? <T>{t('player.reason')}: {s.reason}</T> : null}
           {s.details ? <View style={{ flexDirection: 'row', gap: 4 }}><T muted>{t('player.details')}:</T><Backend value={s.details} /></View> : null}
           {s.source_url ? (
-            <Pressable accessibilityRole="link" onPress={() => openLink(s.source_url!)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: touch }}>
+            <PressableScale accessibilityRole="link" onPress={() => openLink(s.source_url!)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: touch }}>
               <Icon name="external" size={16} color={colors.accent} />
               <T v="label" color={colors.accent}>{t('player.source', { name: s.source ?? '' })}</T>
-            </Pressable>
+            </PressableScale>
           ) : null}
         </>
       )}
@@ -86,9 +87,9 @@ export default function PlayerScreen() {
     <>
       <Stack.Screen options={{ title: p.name }} />
       <Page refresh={refresh}>
-        <Card style={{ gap: space.md }}>
+        <Card tint={p.team?.color} style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            <View style={{ width: 104, height: 104, borderRadius: 52, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 3, borderColor: colors.accent }}>
+            <View style={{ width: 104, height: 104, borderRadius: 52, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 3, borderColor: colors.accentFill }}>
               {p.photo ? <Image source={{ uri: p.photo_transparent ?? p.photo }} style={{ width: 104, height: 104 }} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={p.name} /> : null}
             </View>
             <View style={{ flex: 1, gap: space.sm }}>
@@ -102,9 +103,9 @@ export default function PlayerScreen() {
           <View style={{ gap: space.xs }}>
             <T v="display" accessibilityRole="header" style={{ fontSize: 26 }}>{p.name}</T>
             {p.team ? (
-              <Pressable accessibilityRole="link" onPress={() => router.push(`/team/${p.team!.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch }}>
+              <PressableScale accessibilityRole="link" onPress={() => router.push(`/team/${p.team!.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch }}>
                 <TeamLogo uri={p.team.logo} size={24} /><T v="label" muted>{p.team.name}</T>
-              </Pressable>
+              </PressableScale>
             ) : null}
             {chips.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>{chips.map((c) => <InfoChip key={c} text={c} />)}</View> : null}
           </View>
@@ -136,9 +137,9 @@ export default function PlayerScreen() {
         </Section>
 
         <Section title={allGames ? t('player.games') : t('player.last5')} right={p.last5.length ? (
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: allGames }} onPress={() => setAllGames((v) => !v)} style={{ minHeight: touch, justifyContent: 'center' }}>
+          <PressableScale accessibilityRole="button" accessibilityState={{ expanded: allGames }} onPress={() => setAllGames((v) => !v)} style={{ minHeight: touch, justifyContent: 'center' }}>
             <T v="label" color={colors.accent}>{allGames ? t('common.showLess') : t('common.viewAll')}</T>
-          </Pressable>) : undefined}>
+          </PressableScale>) : undefined}>
           {p.last5.length ? <Card><GameTable games={allGames && games.data ? games.data : p.last5} /></Card> : <EmptyState text={t('player.noGames')} />}
         </Section>
 

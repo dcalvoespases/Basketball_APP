@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useAllRosters, useTeams } from '@/api/hooks';
 import { leaders, type LeaderStat } from '@/lib/matches';
@@ -33,8 +33,8 @@ export function LeadersView() {
         <Section key={s.key} title={t(s.label)}>
           <Card style={{ padding: 0 }}>
             {leaders(loaded, s.key).map((l, i) => (
-              <Card key={l.player.id} onPress={() => router.push(`/player/${l.player.id}`)} label={l.player.name}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 0, borderRadius: 0, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, minHeight: 56 }}>
+              <Card flat key={l.player.id} onPress={() => router.push(`/player/${l.player.id}`)} label={l.player.name}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 0, borderRadius: 0, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border, minHeight: 56, backgroundColor: i === 0 ? colors.accentSoft : colors.surface }}>
                 <T v="label" muted num style={{ width: 18 }}>{i + 1}</T>
                 <Avatar uri={l.player.photo} name={l.player.name} size={38} />
                 <T v="label" numberOfLines={1} style={{ flex: 1 }}>{l.player.name}</T>

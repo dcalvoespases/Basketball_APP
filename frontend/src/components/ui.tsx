@@ -6,6 +6,7 @@ import { Linking, StyleSheet, Text, View, type DimensionValue, type StyleProp, t
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { TODO_MARKER } from '@/api/types';
+import { mix } from '@/lib/colors';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { elevation, radius, space, tabular, touch, type } from '@/theme/tokens';
@@ -28,9 +29,9 @@ export function Backend({ value, v = 'body', style }: { value: string | number |
   return <T v={v} style={style}>{value == null ? '—' : String(value)}</T>;
 }
 
-/** Surface card. `hero` adds a soft accent gradient; pass onPress to make it tappable. */
-export function Card({ children, style, onPress, label, hero, flat }: {
-  children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string; hero?: boolean; flat?: boolean;
+/** Surface card. `hero` adds a soft accent gradient, `tint` a wash of a team colour; pass onPress to make it tappable. */
+export function Card({ children, style, onPress, label, hero, flat, tint }: {
+  children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string; hero?: boolean; flat?: boolean; tint?: string | null;
 }) {
   const { colors, scheme } = useTheme();
   const base: ViewStyle = {
@@ -38,9 +39,10 @@ export function Card({ children, style, onPress, label, hero, flat }: {
     backgroundColor: colors.surface, borderColor: hero ? colors.accent : colors.border,
     ...(scheme === 'light' && !flat ? { boxShadow: elevation.card } : null),
   };
-  const inner = hero ? (
+  const wash: [string, string] | null = tint && /^#[0-9a-f]{6}$/i.test(tint) ? [mix(colors.surface, tint, scheme === 'dark' ? 0.32 : 0.16), colors.surface] : null;
+  const inner = hero || wash ? (
     <>
-      <LinearGradient colors={[colors.heroFrom, colors.heroTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={wash ?? [colors.heroFrom, colors.heroTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       {children}
     </>
   ) : children;
@@ -95,7 +97,7 @@ export function Segmented<K extends string>({ options, value, onChange }: {
   return (
     <View style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {cell > 0 && (
-        <Animated.View pointerEvents="none" style={[styles.indicator, { width: cell, backgroundColor: colors.surface, borderColor: colors.border, boxShadow: scheme === 'light' ? elevation.card : undefined }, indicator]} />
+        <Animated.View pointerEvents="none" style={[styles.indicator, { width: cell, backgroundColor: colors.segmentActive, borderColor: colors.border, boxShadow: scheme === 'light' ? elevation.card : undefined }, indicator]} />
       )}
       {options.map((o) => {
         const active = o.key === value;

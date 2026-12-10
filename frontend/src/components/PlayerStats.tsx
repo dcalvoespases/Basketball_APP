@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Stats } from '@/api/types';
 import { formatNumber } from '@/lib/format';
@@ -8,7 +8,7 @@ import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
-import { T } from './ui';
+import { StatTile, T } from './ui';
 
 /** PTS, REB and AST as large hero tiles, everything else as a quiet grid. */
 export function PlayerStats({ s }: { s: Stats }) {
@@ -26,14 +26,9 @@ export function PlayerStats({ s }: { s: Stats }) {
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        {hero.map(([label, value], i) => (
-          <View key={label} style={{ flex: 1, backgroundColor: i === 0 ? colors.accent : colors.surface, borderColor: i === 0 ? colors.accent : colors.border, borderWidth: 1, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', gap: 2 }}>
-            <T num color={i === 0 ? colors.onAccent : colors.text} style={{ fontSize: 38, fontWeight: '800', lineHeight: 42 }}>{value}</T>
-            <T v="label" color={i === 0 ? colors.onAccent : colors.textMuted}>{label}</T>
-          </View>
-        ))}
+        {hero.map(([label, value], i) => <StatTile key={label} label={label} value={value} filled={i === 0} big />)}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingVertical: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, paddingVertical: space.xs }}>
         {more.map(([label, value]) => (
           <View key={label} style={{ width: '33.33%', paddingVertical: space.sm, alignItems: 'center' }}>
             <T v="heading" num>{value}</T>
