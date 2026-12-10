@@ -10,7 +10,7 @@ import { Court, CourtLegend, type CourtMode } from '@/components/Court';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { Page, useRefresh } from '@/components/Screen';
-import { Backend, Card, Chip, EmptyState, ErrorState, openLink, Section, Segmented, Skeleton, T, TeamLogo, UpdatedStamp } from '@/components/ui';
+import { Backend, Card, Chip, EmptyState, ErrorState, openLink, Section, Segmented, Skeleton, T, TeamLogo, OfflineNotice } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { formatBirthDate, formatNumber } from '@/lib/format';
 import { fgPct } from '@/lib/stats';
@@ -159,7 +159,7 @@ export default function PlayerScreen() {
         </Section>
 
         <Section title={t('player.status')}><Status p={p} /></Section>
-        <UpdatedStamp updatedAt={q.dataUpdatedAt} offline={q.isError} />
+        <OfflineNotice offline={q.isError} />
       </Page>
     </>
   );

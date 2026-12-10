@@ -1,13 +1,17 @@
 {
   "language_name": "Español",
-  "app": { "name": "ACB Basket" },
-  "tabs": { "standings": "Clasificación", "info": "General", "settings": "Ajustes" },
+  "app": {
+    "name": "ACB Basket"
+  },
+  "tabs": {
+    "standings": "Clasificación",
+    "info": "General"
+  },
   "common": {
     "retry": "Reintentar",
     "loadError": "No se han podido cargar los datos",
     "loadErrorHint": "Comprueba que el servidor está en marcha y que la dirección de la API en Ajustes es correcta.",
     "empty": "Todavía no hay nada que mostrar",
-    "updated": "Actualizado {{time}}",
     "cachedData": "Sin conexión: mostrando datos guardados",
     "openSource": "Abrir fuente",
     "viewAll": "Ver todos",
@@ -27,7 +31,8 @@
     "now": "ahora",
     "close": "Cerrar",
     "games": "PJ",
-    "noData": "Sin datos"
+    "noData": "Sin datos",
+    "showLess": "Ver menos"
   },
   "standings": {
     "title": "Clasificación",
@@ -41,7 +46,12 @@
     "streak": "Racha",
     "favorite": "Equipo favorito",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} victorias, {{losses}} derrotas, diferencia de puntos {{pm}}",
-    "legend": "PJ partidos jugados, G ganados, P perdidos, +/- puntos a favor menos en contra"
+    "legend": "PJ partidos jugados, G ganados, P perdidos, +/- puntos a favor menos en contra",
+    "nextMatches": "Próximos partidos",
+    "zonePlayoffs": "Playoffs",
+    "zoneCopa": "Copa del Rey",
+    "zoneRelegation": "Descenso",
+    "copaNote": "Copa: anfitrión {{host}} más los {{n}} mejores equipos tras la jornada {{round}} (provisional hasta entonces)."
   },
   "info": {
     "title": "General",
@@ -52,7 +62,12 @@
     "feed": "Noticias",
     "matches": "Partidos",
     "leaders": "Líderes",
-    "filter": { "all": "Todo", "trade": "Fichajes", "injury": "Lesiones", "match": "Partidos" },
+    "filter": {
+      "all": "Todo",
+      "trade": "Fichajes",
+      "injury": "Lesiones",
+      "match": "Partidos"
+    },
     "feedEmpty": "No hay noticias en este filtro",
     "upcoming": "Próximos",
     "recent": "Últimos resultados",
@@ -63,7 +78,6 @@
     "leadersPoints": "Puntos",
     "leadersRebounds": "Rebotes",
     "leadersAssists": "Asistencias",
-    "perGame": "por partido",
     "loadingLeaders": "Cargando todas las plantillas..."
   },
   "event": {
@@ -101,7 +115,6 @@
     "season": "Promedios de la temporada",
     "noStats": "Aún no hay estadísticas de la temporada",
     "last5": "Últimos 5 partidos",
-    "allGames": "Todos los partidos",
     "noGames": "Aún no ha jugado ningún partido",
     "zones": "Zonas de tiro",
     "zonesHint": "Toca una zona para ver el detalle",
@@ -122,18 +135,41 @@
     "reason": "Motivo",
     "details": "Detalles",
     "source": "Fuente: {{name}}",
-    "bio": { "height": "Altura", "born": "Nacimiento", "nationality": "Nacionalidad" },
-    "cols": { "date": "Fecha", "opp": "Rival", "result": "Resultado" }
+    "bio": {
+      "height": "Altura",
+      "born": "Nacimiento",
+      "nationality": "Nacionalidad"
+    },
+    "cols": {
+      "date": "Fecha",
+      "opp": "Rival",
+      "result": "Resultado"
+    }
   },
   "stat": {
-    "pts": "PTS", "reb": "REB", "ast": "AST", "stl": "ROB", "blk": "TAP", "min": "MIN", "val": "VAL",
-    "fg": "TC%", "fg3": "T3%", "ft": "TL%", "gp": "PJ", "to": "PER", "pm": "+/-"
+    "pts": "PTS",
+    "reb": "REB",
+    "ast": "AST",
+    "stl": "ROB",
+    "blk": "TAP",
+    "min": "MIN",
+    "val": "VAL",
+    "fg": "TC%",
+    "fg3": "T3%",
+    "ft": "TL%",
+    "gp": "PJ",
+    "to": "PER",
+    "pm": "+/-"
   },
   "settings": {
     "title": "Ajustes",
     "language": "Idioma",
     "appearance": "Apariencia",
-    "theme": { "system": "Sistema", "light": "Claro", "dark": "Oscuro" },
+    "theme": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
     "favorite": "Equipo favorito",
     "favoriteHint": "Define la tarjeta de próximo partido y las notificaciones",
     "pickTeam": "Elige un equipo",

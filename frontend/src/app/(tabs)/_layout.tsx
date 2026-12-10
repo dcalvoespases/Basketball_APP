@@ -18,7 +18,6 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.standings'), tabBarIcon: ({ color }) => <Icon name="list" color={color} /> }} />
       <Tabs.Screen name="info" options={{ title: t('tabs.info'), tabBarIcon: ({ color }) => <Icon name="news" color={color} /> }} />
-      <Tabs.Screen name="settings" options={{ title: t('tabs.settings'), tabBarIcon: ({ color }) => <Icon name="sliders" color={color} /> }} />
     </Tabs>
   );
 }

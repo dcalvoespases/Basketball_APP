@@ -75,3 +75,28 @@ export function MatchRow({ m, highlightTeam }: { m: Match; highlightTeam?: numbe
     </View>
   );
 }
+
+/** Compact card for the "next matches" carousel: date and time on top, home team first. */
+export function UpcomingCard({ m }: { m: Match }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const { colors } = useTheme();
+  const live = m.state === 'live';
+  const renderTeam = (team: TeamBrief | null) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <TeamLogo uri={team?.logo} size={30} />
+      <T v="label" numberOfLines={1} style={{ flex: 1 }}>{team?.short_name ?? '—'}</T>
+    </View>
+  );
+  return (
+    <Card style={{ width: 176, gap: space.sm, padding: space.md }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{formatDate(m.date, lang)}</T>
+        {live ? <Badge text={t('info.live')} color="#fff" bg={colors.negative} /> : <T v="label" num color={colors.accent}>{m.time ?? ''}</T>}
+      </View>
+      {renderTeam(m.home.team)}
+      {renderTeam(m.away.team)}
+      <T v="tiny" muted>{t('common.round', { n: m.round }).toUpperCase()}</T>
+    </Card>
+  );
+}

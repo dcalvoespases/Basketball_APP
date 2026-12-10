@@ -12,7 +12,7 @@ import { radius, space } from '@/theme/tokens';
 
 import { NewsRow } from './NewsViews';
 import { useRefresh } from './Screen';
-import { Avatar, Badge, Card, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, UpdatedStamp } from './ui';
+import { Avatar, Badge, Card, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, OfflineNotice } from './ui';
 
 const ROW_H = 80;
 const HEAD_H = 40;
@@ -84,7 +84,7 @@ export function CalendarTab({ team }: { team: TeamBrief }) {
       onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
       getItemLayout={(_, index) => ({ length: items[index].kind === 'head' ? HEAD_H : ROW_H, offset: offsetOf(index), index })}
       contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl }}
-      ListFooterComponent={<UpdatedStamp updatedAt={cal.dataUpdatedAt} offline={cal.isError} />}
+      ListFooterComponent={<OfflineNotice offline={cal.isError} />}
       renderItem={({ item }) => item.kind === 'head'
         ? <View style={{ height: HEAD_H, justifyContent: 'flex-end', paddingBottom: 6 }}><T v="label" muted>{item.label}</T></View>
         : <CalendarRow e={item.e} me={team} />} />
@@ -129,7 +129,7 @@ export function RosterTab({ teamId }: { teamId: number }) {
   return (
     <FlatList data={roster.data} keyExtractor={(p) => String(p.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
       contentContainerStyle={{ padding: space.lg, gap: space.sm, paddingBottom: space.xxl }}
-      ListFooterComponent={<UpdatedStamp updatedAt={roster.dataUpdatedAt} offline={roster.isError} />}
+      ListFooterComponent={<OfflineNotice offline={roster.isError} />}
       renderItem={({ item }) => <RosterRow p={item} onPress={() => router.push(`/player/${item.id}`)} />} />
   );
 }
@@ -144,7 +144,7 @@ export function TeamNewsTab({ teamId }: { teamId: number }) {
   return (
     <FlatList data={news.data} keyExtractor={(n) => String(n.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
       contentContainerStyle={{ padding: space.lg, gap: space.sm, paddingBottom: space.xxl }}
-      ListFooterComponent={<UpdatedStamp updatedAt={news.dataUpdatedAt} offline={news.isError} />}
+      ListFooterComponent={<OfflineNotice offline={news.isError} />}
       renderItem={({ item }) => <NewsRow n={item} />} />
   );
 }

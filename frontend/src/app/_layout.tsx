@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { installNotificationHandler } from '@/lib/push';
+import { SettingsButton } from '@/components/SettingsButton';
 import { PrefsProvider } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
@@ -34,12 +35,12 @@ function Shell() {
       <Stack screenOptions={{
         headerStyle: { backgroundColor: colors.surface }, headerTintColor: colors.text, headerTitleStyle: { fontWeight: '700' },
         headerShadowVisible: false, contentStyle: { backgroundColor: colors.bg }, headerBackTitle: t('common.close'),
-        animation: 'slide_from_right',
+        animation: 'slide_from_right', headerRight: () => <SettingsButton />,
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="team/[id]" options={{ title: '' }} />
         <Stack.Screen name="player/[id]" options={{ title: '' }} />
-        <Stack.Screen name="player/games/[id]" options={{ title: t('player.allGames') }} />
+        <Stack.Screen name="settings" options={{ title: t('settings.title'), presentation: 'modal', headerRight: () => null }} />
       </Stack>
     </>
   );

@@ -1,13 +1,17 @@
 {
   "language_name": "Català",
-  "app": { "name": "ACB Bàsquet" },
-  "tabs": { "standings": "Classificació", "info": "General", "settings": "Ajustos" },
+  "app": {
+    "name": "ACB Bàsquet"
+  },
+  "tabs": {
+    "standings": "Classificació",
+    "info": "General"
+  },
   "common": {
     "retry": "Torna-ho a provar",
     "loadError": "No s'han pogut carregar les dades",
     "loadErrorHint": "Comprova que el servidor està en marxa i que l'adreça de l'API als Ajustos és correcta.",
     "empty": "Encara no hi ha res per mostrar",
-    "updated": "Actualitzat {{time}}",
     "cachedData": "Sense connexió: es mostren dades desades",
     "openSource": "Obre la font",
     "viewAll": "Veure tots",
@@ -27,7 +31,8 @@
     "now": "ara",
     "close": "Tanca",
     "games": "PJ",
-    "noData": "Sense dades"
+    "noData": "Sense dades",
+    "showLess": "Veure menys"
   },
   "standings": {
     "title": "Classificació",
@@ -41,7 +46,12 @@
     "streak": "Ratxa",
     "favorite": "Equip preferit",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} victòries, {{losses}} derrotes, diferència de punts {{pm}}",
-    "legend": "PJ partits jugats, G guanyats, P perduts, +/- punts a favor menys en contra"
+    "legend": "PJ partits jugats, G guanyats, P perduts, +/- punts a favor menys en contra",
+    "nextMatches": "Propers partits",
+    "zonePlayoffs": "Playoffs",
+    "zoneCopa": "Copa del Rei",
+    "zoneRelegation": "Descens",
+    "copaNote": "Copa: amfitrió {{host}} més els {{n}} millors equips després de la jornada {{round}} (provisional fins aleshores)."
   },
   "info": {
     "title": "General",
@@ -52,7 +62,12 @@
     "feed": "Notícies",
     "matches": "Partits",
     "leaders": "Líders",
-    "filter": { "all": "Tot", "trade": "Fitxatges", "injury": "Lesions", "match": "Partits" },
+    "filter": {
+      "all": "Tot",
+      "trade": "Fitxatges",
+      "injury": "Lesions",
+      "match": "Partits"
+    },
     "feedEmpty": "No hi ha notícies en aquest filtre",
     "upcoming": "Propers",
     "recent": "Últims resultats",
@@ -63,7 +78,6 @@
     "leadersPoints": "Punts",
     "leadersRebounds": "Rebots",
     "leadersAssists": "Assistències",
-    "perGame": "per partit",
     "loadingLeaders": "Carregant totes les plantilles..."
   },
   "event": {
@@ -101,7 +115,6 @@
     "season": "Mitjanes de la temporada",
     "noStats": "Encara no hi ha estadístiques de la temporada",
     "last5": "Últims 5 partits",
-    "allGames": "Tots els partits",
     "noGames": "Encara no ha jugat cap partit",
     "zones": "Zones de tir",
     "zonesHint": "Toca una zona per veure'n el detall",
@@ -122,18 +135,41 @@
     "reason": "Motiu",
     "details": "Detalls",
     "source": "Font: {{name}}",
-    "bio": { "height": "Alçada", "born": "Naixement", "nationality": "Nacionalitat" },
-    "cols": { "date": "Data", "opp": "Rival", "result": "Resultat" }
+    "bio": {
+      "height": "Alçada",
+      "born": "Naixement",
+      "nationality": "Nacionalitat"
+    },
+    "cols": {
+      "date": "Data",
+      "opp": "Rival",
+      "result": "Resultat"
+    }
   },
   "stat": {
-    "pts": "PTS", "reb": "REB", "ast": "AST", "stl": "ROB", "blk": "TAP", "min": "MIN", "val": "VAL",
-    "fg": "TC%", "fg3": "T3%", "ft": "TL%", "gp": "PJ", "to": "PER", "pm": "+/-"
+    "pts": "PTS",
+    "reb": "REB",
+    "ast": "AST",
+    "stl": "ROB",
+    "blk": "TAP",
+    "min": "MIN",
+    "val": "VAL",
+    "fg": "TC%",
+    "fg3": "T3%",
+    "ft": "TL%",
+    "gp": "PJ",
+    "to": "PER",
+    "pm": "+/-"
   },
   "settings": {
     "title": "Ajustos",
     "language": "Idioma",
     "appearance": "Aparença",
-    "theme": { "system": "Sistema", "light": "Clar", "dark": "Fosc" },
+    "theme": {
+      "system": "Sistema",
+      "light": "Clar",
+      "dark": "Fosc"
+    },
     "favorite": "Equip preferit",
     "favoriteHint": "Defineix la targeta de proper partit i les notificacions",
     "pickTeam": "Tria un equip",

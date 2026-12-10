@@ -9,7 +9,7 @@ import { MatchRow, MatchStripCard } from '@/components/MatchViews';
 import { NextMatchCard } from '@/components/NextMatch';
 import { EventRow, NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { Chip, EmptyState, ErrorState, Section, Segmented, SkeletonRows, T, UpdatedStamp } from '@/components/ui';
+import { Chip, EmptyState, ErrorState, Section, Segmented, SkeletonRows, T, OfflineNotice } from '@/components/ui';
 import { madridToday, formatDate } from '@/lib/format';
 import { buildFeed, type FeedFilter } from '@/lib/feed';
 import { groupByRound, liveOrToday } from '@/lib/matches';
@@ -91,7 +91,7 @@ export default function InfoScreen() {
               : failed ? <ErrorState onRetry={() => { events.refetch(); news.refetch(); }} />
               : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
               : <View style={{ gap: space.sm }}>{feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} /> : <EventRow key={i.key} e={i.event} />)}</View>}
-            <UpdatedStamp updatedAt={Math.max(events.dataUpdatedAt, news.dataUpdatedAt)} offline={events.isError || news.isError} />
+            <OfflineNotice offline={events.isError || news.isError} />
           </>
         )}
         {mode === 'matches' && (matches.isPending ? <SkeletonRows n={6} /> : matches.data ? <MatchesView matches={matches.data} /> : <ErrorState onRetry={() => matches.refetch()} />)}

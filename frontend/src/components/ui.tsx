@@ -6,8 +6,6 @@ import {
 } from 'react-native';
 
 import { TODO_MARKER } from '@/api/types';
-import { timeAgo } from '@/lib/format';
-import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space, tabular, touch, type } from '@/theme/tokens';
 
@@ -141,16 +139,12 @@ export function EmptyState({ text }: { text: string }) {
   return <View style={styles.center}><T muted style={{ textAlign: 'center' }}>{text}</T></View>;
 }
 
-/** "Updated 5 min ago", or a notice when the shown data is a saved copy because the server is unreachable. */
-export function UpdatedStamp({ updatedAt, offline }: { updatedAt: number; offline?: boolean }) {
+/** Silent unless the server is unreachable and a saved copy is shown. */
+export function OfflineNotice({ offline }: { offline?: boolean }) {
   const { t } = useTranslation();
-  const lang = useLang();
-  const [, tick] = useState(0);
-  useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 30_000); return () => clearInterval(id); }, []);
   const { colors } = useTheme();
-  if (!updatedAt) return null;
-  const text = offline ? t('common.cachedData') : t('common.updated', { time: timeAgo(new Date(updatedAt).toISOString(), lang) });
-  return <T v="caption" color={offline ? colors.negative : colors.textMuted} style={{ textAlign: 'center', paddingVertical: space.sm }}>{text}</T>;
+  if (!offline) return null;
+  return <T v="caption" color={colors.negative} style={{ textAlign: 'center', paddingVertical: space.sm }}>{t('common.cachedData')}</T>;
 }
 
 export function openLink(url: string) {

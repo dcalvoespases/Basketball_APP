@@ -30,7 +30,7 @@ export function LeadersView() {
   return (
     <View>
       {STATS.map((s) => (
-        <Section key={s.key} title={`${t(s.label)} (${t('info.perGame')})`}>
+        <Section key={s.key} title={t(s.label)}>
           <Card style={{ padding: 0 }}>
             {leaders(loaded, s.key).map((l, i) => (
               <Card key={l.player.id} onPress={() => router.push(`/player/${l.player.id}`)} label={l.player.name}

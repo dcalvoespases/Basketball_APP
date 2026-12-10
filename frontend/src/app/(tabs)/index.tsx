@@ -1,32 +1,38 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAllMatches, useStandings } from '@/api/hooks';
 import type { Standing } from '@/api/types';
 import { FormDots } from '@/components/FormDots';
 import { Icon } from '@/components/Icon';
+import { UpcomingCard } from '@/components/MatchViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { Card, ErrorState, SkeletonRows, T, TeamLogo, UpdatedStamp } from '@/components/ui';
+import { Card, ErrorState, OfflineNotice, Section, SkeletonRows, T, TeamLogo } from '@/components/ui';
+import { LEAGUE_RULES } from '@/config/leagueRules';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { teamForm } from '@/lib/matches';
+import { standingZones, type RowZone } from '@/lib/zones';
 import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { radius, space, touch } from '@/theme/tokens';
+import { space, touch } from '@/theme/tokens';
 
-const COL = 32;
+const NUM = 26;
 
-function Row({ s, form, favorite, onPress }: { s: Standing; form: ('W' | 'L')[]; favorite: boolean; onPress: () => void }) {
+function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone; form: ('W' | 'L')[]; favorite: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const pm = signed(s.plus_minus);
+  const bar = zone?.relegation ? colors.negative : zone?.playoffs ? colors.positive : 'transparent';
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
       accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
-      style={({ pressed }) => [styles.row, { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 },
-        favorite && { backgroundColor: colors.surfaceAlt, borderLeftColor: colors.accent, borderLeftWidth: 3 }]}>
-      <T v="label" num muted style={styles.pos}>{s.position}</T>
+      style={({ pressed }) => [styles.row, { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1, backgroundColor: favorite ? colors.surfaceAlt : undefined }]}>
+      <View style={[styles.bar, { backgroundColor: bar }]} />
+      <View style={[styles.pos, zone?.copa && { backgroundColor: colors.accent }]}>
+        <T v="label" num color={zone?.copa ? colors.onAccent : colors.textMuted}>{s.position}</T>
+      </View>
       <TeamLogo uri={s.team.logo} size={34} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -46,6 +52,26 @@ function Row({ s, form, favorite, onPress }: { s: Standing; form: ('W' | 'L')[];
   );
 }
 
+function Legend() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const item = (swatch: React.ReactNode, label: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{swatch}<T v="caption" muted>{label}</T></View>
+  );
+  const bar = (c: string) => <View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: c }} />;
+  return (
+    <View style={{ marginTop: space.md, gap: space.xs, paddingHorizontal: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
+        {item(bar(colors.positive), `${t('standings.zonePlayoffs')} (1-${LEAGUE_RULES.playoffs.places})`)}
+        {item(<View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: colors.accent }} />, t('standings.zoneCopa'))}
+        {item(bar(colors.negative), t('standings.zoneRelegation'))}
+      </View>
+      <T v="caption" muted>{t('standings.copaNote', { host: LEAGUE_RULES.copa.hostName, n: LEAGUE_RULES.copa.places - 1, round: LEAGUE_RULES.copa.cutRound })}</T>
+      <T v="caption" muted>{t('standings.legend')}</T>
+    </View>
+  );
+}
+
 export default function StandingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -58,6 +84,10 @@ export default function StandingsScreen() {
     if (matches.data && standings.data) for (const s of standings.data) m.set(s.team.id, teamForm(matches.data, s.team.id));
     return m;
   }, [matches.data, standings.data]);
+  const zones = useMemo(() => standingZones(standings.data ?? []), [standings.data]);
+  const upcoming = useMemo(() => (matches.data ?? [])
+    .filter((m) => (m.state === 'scheduled' || m.state === 'live') && m.start_utc)
+    .sort((a, b) => a.start_utc!.localeCompare(b.start_utc!) || a.id - b.id).slice(0, 6), [matches.data]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -66,22 +96,33 @@ export default function StandingsScreen() {
         : !standings.data ? <ErrorState onRetry={() => standings.refetch()} />
         : (
           <Page refresh={refresh}>
-            <Card style={{ padding: 0, overflow: 'hidden' }}>
-              <View style={styles.head}>
-                <T v="tiny" muted style={styles.pos}>{t('standings.position')}</T>
-                <T v="tiny" muted style={{ flex: 1, marginLeft: 34 + space.sm }}>{t('standings.team')}</T>
-                <T v="tiny" muted style={styles.num}>{t('standings.played')}</T>
-                <T v="tiny" muted style={styles.num}>{t('standings.wins')}</T>
-                <T v="tiny" muted style={styles.num}>{t('standings.losses')}</T>
-                <T v="tiny" muted style={styles.pm}>{t('standings.plusMinus')}</T>
+            {upcoming.length > 0 && (
+              <View style={{ marginTop: -space.sm, marginBottom: space.lg }}>
+                <Section title={t('standings.nextMatches')}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
+                    {upcoming.map((m) => <UpcomingCard key={m.id} m={m} />)}
+                  </ScrollView>
+                </Section>
               </View>
-              {standings.data.map((s) => (
-                <Row key={s.team.id} s={s} form={forms.get(s.team.id) ?? []} favorite={s.team.id === prefs.favoriteTeamId}
-                  onPress={() => router.push(`/team/${s.team.id}`)} />
-              ))}
-            </Card>
-            <T v="caption" muted style={{ marginTop: space.md, paddingHorizontal: space.xs }}>{t('standings.legend')}</T>
-            <UpdatedStamp updatedAt={standings.dataUpdatedAt} offline={standings.isError} />
+            )}
+            <View>
+              <Card style={{ padding: 0, overflow: 'hidden' }}>
+                <View style={styles.head}>
+                  <T v="tiny" muted style={{ width: 4 + 24 + 6 }}>{t('standings.position')}</T>
+                  <T v="tiny" muted style={{ flex: 1, marginLeft: 34 + 6 }}>{t('standings.team')}</T>
+                  <T v="tiny" muted style={styles.num}>{t('standings.played')}</T>
+                  <T v="tiny" muted style={styles.num}>{t('standings.wins')}</T>
+                  <T v="tiny" muted style={styles.num}>{t('standings.losses')}</T>
+                  <T v="tiny" muted style={styles.pm}>{t('standings.plusMinus')}</T>
+                </View>
+                {standings.data.map((s) => (
+                  <Row key={s.team.id} s={s} zone={zones.get(s.team.id)} form={forms.get(s.team.id) ?? []} favorite={s.team.id === prefs.favoriteTeamId}
+                    onPress={() => router.push(`/team/${s.team.id}`)} />
+                ))}
+              </Card>
+            </View>
+            <Legend />
+            <OfflineNotice offline={standings.isError} />
           </Page>
         )}
     </View>
@@ -89,9 +130,10 @@ export default function StandingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, minHeight: touch + 12, borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm * 0 },
-  pos: { width: 22, textAlign: 'center' },
-  num: { width: COL - 6, textAlign: 'center' },
-  pm: { width: 44, textAlign: 'right' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: space.sm, paddingVertical: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: space.sm, minHeight: touch + 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  bar: { width: 4, alignSelf: 'stretch' },
+  pos: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  num: { width: NUM, textAlign: 'center' },
+  pm: { width: 42, textAlign: 'right' },
 });

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
+import { SettingsButton } from './SettingsButton';
 import { T } from './ui';
 
 /** Pull-to-refresh control that shows the spinner only for user-triggered refreshes. */
@@ -20,12 +21,12 @@ export function useRefresh(refetchers: (() => Promise<unknown>)[]): RefreshContr
 }
 
 /** Title bar used by the three tab screens (they have no native header). */
-export function TabHeader({ title, right }: { title: string; right?: ReactNode }) {
+export function TabHeader({ title }: { title: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: space.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <View style={{ paddingTop: insets.top + space.sm, paddingLeft: space.lg, paddingRight: space.sm, paddingBottom: space.xs, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <T v="display" accessibilityRole="header">{title}</T>
-      {right}
+      <SettingsButton />
     </View>
   );
 }

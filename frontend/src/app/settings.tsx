@@ -8,7 +8,7 @@ import { useTeams } from '@/api/hooks';
 import { API_BASE_URL } from '@/api/client';
 import type { EventType } from '@/api/types';
 import { Icon } from '@/components/Icon';
-import { Page, TabHeader } from '@/components/Screen';
+import { Page } from '@/components/Screen';
 import { Card, Section, Segmented, T, TeamLogo } from '@/components/ui';
 import { LANG_CODES, resources, type LangCode } from '@/i18n/languages';
 import { usePrefs, type ThemeMode } from '@/state/prefs';
@@ -60,7 +60,6 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabHeader title={t('settings.title')} />
       <Page>
         <Section title={t('settings.language')}>
           <Segmented<LangCode> value={lang} onChange={(l) => update({ language: l })}
