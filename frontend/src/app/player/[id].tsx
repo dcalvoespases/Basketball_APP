@@ -120,7 +120,7 @@ export default function PlayerScreen() {
                 <View style={{ flex: 1 }}><Segmented<CourtMode> value={mode} onChange={setMode} options={[{ key: 'fg', label: t('player.modeFg') }, { key: 'volume', label: t('player.modeVolume') }]} /></View>
                 <Chip label={t('player.showShots')} active={showShots} onPress={() => setShowShots((v) => !v)} />
               </View>
-              <Court zones={p.hot_zones.zones} shots={p.hot_zones.shots} mode={mode} showShots={showShots} selected={zone} onSelect={setZone} />
+              <Court zones={p.hot_zones.zones} shots={p.hot_zones.shots} mode={mode} showShots={showShots} selected={zone} onSelect={(z) => setZone((cur) => (cur === z ? null : z))} />
               <CourtLegend mode={mode} maxAttempts={Math.max(0, ...p.hot_zones.zones.map((z) => z.attempts))} />
               <T v="label" style={{ textAlign: 'center', minHeight: 20 }} muted={!selected} accessibilityLiveRegion="polite">
                 {selected ? (selected.attempts ? t('player.zoneDetail', { zone: selected.label, made: selected.made, att: selected.attempts, pct: selected.pct == null ? '—' : `${formatNumber(selected.pct, lang, 1)}%` })
