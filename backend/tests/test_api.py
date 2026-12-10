@@ -1,0 +1,156 @@
+import json
+from pathlib import Path
+
+from app.db import session
+
+TODO = "TO DO: SEARCH INFORMATION"
+
+
+def test_health_reports_counts_and_offline(client):
+    h = client.get("/api/v1/health").json()
+    assert h["status"] == "ok" and h["offline"] is True
+    assert h["counts"]["teams"] == 6 and h["counts"]["matches_with_details"] == 1
+    assert set(h["languages"]) >= {"en", "es", "ca"}
+
+
+def test_standings(client):
+    s = client.get("/api/v1/standings").json()
+    assert [r["position"] for r in s] == [1, 2, 3] or len(s) == 3
+    assert s[0]["team"]["name"] == "Real Madrid" and s[0]["team"]["logo"].startswith("https://")
+    assert s[0]["streak"] == {"type": "W", "count": 3}
+
+
+def test_teams_and_team_detail_with_stadium(client):
+    assert len(client.get("/api/v1/teams").json()) == 6
+    t = client.get("/api/v1/teams/4476").json()
+    assert t["stadium"]["name"] == "Movistar Arena" and t["standing"]["position"] == 1
+    assert client.get("/api/v1/teams/1").status_code == 404
+
+
+def test_team_calendar_local_time_home_away_and_result(client):
+    cal = client.get("/api/v1/teams/4475/calendar").json()
+    assert [c["match_id"] for c in cal] == [105375]
+    g = cal[0]
+    assert g["is_home"] is True and g["opponent"]["name"] == "Kids&Us Manresa"
+    assert g["date"] == "2026-09-26" and g["time"] == "18:00" and g["start_utc"] == "2026-09-26T16:00:00Z"  # CEST
+    assert g["score"] == {"team": 107, "opponent": 92} and g["result"] == "W"
+    nxt = client.get("/api/v1/teams/4471/calendar", params={"lang": "es"}).json()
+    upcoming = [c for c in nxt if c["state"] == "scheduled"][0]
+    assert upcoming["date"] == "2026-12-10" and upcoming["time"] == "20:00"  # CET (UTC+1)
+    assert upcoming["status_label"] == "Programado" and upcoming["score"] is None and upcoming["result"] is None
+
+
+def test_roster_has_photo_number_position_and_averages(client):
+    r = client.get("/api/v1/teams/4476/roster", params={"lang": "es"}).json()
+    assert len(r) == 3
+    llull = [p for p in r if p["id"] == 20201774][0]
+    assert llull["averages"]["points"] == 6.5 and llull["photo"].startswith("https://")
+    assert r[0]["position"]["label"] == "Escolta"
+    assert all(p["status"]["state"] in ("healthy", "injured") for p in r)
+
+
+def test_player_detail_plus_minus_hot_zones_last5(client):
+    p = client.get("/api/v1/players/20201774").json()
+    assert p["plus_minus"] == {"total": 84, "per_game": 7.6, "source": "acb_player_page"}
+    assert p["season"]["averages"]["assists"] == 2.2 and p["bio"]["nationality"] == "Spain"
+    # a player with stored shots: hot zones + last5 come from the match backfill
+    v = client.get("/api/v1/players/30005348", params={"lang": "ca"}).json()
+    assert v["plus_minus"] == TODO               # no player page synced for him
+    assert v["season"]["source"] == "computed_from_stored_games"
+    hz = v["hot_zones"]
+    assert hz["total_shots"] > 0 and len(hz["shots"]) == hz["total_shots"]
+    assert sum(z["attempts"] for z in hz["zones"]) == hz["total_shots"]
+    assert {z["zone"] for z in hz["zones"]} >= {"restricted_area", "paint"}
+    assert hz["zones"][0]["label"] == "Zona restringida"
+    assert len(v["last5"]) == 1 and v["last5"][0]["points"] == 12 and v["last5"][0]["opponent"]["abbr"] == "K&U"
+    games = client.get("/api/v1/players/30005348/games").json()
+    assert games[0]["result"] == "W" and games[0]["fg"]["attempted"] >= games[0]["fg3"]["attempted"]
+
+
+def test_player_status_from_injury_news_and_source(client):
+    p = client.get("/api/v1/players/30005547").json()  # Nick Smith Jr. - injury headline in feed fixture
+    st = p["status"]
+    assert st["state"] == "injured" and st["source_url"] == "https://example.test/acb/news-1"
+    assert st["status_source"] == "news_keyword_classification" and st["details"] == TODO
+    assert st["reason"].startswith("Nick Smith Jr. se lesiona")
+    assert client.get("/api/v1/players/20201774").json()["status"]["state"] == "healthy"
+    assert client.get("/api/v1/players/1").status_code == 404
+
+
+def test_matches_filters_and_detail_box_score(client):
+    allm = client.get("/api/v1/matches").json()
+    assert len(allm) == 3
+    fin = client.get("/api/v1/matches", params={"status": "finished"}).json()
+    assert [m["id"] for m in fin] == [105376, 105375]  # newest first
+    up = client.get("/api/v1/matches", params={"status": "upcoming"}).json()
+    assert [m["id"] for m in up] == [105470] and up[0]["state"] == "scheduled"
+    assert [m["id"] for m in client.get("/api/v1/matches", params={"team": 4475}).json()] == [105375]
+    assert [m["id"] for m in client.get("/api/v1/matches", params={"round": 13}).json()] == [105470]
+    assert client.get("/api/v1/matches", params={"status": "bogus"}).status_code == 422
+    d = client.get("/api/v1/matches/105375").json()
+    assert d["home"]["score"] == 107 and [q["home"] for q in d["quarter_scores"]] == [19, 25, 32, 31]
+    assert d["top_scorers"]["home"]["points"] == 12 and len(d["box_score"]["away"]) == 2
+    assert client.get("/api/v1/matches/1").status_code == 404
+
+
+def test_news_feed_filters_and_team_news(client):
+    n = client.get("/api/v1/news").json()
+    dates = [x["published_at"] for x in n]
+    assert dates == sorted(dates, reverse=True) and len(n) == 5
+    inj = client.get("/api/v1/news", params={"category": "injury", "lang": "es"}).json()
+    assert [x["category_label"] for x in inj] == ["Lesiones"] and inj[0]["teams"][0]["id"] == 4476
+    assert inj[0]["player"]["name"] == "Nick Smith Jr."
+    team = client.get("/api/v1/teams/4476/news").json()
+    assert [x["source"] for x in team] == ["AS"] and team[0]["link"].startswith("https://")
+    assert client.get("/api/v1/news", params={"category": "x"}).status_code == 422
+
+
+def test_events_since_id_team_filter_and_localization(client):
+    e = client.get("/api/v1/events", params={"lang": "es"}).json()
+    ids = [x["id"] for x in e["events"]]
+    assert ids == sorted(ids, reverse=True) and e["last_id"] == max(ids)
+    types = {x["type"] for x in e["events"]}
+    assert {"match_start", "match_end", "top_player", "injury", "trade", "quarter_end"} <= types
+    end = [x for x in e["events"] if x["type"] == "match_end"][0]
+    assert end["title"] == "Final del partido" and end["body"] == "Surne Bilbao 107 - 92 Kids&Us Manresa"
+    newer = client.get("/api/v1/events", params={"since": str(ids[-1])}).json()["events"]
+    assert len(newer) == len(ids) - 1
+    assert client.get("/api/v1/events", params={"since": str(e["last_id"])}).json()["events"] == []
+    bil = client.get("/api/v1/events", params={"team": 4475}).json()["events"]
+    assert bil and all(x["match_id"] == 105375 for x in bil)
+    rm = client.get("/api/v1/events", params={"team": 4476, "type": "injury"}).json()["events"]
+    assert len(rm) == 1 and rm[0]["data"]["details"] == TODO
+    by_ts = client.get("/api/v1/events", params={"since": "2999-01-01T00:00:00Z"}).json()["events"]
+    assert by_ts == []
+
+
+def test_push_register_validates_and_upserts(client, seeded):
+    tok = "ExponentPushToken[testtoken123]"
+    r = client.post("/api/v1/push/register", json={"expo_push_token": tok, "favorite_team_id": 4476, "lang": "es"})
+    assert r.status_code == 200
+    client.post("/api/v1/push/register", json={"expo_push_token": tok, "favorite_team_id": 4475, "lang": "ca"})
+    with session(seeded.db_path) as conn:
+        rows = conn.execute("SELECT favorite_team_id, lang FROM push_registrations").fetchall()
+    assert [(r["favorite_team_id"], r["lang"]) for r in rows] == [(4475, "ca")]
+    assert client.post("/api/v1/push/register", json={"expo_push_token": "nope", "favorite_team_id": 4476}).status_code == 422
+    assert client.post("/api/v1/push/register", json={"expo_push_token": tok, "favorite_team_id": 999}).status_code == 404
+    client.post("/api/v1/push/unregister", json={"expo_push_token": tok})
+    with session(seeded.db_path) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM push_registrations").fetchone()[0] == 0
+
+
+def test_cors_is_open_and_languages_listed(client):
+    r = client.options("/api/v1/teams", headers={"Origin": "http://localhost:8081",
+                                                 "Access-Control-Request-Method": "GET"})
+    assert r.headers["access-control-allow-origin"] in ("*", "http://localhost:8081")
+    assert {"code": "ca", "name": "Català"} in client.get("/api/v1/languages").json()
+
+
+def test_locale_files_have_same_keys():
+    d = Path(__file__).parent.parent / "app" / "locales"
+    def keys(o, p=""):
+        return {f"{p}{k}" for k, v in o.items() if not isinstance(v, dict)} | {
+            kk for k, v in o.items() if isinstance(v, dict) for kk in keys(v, f"{p}{k}.")}
+    base = keys(json.loads((d / "en.json").read_text(encoding="utf-8")))
+    for f in d.glob("*.json"):
+        assert keys(json.loads(f.read_text(encoding="utf-8"))) == base, f.name
