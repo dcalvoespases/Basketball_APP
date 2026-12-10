@@ -1,0 +1,36 @@
+# Secrets and private config
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+credentials*
+
+# Local data
+data/
+backups/
+*.db
+*.sqlite*
+*.log
+
+# Tooling / system
+.claude/
+CLAUDE.md
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dependencies and builds
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+dist/
+build/
+.expo/
+web-build/
+coverage/
+.pytest_cache/
