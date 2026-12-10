@@ -79,7 +79,7 @@ def test_rss_parsing_images_dates_and_cdata():
     assert a[0]["published_at"] == "2026-12-09T22:01:25Z"
     b = parsers.parse_rss(fx("feed_other.xml"), "MD")
     assert b[2]["image"] == "https://example.test/img/5.png"  # first <img> of the description
-    assert "sintetico" in b[2]["text"]
+    assert "renueva" in b[2]["text"]
 
 
 def test_acb_sitemap():

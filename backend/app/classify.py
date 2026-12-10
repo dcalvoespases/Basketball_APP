@@ -10,7 +10,7 @@ INJURY = [
 ]
 TRANSFER = [
     r"ficha", r"fichaje", r"fichar", r"renueva", r"renovaci[oó]n", r"traspaso", r"rescinde",
-    r"rescisi[oó]n", r"cede a", r"cedido", r"incorpora", r"refuerzo", r"nuevo jugador", r"contrata", r"fitxa", r"renova", r"\bsigns?\b", r"signing",
+    r"rescisi[oó]n", r"cede a", r"cedido", r"incorpora", r"refuerzo", r"nuevo jugador", r"nuevo fichaje", r"continuar[aá] su carrera", r"sale del", r"cesi[oó]n", r"contrata", r"fitxa", r"renova", r"\bsigns?\b", r"signing",
     r"\bjoins?\b", r"\bextends?\b", r"traded?\b", r"\bwaives?\b", r"parts? ways",
 ]
 RECOVERY = [r"recuperad", r"recupera", r"reaparece", r"vuelve", r"alta m[eé]dica", r"regresa",

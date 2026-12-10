@@ -346,8 +346,8 @@ def _safe_xml(xml_text, source: str):
 
 
 def parse_rss(xml_text: str, source: str) -> list[dict]:
-    """RSS/MRSS items -> {title, link, published_at, source, image, text}. `text` is only used
-    for classification and is never stored."""
+    """RSS/MRSS items -> {title, link, published_at, source, image, text}. `text` (title + tags) is only
+    used for classification and is never stored."""
     root = _safe_xml(xml_text, source)
     items = []
     for it in root.iter("item"):
@@ -378,11 +378,10 @@ def parse_rss(xml_text: str, source: str) -> list[dict]:
             m = _IMG.search(html_blob)
             image = m.group(1) if m else None
         if d.get("title") and d.get("link"):
-            desc = re.sub(r"<[^>]+>", " ", d.get("description", ""))
             items.append({
                 "title": d["title"], "link": d["link"], "published_at": d.get("published_at"),
                 "source": source, "image": image,
-                "text": " ".join([d["title"], desc[:300], *d["cats"]]),
+                "text": " ".join([d["title"], *d["cats"]]),  # description is too noisy to classify on
             })
     return items
 
