@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import type { EventType } from '@/api/types';
 import i18n, { deviceLanguage } from '@/i18n';
-import { setPushPrefs } from '@/lib/push';
+import { registerForPush, setPushPrefs, unregisterPush, type PushResult } from '@/lib/push';
 import { LANG_CODES, type LangCode } from '@/i18n/languages';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -36,12 +36,13 @@ export function parsePrefs(raw: string | null): Prefs {
   }
 }
 
-type Ctx = { prefs: Prefs; update: (patch: Partial<Prefs>) => void; lang: LangCode };
+type Ctx = { prefs: Prefs; update: (patch: Partial<Prefs>) => void; lang: LangCode; push: PushResult | null };
 const PrefsContext = createContext<Ctx | null>(null);
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [ready, setReady] = useState(false);
+  const [pushState, setPushState] = useState<{ fav: number; result: PushResult } | null>(null);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then((raw) => setPrefs(parsePrefs(raw))).finally(() => setReady(true));
@@ -52,6 +53,16 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const lang = prefs.language === 'auto' ? deviceLanguage() : prefs.language;
   useEffect(() => { if (i18n.language !== lang) i18n.changeLanguage(lang); }, [lang]);
 
+  // Register the Expo push token whenever the favorite team (or language, used for the texts) changes.
+  const fav = prefs.favoriteTeamId;
+  useEffect(() => {
+    if (!ready) return;
+    if (fav == null) { unregisterPush(); return; }
+    registerForPush(fav, lang).then((result) => setPushState({ fav, result }));
+  }, [ready, fav, lang]);
+
+  const push = pushState && pushState.fav === fav ? pushState.result : null;
+
   const update = useCallback((patch: Partial<Prefs>) => {
     setPrefs((cur) => {
       const next = { ...cur, ...patch };
@@ -60,7 +71,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const value = useMemo(() => ({ prefs, update, lang }), [prefs, update, lang]);
+  const value = useMemo(() => ({ prefs, update, lang, push }), [prefs, update, lang, push]);
   if (!ready) return null; // the splash screen stays up until the saved choices are loaded
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }

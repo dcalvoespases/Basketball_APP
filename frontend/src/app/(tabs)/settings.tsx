@@ -1,2 +1,123 @@
-import { Text } from 'react-native';
-export default function S() { return <Text>settings</Text>; }
+import Constants from 'expo-constants';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FlatList, Modal, Pressable, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useTeams } from '@/api/hooks';
+import { API_BASE_URL } from '@/api/client';
+import type { EventType } from '@/api/types';
+import { Icon } from '@/components/Icon';
+import { Page, TabHeader } from '@/components/Screen';
+import { Card, Section, Segmented, T, TeamLogo } from '@/components/ui';
+import { LANG_CODES, resources, type LangCode } from '@/i18n/languages';
+import { usePrefs, type ThemeMode } from '@/state/prefs';
+import { useTheme } from '@/theme';
+import { radius, space, touch } from '@/theme/tokens';
+
+const NOTIF: EventType[] = ['match_start', 'quarter_end', 'match_end', 'top_player', 'trade', 'injury'];
+
+function PickRow({ id, name, logo, selected, onPick }: { id: number | null; name: string; logo?: string | null; selected: boolean; onPick: (id: number | null) => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onPick(id)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 6, paddingHorizontal: space.lg }}>
+      {id == null ? <View style={{ width: 32 }} /> : <TeamLogo uri={logo} size={32} />}
+      <T style={{ flex: 1 }}>{name}</T>
+      {selected ? <Icon name="check" color={colors.accent} /> : null}
+    </Pressable>
+  );
+}
+
+function TeamPicker({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { prefs, update } = usePrefs();
+  const insets = useSafeAreaInsets();
+  const teams = useTeams();
+  const pick = (id: number | null) => { update({ favoriteTeamId: id }); onClose(); };
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }} onPress={onClose} accessibilityLabel={t('common.close')}>
+        <Pressable style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', paddingBottom: insets.bottom }}>
+          <View style={{ padding: space.lg }}><T v="title">{t('settings.pickTeam')}</T></View>
+          <FlatList data={teams.data ?? []} keyExtractor={(x) => String(x.id)}
+            ListHeaderComponent={<PickRow id={null} name={t('common.none')} selected={prefs.favoriteTeamId === null} onPick={pick} />}
+            renderItem={({ item }) => <PickRow id={item.id} name={item.name} logo={item.logo} selected={prefs.favoriteTeamId === item.id} onPick={pick} />} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export default function SettingsScreen() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { prefs, update, lang, push } = usePrefs();
+  const teams = useTeams();
+  const [picker, setPicker] = useState(false);
+  const fav = teams.data?.find((x) => x.id === prefs.favoriteTeamId);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <TabHeader title={t('settings.title')} />
+      <Page>
+        <Section title={t('settings.language')}>
+          <Segmented<LangCode> value={lang} onChange={(l) => update({ language: l })}
+            options={LANG_CODES.map((c) => ({ key: c, label: resources[c].language_name }))} />
+        </Section>
+
+        <Section title={t('settings.appearance')}>
+          <Segmented<ThemeMode> value={prefs.theme} onChange={(m) => update({ theme: m })}
+            options={(['system', 'light', 'dark'] as const).map((m) => ({ key: m, label: t(`settings.theme.${m}`) }))} />
+        </Section>
+
+        <Section title={t('settings.favorite')}>
+          <Card onPress={() => setPicker(true)} label={t('settings.pickTeam')} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 8 }}>
+            {fav ? <TeamLogo uri={fav.logo} size={36} /> : <Icon name="star" color={colors.textMuted} />}
+            <View style={{ flex: 1 }}>
+              <T v="label">{fav?.name ?? t('common.none')}</T>
+              <T v="caption" muted>{t('settings.favoriteHint')}</T>
+            </View>
+            <Icon name="chevron" color={colors.textMuted} />
+          </Card>
+        </Section>
+
+        <Section title={t('settings.notifications')}>
+          <Card style={{ padding: 0 }}>
+            {NOTIF.map((k, i) => (
+              <View key={k} style={{ flexDirection: 'row', alignItems: 'center', minHeight: touch + 4, paddingHorizontal: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+                <T style={{ flex: 1 }}>{t(`settings.notif.${k}`)}</T>
+                <Switch value={prefs.notif[k]} onValueChange={(v) => update({ notif: { ...prefs.notif, [k]: v } })}
+                  accessibilityLabel={t(`settings.notif.${k}`)} trackColor={{ true: colors.accent, false: colors.surfaceAlt }}
+                  thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+              </View>
+            ))}
+          </Card>
+          <T v="caption" muted style={{ marginTop: space.sm, paddingHorizontal: space.xs }}>{t('settings.notifLocalNote')}</T>
+          <T v="caption" color={push === 'registered' ? colors.positive : colors.textMuted} style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>
+            {prefs.favoriteTeamId == null ? t('settings.push.needTeam') : push ? t(`settings.push.${push}`) : ''}
+          </T>
+        </Section>
+
+        <Section title={t('settings.server')}>
+          <Card style={{ gap: 2 }}>
+            <T v="caption" muted>{t('settings.apiUrl')}</T>
+            <T v="label" selectable>{API_BASE_URL || '(same origin)'}</T>
+            <T v="caption" muted>{t('settings.apiUrlHint')}</T>
+          </Card>
+        </Section>
+
+        <Section title={t('settings.about')}>
+          <Card style={{ gap: space.sm }}>
+            <T v="label">{t('app.name')} · {t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</T>
+            <T v="label">{t('settings.sources')}</T>
+            <T muted>{t('settings.sourcesText')}</T>
+            <T v="caption" muted>{t('settings.disclaimer')}</T>
+          </Card>
+        </Section>
+      </Page>
+      <TeamPicker visible={picker} onClose={() => setPicker(false)} />
+    </View>
+  );
+}

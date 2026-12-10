@@ -29,6 +29,21 @@ export function installNotificationHandler() {
   })).catch(() => undefined);
 }
 
+async function pushToken(N: typeof import('expo-notifications')): Promise<string> {
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+  return (await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+}
+
+/** Stop notifications for this device (favorite team cleared). Best effort. */
+export async function unregisterPush(): Promise<void> {
+  if (!supported()) return;
+  try {
+    const N = await notifications();
+    if ((await N.getPermissionsAsync()).status !== 'granted') return;
+    await post('/push/unregister', { expo_push_token: await pushToken(N) });
+  } catch { /* nothing to undo */ }
+}
+
 export async function registerForPush(teamId: number, lang: string): Promise<PushResult> {
   if (!supported()) return 'unavailable';
   try {
@@ -39,8 +54,7 @@ export async function registerForPush(teamId: number, lang: string): Promise<Pus
     if (Platform.OS === 'android') {
       await N.setNotificationChannelAsync('default', { name: 'default', importance: N.AndroidImportance.DEFAULT });
     }
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-    const token = (await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+    const token = await pushToken(N);
     const res = await post('/push/register', { expo_push_token: token, favorite_team_id: teamId, lang });
     return res.ok ? 'registered' : 'error';
   } catch {

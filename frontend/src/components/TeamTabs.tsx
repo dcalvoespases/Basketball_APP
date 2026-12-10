@@ -18,6 +18,16 @@ const ROW_H = 80;
 const HEAD_H = 40;
 type Item = { kind: 'head'; key: string; label: string } | { kind: 'match'; key: string; e: CalendarEntry };
 
+function TeamLine({ team, score, me }: { team: TeamBrief | null; score: number | null; me: TeamBrief }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <TeamLogo uri={team?.logo} size={24} />
+      <T v="label" numberOfLines={1} style={{ flex: 1, fontWeight: team?.id === me.id ? '800' : '500' }}>{team?.short_name}</T>
+      <T v="heading" num style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
+    </View>
+  );
+}
+
 function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const { t } = useTranslation();
   const lang = useLang();
@@ -28,13 +38,6 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
   const tint = e.result === 'W' ? colors.positiveBg : e.result === 'L' ? colors.negativeBg : colors.surface;
   const resColor = e.result === 'W' ? colors.positive : colors.negative;
-  const Line = ({ team, score }: { team: TeamBrief | null; score: number | null }) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <TeamLogo uri={team?.logo} size={24} />
-      <T v="label" numberOfLines={1} style={{ flex: 1, fontWeight: team?.id === me.id ? '800' : '500' }}>{team?.short_name}</T>
-      <T v="heading" num style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
-    </View>
-  );
   return (
     <View style={{ height: ROW_H, paddingVertical: 4 }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: tint, paddingHorizontal: space.md }}
@@ -43,7 +46,7 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
           <T v="caption" muted numberOfLines={2}>{formatDate(e.date, lang)}</T>
           <T v="label" num>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
         </View>
-        <View style={{ flex: 1, gap: 6 }}><Line team={home} score={homeScore} /><Line team={away} score={awayScore} /></View>
+        <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} me={me} /><TeamLine team={away} score={awayScore} me={me} /></View>
         <View style={{ alignItems: 'center', gap: 4, width: 30 }}>
           <Badge text={e.is_home ? t('common.homeShort') : t('common.awayShort')} color={colors.text} bg={colors.surfaceAlt} />
           {e.result ? <T v="label" color={resColor} style={{ fontWeight: '800' }}>{e.result === 'W' ? t('common.win') : t('common.loss')}</T> : null}

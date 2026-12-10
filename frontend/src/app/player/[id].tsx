@@ -44,7 +44,6 @@ function Tiles({ s }: { s: Stats }) {
 
 function PlusMinus({ p }: { p: Player }) {
   const { t } = useTranslation();
-  const lang = useLang();
   const { colors } = useTheme();
   if (typeof p.plus_minus === 'string') return <Backend value={p.plus_minus} v="caption" />;
   const v = p.plus_minus.per_game;

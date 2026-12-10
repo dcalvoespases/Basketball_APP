@@ -26,16 +26,16 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: {
     if (!z || z.attempts === 0) return { fill: colors.textMuted, fillOpacity: 0.07 };
     return mode === 'fg' ? { fill: zoneColor(z.pct), fillOpacity: 0.92 } : { fill: colors.accent, fillOpacity: volumeOpacity(z.attempts, maxAtt) };
   };
-  const Zone = ({ d, zone }: { d: string; zone: string }) => (
-    <>
-      <Path d={d} fill={colors.surface} />
-      <Path d={d} {...zoneProps(zone)} />
-    </>
-  );
   const zoneProps = (zone: string) => ({
     ...fill(zone),
     stroke: selected === zone ? colors.text : 'none', strokeWidth: 110,
   });
+  const zone = (d: string, name: string) => (
+    <G key={name}>
+      <Path d={d} fill={colors.surface} />
+      <Path d={d} {...zoneProps(name)} />
+    </G>
+  );
   const line = { stroke: colors.text, strokeOpacity: 0.55, strokeWidth: 70, fill: 'none' as const, strokeLinejoin: 'round' as const };
 
   return (
@@ -59,18 +59,18 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: {
           <ClipPath id="inside"><Path d={SHAPES.inside} /></ClipPath>
         </Defs>
         <G clipPath="url(#outside)">
-          <Zone d={SHAPES.leftHalf} zone="wing_three_left" />
-          <Zone d={SHAPES.rightHalf} zone="wing_three_right" />
-          <Zone d={SHAPES.wedge39} zone="top_three" />
-          <Zone d={SHAPES.cornerLeft} zone="corner_three_left" />
-          <Zone d={SHAPES.cornerRight} zone="corner_three_right" />
+          {zone(SHAPES.leftHalf, "wing_three_left")}
+          {zone(SHAPES.rightHalf, "wing_three_right")}
+          {zone(SHAPES.wedge39, "top_three")}
+          {zone(SHAPES.cornerLeft, "corner_three_left")}
+          {zone(SHAPES.cornerRight, "corner_three_right")}
         </G>
         <G clipPath="url(#inside)">
-          <Zone d={SHAPES.leftHalf} zone="mid_range_left" />
-          <Zone d={SHAPES.rightHalf} zone="mid_range_right" />
-          <Zone d={SHAPES.wedge30} zone="mid_range_center" />
-          <Zone d={SHAPES.paint} zone="paint" />
-          <Zone d={SHAPES.restricted} zone="restricted_area" />
+          {zone(SHAPES.leftHalf, "mid_range_left")}
+          {zone(SHAPES.rightHalf, "mid_range_right")}
+          {zone(SHAPES.wedge30, "mid_range_center")}
+          {zone(SHAPES.paint, "paint")}
+          {zone(SHAPES.restricted, "restricted_area")}
         </G>
 
         <Path d={LINES.boundary} {...line} />

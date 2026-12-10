@@ -1,5 +1,5 @@
 import * as Localization from 'expo-localization';
-import i18n from 'i18next';
+import i18n, { use } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import { pickLanguage } from '@/lib/language';
@@ -11,7 +11,7 @@ export function deviceLanguage(): LangCode {
   return pickLanguage(codes, LANG_CODES, DEFAULT_LANG) as LangCode;
 }
 
-i18n.use(initReactI18next).init({
+use(initReactI18next).init({
   resources: Object.fromEntries(LANG_CODES.map((c) => [c, { translation: resources[c] }])),
   lng: deviceLanguage(),
   fallbackLng: DEFAULT_LANG,
