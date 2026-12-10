@@ -94,11 +94,11 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: {
           const [x, y] = ZONE_LABEL[z.zone] ?? [0, 0];
           const p = toSvg(x, y);
           if (!z.attempts) return null;
-          const w = z.zone.startsWith('corner') ? 1000 : 1500;
+          const w = z.zone.startsWith('corner') ? 1200 : 1500;
           return (
             <G key={z.zone}>
               <Rect x={p.x - w / 2} y={p.y - 330} width={w} height={640} rx={200} fill="rgba(10,12,16,0.72)" />
-              <SvgText x={p.x} y={p.y + 150} fontSize={z.zone.startsWith('corner') ? 380 : 480} fontWeight="700" textAnchor="middle" fill="#fff">
+              <SvgText x={p.x} y={p.y + 150} fontSize={z.zone.startsWith('corner') ? 340 : 480} fontWeight="700" textAnchor="middle" fill="#fff">
                 {z.pct == null ? '' : `${Math.round(z.pct)}%`}
               </SvgText>
             </G>
