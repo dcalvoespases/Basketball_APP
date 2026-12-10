@@ -1,0 +1,92 @@
+// Shapes of the backend REST API (backend/app/api.py). Fields the backend cannot fill are the TODO marker.
+export const TODO_MARKER = 'TO DO: SEARCH INFORMATION';
+
+export type TeamBrief = {
+  id: number; name: string; short_name: string; abbr: string;
+  logo: string | null; color: string | null; text_color: string | null;
+};
+
+export type Standing = {
+  position: number; team: TeamBrief; played: number; wins: number; losses: number;
+  points_for: number; points_against: number; plus_minus: number;
+  home: { wins: number; losses: number }; away: { wins: number; losses: number };
+  streak: { type: 'W' | 'L' | null; count: number | null };
+};
+
+export type MatchState = 'scheduled' | 'unscheduled' | 'live' | 'finished';
+
+export type Match = {
+  id: number; round: number; start_utc: string | null; date: string | null; time: string | null;
+  status: string; state: MatchState; status_label: string; quarter: number | null; time_left: string | null;
+  quarter_scores: { quarter: number; home: number; away: number }[];
+  home: { team: TeamBrief | null; score: number | null };
+  away: { team: TeamBrief | null; score: number | null };
+};
+
+export type TeamDetail = TeamBrief & {
+  founded: number | null; web_url: string | null;
+  stadium: { name: string | null; address: string | null; capacity: number | null; photo: string | null };
+  standing: { position: number; played: number; wins: number; losses: number; plus_minus: number;
+    streak: { type: 'W' | 'L' | null; count: number | null } } | null;
+};
+
+export type CalendarEntry = {
+  match_id: number; round: number; date: string | null; time: string | null; start_utc: string | null;
+  is_home: boolean; opponent: TeamBrief | null; score: { team: number; opponent: number } | null;
+  state: MatchState; status_label: string; result: 'W' | 'L' | null;
+};
+
+export type Stats = {
+  games: number | null; minutes: string | null; points: number | null; rebounds: number | null;
+  assists: number | null; steals: number | null; blocks: number | null; turnovers: number | null;
+  valuation: number | null; fg2_made: number | null; fg2_attempted: number | null;
+  fg3_made: number | null; fg3_attempted: number | null; fg3_pct: number | null;
+  ft_pct: number | null; plus_minus: number | null;
+};
+
+export type PlayerStatus = {
+  state: 'healthy' | 'injured'; label: string; reason: string | null; source_url: string | null;
+  source: string | null; date: string | null; details: string | null;
+};
+
+export type Position = { code: string | null; label: string | null; raw: string | null };
+
+export type RosterPlayer = {
+  id: number; name: string; number: string | null; photo: string | null; photo_transparent: string | null;
+  position: Position; averages: Stats | null; status: PlayerStatus | null;
+};
+
+export type Zone = { zone: string; attempts: number; made: number; pct: number | null; label: string };
+export type Shot = { match_id: number; x: number; y: number; made: number; points: number; quarter: number; zone: string };
+
+export type GameRow = {
+  match_id: number; date: string | null; round: number; is_home: boolean; opponent: TeamBrief | null;
+  score: { team: number | null; opponent: number | null }; result: 'W' | 'L' | null;
+  minutes: string | null; points: number | null; rebounds: number | null; assists: number | null;
+  plus_minus: number | null; valuation: number | null;
+};
+
+export type Player = {
+  id: number; name: string; number: string | null; photo: string | null; photo_transparent: string | null;
+  position: Position; team: TeamBrief | null;
+  bio: { birth_date?: string; birth_place?: string; nationality?: string; height_m?: string } | null;
+  season: { source: string; totals: Stats | null; averages: Stats | null };
+  plus_minus: { total: number | null; per_game: number | null; source: string } | string;
+  status: PlayerStatus;
+  hot_zones: { zones: Zone[]; total_shots: number; shots: Shot[] };
+  last5: GameRow[];
+};
+
+export type NewsItem = {
+  id: number; title: string; link: string; source: string; published_at: string; image: string | null;
+  category: 'injury' | 'transfer' | 'general'; category_label: string; teams: TeamBrief[];
+  player: { id: number; name: string; photo: string | null } | null;
+};
+
+export type EventType = 'match_start' | 'quarter_end' | 'match_end' | 'top_player' | 'injury' | 'trade';
+
+export type ApiEvent = {
+  id: number; type: EventType; created_at: string; match_id: number | null; team: TeamBrief | null;
+  player_id: number | null; title: string; body: string;
+  data: { link?: string; source?: string; published_at?: string; [k: string]: unknown };
+};

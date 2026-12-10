@@ -1,0 +1,28 @@
+import type { ColorValue } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+// Minimal stroke icon set (24x24 grid), drawn here to avoid an icon-font dependency.
+const PATHS = {
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  news: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+  sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  chevron: 'M9 18l6-6-6-6',
+  star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
+  external: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3',
+  check: 'M20 6L9 17l-5-5',
+  plus: 'M12 5v14M5 12h14',
+  trade: 'M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3',
+  ball: 'M2 12h20M12 2v20M5 5.5c3 3 3 10 0 13M19 5.5c-3 3-3 10 0 13',
+  alert: 'M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 22, color, filled }: { name: IconName; size?: number; color: ColorValue; filled?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      {name === 'ball' && <Circle cx="12" cy="12" r="10" stroke={color as string} strokeWidth={2} />}
+      <Path d={PATHS[name]} stroke={color as string} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill={filled ? (color as string) : 'none'} />
+    </Svg>
+  );
+}

@@ -34,3 +34,4 @@ build/
 web-build/
 coverage/
 .pytest_cache/
+.playwright-mcp/

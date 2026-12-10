@@ -1,0 +1,64 @@
+import type { Match, RosterPlayer, Stats } from '@/api/types';
+
+const finished = (m: Match) => m.state === 'finished' && m.home.score != null && m.away.score != null;
+const byStart = (a: Match, b: Match) => (a.start_utc ?? '').localeCompare(b.start_utc ?? '') || a.id - b.id;
+
+/** Result of a finished match for one team, or null if it was not theirs / not finished. */
+export function resultFor(m: Match, teamId: number): 'W' | 'L' | null {
+  if (!finished(m)) return null;
+  const home = m.home.team?.id === teamId;
+  if (!home && m.away.team?.id !== teamId) return null;
+  const mine = home ? m.home.score! : m.away.score!;
+  const theirs = home ? m.away.score! : m.home.score!;
+  return mine > theirs ? 'W' : 'L';
+}
+
+/** Last `n` results of a team, oldest first. */
+export function teamForm(matches: Match[], teamId: number, n = 5): ('W' | 'L')[] {
+  return matches.filter((m) => resultFor(m, teamId)).sort(byStart).slice(-n).map((m) => resultFor(m, teamId)!);
+}
+
+/** Matches live now or on the given Madrid calendar day, in start order. */
+export function liveOrToday(matches: Match[], today: string): Match[] {
+  return matches.filter((m) => m.state === 'live' || (m.date === today && m.state !== 'unscheduled')).sort(byStart);
+}
+
+export function nextMatchOf(matches: Match[], teamId: number): Match | null {
+  return matches.filter((m) => (m.state === 'scheduled' || m.state === 'live') && (m.home.team?.id === teamId || m.away.team?.id === teamId))
+    .sort(byStart)[0] ?? null;
+}
+
+/** Finished matches already played between two teams this season, newest first. */
+export function headToHead(matches: Match[], a: number, b: number): Match[] {
+  const ids = new Set([a, b]);
+  return matches.filter((m) => finished(m) && ids.has(m.home.team?.id ?? -1) && ids.has(m.away.team?.id ?? -2)).sort(byStart).reverse();
+}
+
+export type RoundGroup = { round: number; matches: Match[] };
+
+/** Group by round keeping the order of the input (callers sort ascending or descending first). */
+export function groupByRound(matches: Match[]): RoundGroup[] {
+  const out: RoundGroup[] = [];
+  for (const m of matches) {
+    const last = out[out.length - 1];
+    if (last && last.round === m.round) last.matches.push(m);
+    else out.push({ round: m.round, matches: [m] });
+  }
+  return out;
+}
+
+export type LeaderStat = 'points' | 'rebounds' | 'assists';
+export type Leader = { player: RosterPlayer; teamId: number; value: number };
+
+/** Top `n` players by a per-game average across all rosters (players with fewer than `minGames` are skipped). */
+export function leaders(rosters: { teamId: number; players: RosterPlayer[] }[], stat: LeaderStat, n = 5, minGames = 3): Leader[] {
+  const all: Leader[] = [];
+  for (const r of rosters) {
+    for (const p of r.players) {
+      const a: Stats | null = p.averages;
+      const v = a?.[stat];
+      if (a && v != null && (a.games ?? 0) >= minGames) all.push({ player: p, teamId: r.teamId, value: v });
+    }
+  }
+  return all.sort((x, y) => y.value - x.value).slice(0, n);
+}
