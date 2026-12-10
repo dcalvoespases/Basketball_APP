@@ -1,0 +1,12 @@
+.git
+.env*
+!.env.example
+**/node_modules
+**/dist
+**/.expo
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/data
+backend/tests
+.playwright-mcp

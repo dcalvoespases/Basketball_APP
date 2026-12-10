@@ -154,3 +154,32 @@ def test_locale_files_have_same_keys():
     base = keys(json.loads((d / "en.json").read_text(encoding="utf-8")))
     for f in d.glob("*.json"):
         assert keys(json.loads(f.read_text(encoding="utf-8"))) == base, f.name
+
+
+def test_serves_web_build_with_spa_fallback_and_cache_headers(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+
+    web = tmp_path / "web"
+    (web / "_expo" / "static").mkdir(parents=True)
+    (web / "index.html").write_text("<html>app</html>")
+    (web / "_expo" / "static" / "entry-abc123.js").write_text("console.log(1)")
+    monkeypatch.setenv("FRONTEND_DIR", str(web))
+    with TestClient(create_app()) as c:
+        assert c.get("/").text == "<html>app</html>"
+        deep = c.get("/team/4476")  # client-side route
+        assert deep.status_code == 200 and deep.text == "<html>app</html>"
+        assert deep.headers["cache-control"] == "no-cache"
+        js = c.get("/_expo/static/entry-abc123.js")
+        assert "immutable" in js.headers["cache-control"]
+        assert c.get("/api/v1/health").json()["status"] == "ok"
+        assert c.get("/api/v1/nope").status_code == 404
+
+
+def test_no_web_build_means_plain_api(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+
+    monkeypatch.setenv("FRONTEND_DIR", str(tmp_path / "missing"))
+    with TestClient(create_app()) as c:
+        assert c.get("/").status_code == 404
