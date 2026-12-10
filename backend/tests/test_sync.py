@@ -61,3 +61,22 @@ def test_poll_live_only_touches_matches_in_window(seeded):
     seeded.fetcher.requested.clear()
     assert asyncio.run(sync.poll_live(seeded)) == 0   # fixture matches are months away / finished
     assert seeded.fetcher.requested == []
+
+
+def test_poll_live_picks_started_unfinished_match_and_finalizes_it(seeded):
+    from datetime import datetime, timedelta, timezone
+    start = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with session(seeded.db_path) as conn:
+        conn.execute("DELETE FROM events WHERE match_id=105375")
+        conn.execute("UPDATE matches SET status='IN_PROGRESS', start_utc=?, details_synced=0, home_score=0,"
+                     " away_score=0 WHERE id=105375", (start,))
+    seeded.fetcher.requested.clear()
+    assert asyncio.run(sync.poll_live(seeded)) == 1
+    assert len(seeded.fetcher.requested) == 1
+    with session(seeded.db_path) as conn:
+        m = conn.execute("SELECT status, home_score, details_synced FROM matches WHERE id=105375").fetchone()
+        keys = {r["key"] for r in conn.execute("SELECT key FROM events WHERE match_id=105375")}
+    assert (m["status"], m["home_score"], m["details_synced"]) == ("FINALIZED", 107, 1)
+    assert {"match_start:105375", "match_end:105375", "quarter_end:105375:2"} <= keys
+    assert seeded.league_dirty.is_set()  # standings refresh requested after a match ends
+    assert asyncio.run(sync.poll_live(seeded)) == 0  # finalized: no longer polled
