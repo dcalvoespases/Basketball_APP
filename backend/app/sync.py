@@ -272,7 +272,7 @@ def _team_names(conn) -> dict[int, str]:
 
 
 async def fetch_match(ctx: Ctx, match_id: int) -> dict:
-    html = await ctx.fetcher.get(f"{LIVE}/partidos/match-{match_id}/resumen", ttl=5)
+    html = await ctx.fetcher.get(f"{LIVE}/es/partidos/match-{match_id}/resumen", ttl=5)
     return parsers.parse_match_page(html)
 
 

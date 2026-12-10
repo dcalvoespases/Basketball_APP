@@ -71,14 +71,15 @@ def position(raw: str | None, lang: str) -> dict:
 def match_json(m, teams: dict, lang: str) -> dict:
     date, time_ = local_time(m["start_utc"])
     state = match_state(m["status"])
+    started = state in ("live", "finished")  # ACB reports 0-0 for matches not played yet
     return {
         "id": m["id"], "round": m["round"], "start_utc": m["start_utc"], "date": date, "time": time_,
         "timezone": "Europe/Madrid", "status": m["status"], "state": state,
         "status_label": i18n.t(f"status.{state}", lang),
         "quarter": m["quarter"], "time_left": m["time_left"],
         "quarter_scores": _json(m["quarter_scores_json"], []),
-        "home": {"team": teams.get(m["home_id"]), "score": m["home_score"]},
-        "away": {"team": teams.get(m["away_id"]), "score": m["away_score"]},
+        "home": {"team": teams.get(m["home_id"]), "score": m["home_score"] if started else None},
+        "away": {"team": teams.get(m["away_id"]), "score": m["away_score"] if started else None},
     }
 
 
@@ -226,6 +227,8 @@ def team_calendar(team_id: int, status: str | None = Query(None, description="sc
             continue
         home = m["home_id"] == team_id
         mine, theirs = (m["home_score"], m["away_score"]) if home else (m["away_score"], m["home_score"])
+        if j["state"] in ("scheduled", "unscheduled"):
+            mine = theirs = None
         result = None
         if j["state"] == "finished" and mine is not None and theirs is not None:
             result = "W" if mine > theirs else "L"
