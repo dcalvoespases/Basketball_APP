@@ -68,7 +68,7 @@ export function MatchRow({ m, highlightTeam }: { m: Match; highlightTeam?: numbe
         <TeamLine team={m.home.team} score={m.home.score} bold={wins(m, 'home')} />
         <TeamLine team={m.away.team} score={m.away.score} bold={wins(m, 'away')} />
       </View>
-      <View style={{ width: 84, alignItems: 'flex-end', gap: 4 }}>
+      <View style={{ width: 96, alignItems: 'flex-end', gap: 4 }}>
         {status.live ? <Badge text={t('info.live')} color="#fff" bg={colors.negative} /> : null}
         <T v="caption" num color={status.color} style={{ textAlign: 'right' }}>{status.label}</T>
       </View>

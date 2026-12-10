@@ -20,7 +20,7 @@ import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space, touch } from '@/theme/tokens';
 
-const NUM = 26;
+const NUM = 23;
 
 function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone; form: ('W' | 'L')[]; favorite: boolean; onPress: () => void }) {
   const { colors } = useTheme();
@@ -35,7 +35,7 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
       <View style={[styles.pos, zone?.copa && { backgroundColor: colors.accentFill }]}>
         <T v="label" num color={zone?.copa ? colors.onAccent : colors.textMuted}>{s.position}</T>
       </View>
-      <TeamLogo uri={s.team.logo} size={34} />
+      <TeamLogo uri={s.team.logo} size={32} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
@@ -110,8 +110,8 @@ export default function StandingsScreen() {
             <View>
               <Card style={{ padding: 0, overflow: 'hidden' }}>
                 <View style={styles.head}>
-                  <T v="tiny" muted style={{ width: 4 + 24 + 6 }}>{t('standings.position')}</T>
-                  <T v="tiny" muted style={{ flex: 1, marginLeft: 34 + 6 }}>{t('standings.team')}</T>
+                  <T v="tiny" muted style={{ width: 4 + 24 + 4 }}>{t('standings.position')}</T>
+                  <T v="tiny" muted style={{ flex: 1, marginLeft: 32 + 4 }}>{t('standings.team')}</T>
                   <T v="tiny" muted style={styles.num}>{t('standings.played')}</T>
                   <T v="tiny" muted style={styles.num}>{t('standings.wins')}</T>
                   <T v="tiny" muted style={styles.num}>{t('standings.losses')}</T>
@@ -134,10 +134,10 @@ export default function StandingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: space.sm, paddingVertical: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: space.sm, minHeight: touch + 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: space.sm, paddingVertical: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: space.sm, minHeight: touch + 12, borderBottomWidth: StyleSheet.hairlineWidth },
   bar: { width: 4, alignSelf: 'stretch' },
   pos: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   num: { width: NUM, textAlign: 'center' },
-  pm: { width: 42, textAlign: 'right' },
+  pm: { width: 38, textAlign: 'right' },
 });

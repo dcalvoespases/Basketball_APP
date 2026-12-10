@@ -2,6 +2,7 @@
 export const palette = {
   orange: '#F26B1D',
   orangeLight: '#FF9A4D',
+  orangeMid: '#E0601B',
 };
 
 export type ThemeColors = {
@@ -38,8 +39,8 @@ export const light: ThemeColors = {
   border: '#E3E6EE',
   text: '#0E1118',
   textMuted: '#586072',
-  accent: '#C2490A',
-  accentFill: '#E85E12',
+  accent: '#B0410A',
+  accentFill: '#C94F0A',
   onAccent: '#FFFFFF',
   accentSoft: '#FDE9DC',
   positive: '#13793A',
