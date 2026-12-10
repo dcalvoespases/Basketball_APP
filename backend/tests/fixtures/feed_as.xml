@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Sample ACB feed</title>
+    <item>
+      <guid isPermaLink="true">https://example.test/acb/news-1</guid>
+      <title>Nick Smith Jr. se lesiona y es baja para el Real Madrid</title>
+      <pubDate>Wed, 09 Dec 2026 22:01:25 GMT</pubDate>
+      <link>https://example.test/acb/news-1</link>
+      <description>Parte medico sintetico del partido.</description>
+      <category>ACB</category>
+      <media:content url="https://example.test/img/1.jpg" type="image/jpeg" medium="image"/>
+    </item>
+    <item>
+      <title>El Unicaja ficha a un nuevo pivot para reforzar la plantilla</title>
+      <pubDate>Wed, 09 Dec 2026 10:00:00 GMT</pubDate>
+      <link>https://example.test/acb/news-2</link>
+      <description>Fichaje sintetico.</description>
+    </item>
+    <item>
+      <title>Resumen de la jornada en la Liga Endesa</title>
+      <pubDate>Wed, 09 Dec 2026 09:00:00 GMT</pubDate>
+      <link>https://example.test/acb/news-3</link>
+      <description>General.</description>
+    </item>
+  </channel>
+</rss>
