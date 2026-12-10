@@ -1,42 +1,43 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { Shot, Zone } from '@/api/types';
-import { fromSvg, LINES, SHAPES, toSvg, VIEW, zoneAt, ZONE_LABEL } from '@/lib/court';
-import { volumeOpacity, zoneColor } from '@/lib/colors';
+import { FG_DOMAIN, FG_SWATCHES, mix, readableOn, VOL_SWATCHES, volumeColor, zoneColor } from '@/lib/colors';
+import { COURT_BOX, DIVIDERS, fromSvg, LINES, SHAPES, toSvg, VIEW, zoneAt, ZONE_LABEL } from '@/lib/court';
 import { useTheme } from '@/theme';
 
 import { T } from './ui';
 
+const FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : undefined;
+
 export type CourtMode = 'fg' | 'volume';
 
-/** Half court with the ten ACB shot zones coloured by FG% or by volume, plus optional raw shot dots. */
-export function Court({ zones, shots, mode, showShots, selected, onSelect }: {
+type Props = {
   zones: Zone[]; shots: Shot[]; mode: CourtMode; showShots: boolean; selected: string | null; onSelect: (zone: string) => void;
-}) {
+};
+
+/** Half court: each of the ten ACB zones is a tile coloured by FG% (or volume) and labelled made/attempted plus FG%. */
+export function Court({ zones, shots, mode, showShots, selected, onSelect }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const size = useRef({ w: 0, h: 0 });
   const by = Object.fromEntries(zones.map((z) => [z.zone, z]));
   const maxAtt = Math.max(0, ...zones.map((z) => z.attempts));
-  const fill = (zone: string) => {
-    const z = by[zone];
-    if (!z || z.attempts === 0) return { fill: colors.textMuted, fillOpacity: 0.07 };
-    return mode === 'fg' ? { fill: zoneColor(z.pct), fillOpacity: 0.92 } : { fill: colors.accent, fillOpacity: volumeOpacity(z.attempts, maxAtt) };
+
+  const fillOf = (name: string): string | null => {
+    const z = by[name];
+    if (!z || !z.attempts) return null;
+    const base = mode === 'fg' ? zoneColor(z.pct) : volumeColor(z.attempts, maxAtt);
+    // With a zone selected, the others fade towards the court colour so the selection stands out.
+    return base && selected && selected !== name ? mix(base, colors.court, 0.6) : base;
   };
-  const zoneProps = (zone: string) => ({
-    ...fill(zone),
-    stroke: selected === zone ? colors.text : 'none', strokeWidth: 110,
-  });
   const zone = (d: string, name: string) => (
-    <G key={name}>
-      <Path d={d} fill={colors.surface} />
-      <Path d={d} {...zoneProps(name)} />
-    </G>
+    <Path key={name} d={d} fill={fillOf(name) ?? colors.court} />
   );
-  const line = { stroke: colors.text, strokeOpacity: 0.55, strokeWidth: 70, fill: 'none' as const, strokeLinejoin: 'round' as const };
+  const sep = { stroke: colors.court, strokeWidth: 140, fill: 'none' as const, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const line = { stroke: colors.text, strokeOpacity: 0.5, strokeWidth: 55, fill: 'none' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
   return (
     // SVG touch handlers misbehave on web, so one Pressable maps the tap position to a zone instead.
@@ -57,50 +58,57 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: {
         <Defs>
           <ClipPath id="outside"><Path d={SHAPES.outside} /></ClipPath>
           <ClipPath id="inside"><Path d={SHAPES.inside} /></ClipPath>
+          <ClipPath id="court"><Rect x={COURT_BOX.x} y={COURT_BOX.y} width={COURT_BOX.w} height={COURT_BOX.h} rx={COURT_BOX.r} /></ClipPath>
         </Defs>
-        <G clipPath="url(#outside)">
-          {zone(SHAPES.leftHalf, "wing_three_left")}
-          {zone(SHAPES.rightHalf, "wing_three_right")}
-          {zone(SHAPES.wedge39, "top_three")}
-          {zone(SHAPES.cornerLeft, "corner_three_left")}
-          {zone(SHAPES.cornerRight, "corner_three_right")}
-        </G>
-        <G clipPath="url(#inside)">
-          {zone(SHAPES.leftHalf, "mid_range_left")}
-          {zone(SHAPES.rightHalf, "mid_range_right")}
-          {zone(SHAPES.wedge30, "mid_range_center")}
-          {zone(SHAPES.paint, "paint")}
-          {zone(SHAPES.restricted, "restricted_area")}
+        <Rect x={COURT_BOX.x} y={COURT_BOX.y} width={COURT_BOX.w} height={COURT_BOX.h} rx={COURT_BOX.r} fill={colors.court} />
+        <G clipPath="url(#court)">
+          <G clipPath="url(#outside)">
+            {zone(SHAPES.leftHalf, 'wing_three_left')}
+            {zone(SHAPES.rightHalf, 'wing_three_right')}
+            {zone(SHAPES.wedge39, 'top_three')}
+            {zone(SHAPES.cornerLeft, 'corner_three_left')}
+            {zone(SHAPES.cornerRight, 'corner_three_right')}
+            <Path d={DIVIDERS.outside} {...sep} />
+          </G>
+          <G clipPath="url(#inside)">
+            {zone(SHAPES.leftHalf, 'mid_range_left')}
+            {zone(SHAPES.rightHalf, 'mid_range_right')}
+            {zone(SHAPES.wedge30, 'mid_range_center')}
+            <Path d={DIVIDERS.insideRays} {...sep} />
+            {zone(SHAPES.paint, 'paint')}
+            {zone(SHAPES.restricted, 'restricted_area')}
+            <Path d={DIVIDERS.insideEdges} {...sep} />
+          </G>
         </G>
 
         <Path d={LINES.boundary} {...line} />
         <Path d={LINES.paint} {...line} />
         <Path d={LINES.ftArcSolid} {...line} />
-        <Path d={LINES.ftArcDashed} {...line} strokeDasharray="260 260" />
+        <Path d={LINES.ftArcDashed} {...line} strokeDasharray="220 260" />
         <Path d={LINES.restricted} {...line} />
         <Path d={LINES.three} {...line} />
-        <Path d={LINES.backboard} {...line} strokeWidth={90} strokeOpacity={0.9} />
+        <Path d={LINES.backboard} {...line} strokeWidth={90} strokeOpacity={0.85} />
         <Path d={LINES.rimStem} {...line} />
-        <Path d={LINES.rim} {...line} stroke={colors.accent} strokeOpacity={1} strokeWidth={80} />
+        <Path d={LINES.rim} {...line} stroke={colors.accent} strokeOpacity={0.9} strokeWidth={70} />
 
         {showShots && shots.map((s, i) => {
           const p = toSvg(s.x, s.y);
           return s.made
-            ? <Circle key={i} cx={p.x} cy={p.y} r={120} fill={colors.positive} stroke="#fff" strokeWidth={30} />
-            : <Circle key={i} cx={p.x} cy={p.y} r={110} fill="none" stroke={colors.negative} strokeWidth={50} />;
+            ? <Circle key={i} cx={p.x} cy={p.y} r={105} fill={colors.positive} stroke="#fff" strokeWidth={28} />
+            : <Circle key={i} cx={p.x} cy={p.y} r={95} fill="none" stroke={colors.negative} strokeWidth={45} />;
         })}
 
-        {zones.map((z) => {
+        {!showShots && zones.map((z) => {
+          const fill = fillOf(z.zone);
+          if (!z.attempts || !fill) return null;
           const [x, y] = ZONE_LABEL[z.zone] ?? [0, 0];
           const p = toSvg(x, y);
-          if (!z.attempts) return null;
-          const w = z.zone.startsWith('corner') ? 1200 : 1500;
+          const ink = readableOn(fill);
+          const corner = z.zone.startsWith('corner');
           return (
             <G key={z.zone}>
-              <Rect x={p.x - w / 2} y={p.y - 330} width={w} height={640} rx={200} fill="rgba(10,12,16,0.72)" />
-              <SvgText x={p.x} y={p.y + 150} fontSize={z.zone.startsWith('corner') ? 340 : 480} fontWeight="700" textAnchor="middle" fill="#fff">
-                {z.pct == null ? '' : `${Math.round(z.pct)}%`}
-              </SvgText>
+              <SvgText x={p.x} y={p.y + (corner ? 130 : 0)} fontSize={corner ? 400 : 560} fontFamily={FONT} fontWeight="700" textAnchor="middle" fill={ink}>{`${z.made}/${z.attempts}`}</SvgText>
+              {!corner && z.pct != null ? <SvgText x={p.x} y={p.y + 420} fontSize={380} fontFamily={FONT} fontWeight="500" textAnchor="middle" fill={ink} fillOpacity={0.85}>{`${Math.round(z.pct)}%`}</SvgText> : null}
             </G>
           );
         })}
@@ -109,17 +117,18 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: {
   );
 }
 
-export function CourtLegend({ mode }: { mode: CourtMode }) {
+export function CourtLegend({ mode, maxAttempts }: { mode: CourtMode; maxAttempts: number }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const swatches = mode === 'fg' ? [25, 35, 45, 55, 65].map((p) => zoneColor(p)) : [0.1, 0.3, 0.5, 0.7, 0.9].map((o) => colors.accent + Math.round(o * 255).toString(16).padStart(2, '0'));
+  const swatches = mode === 'fg' ? FG_SWATCHES : VOL_SWATCHES;
+  const [lo, hi] = mode === 'fg' ? [`≤${FG_DOMAIN.low}%`, `≥${FG_DOMAIN.high}%`] : ['1', String(maxAttempts)];
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }} accessibilityLabel={mode === 'fg' ? `${t('player.legendLow')} - ${t('player.legendHigh')}` : `${t('player.legendLess')} - ${t('player.legendMore')}`}>
-      <T v="caption" muted>{mode === 'fg' ? t('player.legendLow') : t('player.legendLess')}</T>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}
+      accessibilityLabel={mode === 'fg' ? `${t('player.legendLow')} ${lo} - ${t('player.legendHigh')} ${hi}` : `${t('player.legendLess')} - ${t('player.legendMore')}`}>
+      <T v="caption" muted num>{lo}</T>
       <View style={{ flexDirection: 'row', borderRadius: 6, overflow: 'hidden' }}>
-        {swatches.map((c, i) => <View key={i} style={{ width: 28, height: 12, backgroundColor: c }} />)}
+        {swatches.map((c) => <View key={c} style={{ width: 30, height: 12, backgroundColor: c }} />)}
       </View>
-      <T v="caption" muted>{mode === 'fg' ? t('player.legendHigh') : t('player.legendMore')}</T>
+      <T v="caption" muted num>{hi}</T>
     </View>
   );
 }

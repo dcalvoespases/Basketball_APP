@@ -13,22 +13,41 @@ export function signed(value: number | null | undefined): string {
   return value > 0 ? `+${n}` : n;
 }
 
-// Cold (low FG%) -> neutral -> hot (high FG%), colour-blind friendly blue/orange scale.
-const COLD = [59, 130, 246];
-const MID = [148, 163, 184];
-const HOT = [242, 107, 29];
-const lerp = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+// Sequential, colour-blind safe ramps (lightness falls monotonically, so order reads even without hue).
+const FG_RAMP = ['#FFF3C4', '#FDC66A', '#F58A3B', '#D8432A', '#8E1B1B'];
+const VOL_RAMP = ['#E4EEFB', '#B6D0F2', '#7DA8E3', '#4577C4', '#1F4A94'];
+export const FG_DOMAIN = { low: 20, high: 70 };
 
-/** FG% (0-100) -> rgb string. 25% or less is cold, 45% neutral, 65% or more hot. */
-export function zoneColor(pct: number | null | undefined): string {
-  if (pct == null) return 'rgba(148,163,184,0.12)';
-  const t = Math.max(0, Math.min(1, (pct - 25) / 40));
-  const rgb = t < 0.5 ? lerp(COLD, MID, t / 0.5) : lerp(MID, HOT, (t - 0.5) / 0.5);
-  return `rgb(${rgb.join(',')})`;
+const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+function ramp(stops: string[], t: number): string {
+  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(x));
+  const a = hex(stops[i]), b = hex(stops[i + 1]);
+  return `#${a.map((v, k) => Math.round(v + (b[k] - v) * (x - i)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Volume mode: opacity of the accent colour grows with the attempts share of the busiest zone. */
-export function volumeOpacity(attempts: number, maxAttempts: number): number {
-  if (!attempts || !maxAttempts) return 0.06;
-  return 0.18 + 0.72 * (attempts / maxAttempts);
+/** FG% (0-100) -> colour; 20% or less is the palest, 70% or more the deepest. Null when there is no data. */
+export function zoneColor(pct: number | null | undefined): string | null {
+  return pct == null ? null : ramp(FG_RAMP, (pct - FG_DOMAIN.low) / (FG_DOMAIN.high - FG_DOMAIN.low));
+}
+
+/** Volume mode: attempts relative to the busiest zone. */
+export function volumeColor(attempts: number, maxAttempts: number): string | null {
+  return attempts && maxAttempts ? ramp(VOL_RAMP, attempts / maxAttempts) : null;
+}
+
+export const FG_SWATCHES = [0, 0.25, 0.5, 0.75, 1].map((t) => ramp(FG_RAMP, t));
+export const VOL_SWATCHES = [0, 0.25, 0.5, 0.75, 1].map((t) => ramp(VOL_RAMP, t));
+
+/** Dark or white text, whichever has the better contrast on the given #rrggbb colour. */
+export function readableOn(bg: string): string {
+  const [r, g, b] = hex(bg).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.3 ? '#1B1F27' : '#FFFFFF';
+}
+
+/** Blend colour a towards b (t=0 gives a, t=1 gives b); both #rrggbb. */
+export function mix(a: string, b: string, t: number): string {
+  const x = hex(a), y = hex(b);
+  return `#${x.map((v, k) => Math.round(v + (y[k] - v) * t).toString(16).padStart(2, '0')).join('')}`;
 }

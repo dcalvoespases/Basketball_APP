@@ -22,6 +22,7 @@ export type ThemeColors = {
   logoPlate: string;
   skeleton: string;
   overlay: string;
+  court: string;
 };
 
 export const light: ThemeColors = {
@@ -40,6 +41,7 @@ export const light: ThemeColors = {
   logoPlate: '#FFFFFF',
   skeleton: '#E3E6EB',
   overlay: 'rgba(0,0,0,0.45)',
+  court: '#F1E9DE',
 };
 
 export const dark: ThemeColors = {
@@ -58,6 +60,7 @@ export const dark: ThemeColors = {
   logoPlate: '#F2F4F8',
   skeleton: '#232937',
   overlay: 'rgba(0,0,0,0.65)',
+  court: '#222A36',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

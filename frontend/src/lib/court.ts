@@ -48,7 +48,7 @@ export const SHAPES = {
   wedge30: path(wedge(30), true),
   wedge39: path(wedge(39), true),
   paint: path(rect(BASE, COURT.ftLine, -COURT.laneHalf, COURT.laneHalf), true),
-  restricted: path([...arc(0, 0, COURT.restricted, -90, 90), [-375, COURT.restricted], [-375, -COURT.restricted]], true),
+  restricted: path([...arc(0, 0, COURT.restricted, -90, 90), [BASE, COURT.restricted], [BASE, -COURT.restricted]], true), // x<0 counts as restricted in the backend too
   cornerLeft: path(rect(BASE, 1500, -COURT.halfWidth, -6000), true),
   cornerRight: path(rect(BASE, 1500, 6000, COURT.halfWidth), true),
 };
@@ -65,11 +65,25 @@ export const LINES = {
   rim: path(arc(0, 0, 225, 0, 360, 24), true),
 };
 
+const ray = (deg: number): string => {
+  const a = (deg * Math.PI) / 180, L = 20000;
+  return path([[0, 0], [L * Math.cos(a), L * Math.sin(a)]]);
+};
+
+/** Thin separators drawn in the court colour to give the zones a tiled look. */
+export const DIVIDERS = {
+  insideRays: ray(30) + ray(-30),
+  insideEdges: LINES.paint + LINES.restricted,
+  outside: ray(39) + ray(-39) + path([[1500, -COURT.halfWidth], [1500, -COURT.threeCorner]]) + path([[1500, COURT.threeCorner], [1500, COURT.halfWidth]]) + LINES.three,
+};
+
+export const COURT_BOX = { x: COURT.margin, y: COURT.margin, w: COURT.halfWidth * 2, h: COURT.visibleLength, r: 450 };
+
 /** Where each zone's label sits (hoop coordinates). */
 export const ZONE_LABEL: Record<string, P> = {
-  restricted_area: [700, 0], paint: [2900, 0], mid_range_left: [2700, -4400], mid_range_center: [5300, 0],
-  mid_range_right: [2700, 4400], corner_three_left: [700, -7050], corner_three_right: [700, 7050],
-  wing_three_left: [6300, -5600], wing_three_right: [6300, 5600], top_three: [8000, 0],
+  restricted_area: [-1000, 0], paint: [2900, 0], mid_range_left: [2700, -4400], mid_range_center: [5300, 0],
+  mid_range_right: [2700, 4400], corner_three_left: [-100, -7050], corner_three_right: [-100, 7050],
+  wing_three_left: [6300, -5600], wing_three_right: [6300, 5600], top_three: [7750, 0],
 };
 
 /** Inverse of toSvg. */

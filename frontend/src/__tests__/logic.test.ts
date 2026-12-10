@@ -1,9 +1,10 @@
 import { resolveBaseUrl } from '@/api/client';
-import type { ApiEvent, Match, NewsItem, RosterPlayer, TeamBrief } from '@/api/types';
-import { plusMinusColor, signed, volumeOpacity, zoneColor } from '@/lib/colors';
+import type { ApiEvent, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
+import { standingZones } from '@/lib/zones';
+import { mix, plusMinusColor, readableOn, signed, volumeColor, zoneColor } from '@/lib/colors';
 import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
-import { formatBirthDate, formatDate, formatNumber, madridToday, timeAgo } from '@/lib/format';
+import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
 import { groupByRound, headToHead, leaders, liveOrToday, nextMatchOf, teamForm } from '@/lib/matches';
 import { fgPct } from '@/lib/stats';
@@ -32,15 +33,23 @@ describe('colors', () => {
     expect(signed(12.5)).toBe('+12.5');
     expect(signed(undefined)).toBe('—');
   });
-  it('zone color goes cold to hot and handles no data', () => {
-    expect(zoneColor(10)).toBe('rgb(59,130,246)');
-    expect(zoneColor(90)).toBe('rgb(242,107,29)');
-    expect(zoneColor(45)).toBe('rgb(148,163,184)');
-    expect(zoneColor(null)).toContain('rgba');
+  it('zone color ramps from pale to deep and handles no data', () => {
+    expect(zoneColor(10)).toBe('#fff3c4');
+    expect(zoneColor(20)).toBe('#fff3c4');
+    expect(zoneColor(70)).toBe('#8e1b1b');
+    expect(zoneColor(95)).toBe('#8e1b1b');
+    expect(zoneColor(null)).toBeNull();
+    expect(zoneColor(45)).toBe('#f58a3b');
   });
-  it('volume opacity grows with attempts', () => {
-    expect(volumeOpacity(0, 10)).toBeLessThan(volumeOpacity(1, 10));
-    expect(volumeOpacity(10, 10)).toBeCloseTo(0.9);
+  it('volume color needs attempts and grows with them', () => {
+    expect(volumeColor(0, 10)).toBeNull();
+    expect(volumeColor(10, 10)).toBe('#1f4a94');
+    expect(volumeColor(1, 10)).not.toBe(volumeColor(10, 10));
+  });
+  it('picks readable text and mixes colors', () => {
+    expect(readableOn('#fff3c4')).toBe('#1B1F27');
+    expect(readableOn('#8e1b1b')).toBe('#FFFFFF');
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
   });
 });
 
@@ -57,6 +66,9 @@ describe('language and formatting', () => {
     expect(formatNumber(null, 'en')).toBe('—');
     expect(formatBirthDate('03-01-2001', 'en')).toContain('2001');
     expect(formatBirthDate('weird', 'en')).toBe('weird');
+    expect(ageFromBirth('03-01-2001', Date.parse('2026-12-10T00:00:00Z'))).toBe(25);
+    expect(ageFromBirth('15-12-2001', Date.parse('2026-12-10T00:00:00Z'))).toBe(24);
+    expect(ageFromBirth('x')).toBeNull();
   });
   it('formats relative time', () => {
     const now = Date.parse('2026-12-10T12:00:00Z');
@@ -107,6 +119,22 @@ describe('feed', () => {
     expect(buildFeed(events, items, 'match').map((i) => i.key)).toEqual(['e2']);
     expect(buildFeed(events, items, 'trade').map((i) => i.key)).toEqual(['e3', 'n3']);
     expect(buildFeed(events, items, 'injury').map((i) => i.key)).toEqual(['n1']);
+  });
+});
+
+describe('league zones', () => {
+  const row = (position: number, name: string, id = position) => ({ position, team: { ...team(id), name } }) as unknown as Standing;
+  const table = Array.from({ length: 18 }, (_, i) => row(i + 1, i === 10 ? 'Host FC' : `Team ${i + 1}`));
+  it('marks playoffs, relegation and Copa with the host always in', () => {
+    const z = standingZones(table, { playoffs: { places: 8 }, relegation: { places: 2 }, copa: { places: 8, hostName: 'host fc', cutRound: 17 } });
+    const flags = (pos: number) => z.get(pos)!;
+    expect(flags(1)).toEqual({ playoffs: true, relegation: false, copa: true });
+    expect(flags(7).copa).toBe(true);
+    expect(flags(8)).toMatchObject({ playoffs: true, copa: false }); // host takes the 8th seat, so 1-7 plus the host
+    expect(flags(11).copa).toBe(true); // host outside the top 8
+    expect(flags(9)).toEqual({ playoffs: false, relegation: false, copa: false });
+    expect(flags(17).relegation && flags(18).relegation && !flags(16).relegation).toBe(true);
+    expect([...z.values()].filter((v) => v.copa)).toHaveLength(8);
   });
 });
 
