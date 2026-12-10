@@ -1,0 +1,147 @@
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FlatList, View } from 'react-native';
+
+import { useCalendar, useRoster, useTeamNews } from '@/api/hooks';
+import type { CalendarEntry, RosterPlayer, TeamBrief } from '@/api/types';
+import { formatDate, formatNumber } from '@/lib/format';
+import { useLang } from '@/state/prefs';
+import { useTheme } from '@/theme';
+import { radius, space } from '@/theme/tokens';
+
+import { NewsRow } from './NewsViews';
+import { useRefresh } from './Screen';
+import { Avatar, Badge, Card, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, UpdatedStamp } from './ui';
+
+const ROW_H = 80;
+const HEAD_H = 40;
+type Item = { kind: 'head'; key: string; label: string } | { kind: 'match'; key: string; e: CalendarEntry };
+
+function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const { colors } = useTheme();
+  const home = e.is_home ? me : e.opponent;
+  const away = e.is_home ? e.opponent : me;
+  const homeScore = e.score ? (e.is_home ? e.score.team : e.score.opponent) : null;
+  const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
+  const tint = e.result === 'W' ? colors.positiveBg : e.result === 'L' ? colors.negativeBg : colors.surface;
+  const resColor = e.result === 'W' ? colors.positive : colors.negative;
+  const Line = ({ team, score }: { team: TeamBrief | null; score: number | null }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <TeamLogo uri={team?.logo} size={24} />
+      <T v="label" numberOfLines={1} style={{ flex: 1, fontWeight: team?.id === me.id ? '800' : '500' }}>{team?.short_name}</T>
+      <T v="heading" num style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
+    </View>
+  );
+  return (
+    <View style={{ height: ROW_H, paddingVertical: 4 }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: tint, paddingHorizontal: space.md }}
+        accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}>
+        <View style={{ width: 62 }}>
+          <T v="caption" muted numberOfLines={2}>{formatDate(e.date, lang)}</T>
+          <T v="label" num>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
+        </View>
+        <View style={{ flex: 1, gap: 6 }}><Line team={home} score={homeScore} /><Line team={away} score={awayScore} /></View>
+        <View style={{ alignItems: 'center', gap: 4, width: 30 }}>
+          <Badge text={e.is_home ? t('common.homeShort') : t('common.awayShort')} color={colors.text} bg={colors.surfaceAlt} />
+          {e.result ? <T v="label" color={resColor} style={{ fontWeight: '800' }}>{e.result === 'W' ? t('common.win') : t('common.loss')}</T> : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function CalendarTab({ team }: { team: TeamBrief }) {
+  const { t } = useTranslation();
+  const cal = useCalendar(team.id);
+  const refresh = useRefresh([cal.refetch]);
+  const ref = useRef<FlatList<Item>>(null);
+  const { items, nextIndex } = useMemo(() => {
+    const past = (cal.data ?? []).filter((e) => e.state === 'finished');
+    const upcoming = (cal.data ?? []).filter((e) => e.state !== 'finished');
+    const list: Item[] = [];
+    if (past.length) list.push({ kind: 'head', key: 'h-past', label: t('team.played') }, ...past.map((e): Item => ({ kind: 'match', key: String(e.match_id), e })));
+    const nextIndex = list.length;
+    if (upcoming.length) list.push({ kind: 'head', key: 'h-up', label: t('team.upcoming') }, ...upcoming.map((e): Item => ({ kind: 'match', key: String(e.match_id), e })));
+    return { items: list, nextIndex };
+  }, [cal.data, t]);
+  const offsetOf = (index: number) => items.slice(0, index).reduce((s, i) => s + (i.kind === 'head' ? HEAD_H : ROW_H), 0);
+
+  useEffect(() => { if (items.length) setTimeout(() => ref.current?.scrollToOffset({ offset: offsetOf(nextIndex), animated: false }), 50); },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items.length]);
+
+  if (cal.isPending) return <SkeletonRows n={6} height={72} />;
+  if (!cal.data) return <ErrorState onRetry={() => cal.refetch()} />;
+  if (!items.length) return <EmptyState text={t('team.noMatches')} />;
+  return (
+    <FlatList ref={ref} data={items} keyExtractor={(i) => i.key}
+      onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
+      getItemLayout={(_, index) => ({ length: items[index].kind === 'head' ? HEAD_H : ROW_H, offset: offsetOf(index), index })}
+      contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl }}
+      ListFooterComponent={<UpdatedStamp updatedAt={cal.dataUpdatedAt} offline={cal.isError} />}
+      renderItem={({ item }) => item.kind === 'head'
+        ? <View style={{ height: HEAD_H, justifyContent: 'flex-end', paddingBottom: 6 }}><T v="label" muted>{item.label}</T></View>
+        : <CalendarRow e={item.e} me={team} />} />
+  );
+}
+
+function RosterRow({ p, onPress }: { p: RosterPlayer; onPress: () => void }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const { colors } = useTheme();
+  const a = p.averages;
+  const stat = (v: number | null | undefined, label: string) => (
+    <View style={{ width: 42, alignItems: 'center' }}>
+      <T v="label" num>{formatNumber(v, lang, 1)}</T>
+      <T v="tiny" muted>{label}</T>
+    </View>
+  );
+  return (
+    <Card onPress={onPress} label={p.name} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, padding: space.sm, paddingHorizontal: space.md }}>
+      <Avatar uri={p.photo} name={p.name} size={46} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="label" numberOfLines={1}>{p.name}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T v="caption" muted num>#{p.number ?? '–'}</T>
+          <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{p.position.label ?? ''}</T>
+          {p.status?.state === 'injured' ? <Badge text={t('team.injured').toUpperCase()} color={colors.negative} bg={colors.negativeBg} /> : null}
+        </View>
+      </View>
+      {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
+    </Card>
+  );
+}
+
+export function RosterTab({ teamId }: { teamId: number }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const roster = useRoster(teamId);
+  const refresh = useRefresh([roster.refetch]);
+  if (roster.isPending) return <SkeletonRows n={8} height={60} />;
+  if (!roster.data) return <ErrorState onRetry={() => roster.refetch()} />;
+  if (!roster.data.length) return <EmptyState text={t('team.noRoster')} />;
+  return (
+    <FlatList data={roster.data} keyExtractor={(p) => String(p.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
+      contentContainerStyle={{ padding: space.lg, gap: space.sm, paddingBottom: space.xxl }}
+      ListFooterComponent={<UpdatedStamp updatedAt={roster.dataUpdatedAt} offline={roster.isError} />}
+      renderItem={({ item }) => <RosterRow p={item} onPress={() => router.push(`/player/${item.id}`)} />} />
+  );
+}
+
+export function TeamNewsTab({ teamId }: { teamId: number }) {
+  const { t } = useTranslation();
+  const news = useTeamNews(teamId);
+  const refresh = useRefresh([news.refetch]);
+  if (news.isPending) return <SkeletonRows n={5} height={92} />;
+  if (!news.data) return <ErrorState onRetry={() => news.refetch()} />;
+  if (!news.data.length) return <EmptyState text={t('team.noNews')} />;
+  return (
+    <FlatList data={news.data} keyExtractor={(n) => String(n.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
+      contentContainerStyle={{ padding: space.lg, gap: space.sm, paddingBottom: space.xxl }}
+      ListFooterComponent={<UpdatedStamp updatedAt={news.dataUpdatedAt} offline={news.isError} />}
+      renderItem={({ item }) => <NewsRow n={item} />} />
+  );
+}
