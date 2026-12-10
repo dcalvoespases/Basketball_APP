@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 # Build context is the repository root (see docker-compose.yml): the image holds API + web frontend.
 
-# 1) Web frontend: static export with hashed filenames. Empty API URL = same origin as the backend.
+# 1) Web frontend: static export with hashed filenames (the API is reached on the same origin).
 FROM node:22-slim AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
-ENV EXPO_PUBLIC_API_URL= CI=1
+ENV CI=1
 RUN npx expo export --platform web
 
 # 2) Python dependencies

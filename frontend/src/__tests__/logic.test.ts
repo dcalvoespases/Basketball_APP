@@ -135,11 +135,12 @@ describe('court and stats', () => {
 
 describe('config', () => {
   it('resolves the API base URL', () => {
-    expect(resolveBaseUrl({ env: 'http://10.0.0.5:8000/', os: 'ios', hostUri: null })).toBe('http://10.0.0.5:8000');
-    expect(resolveBaseUrl({ env: '', os: 'web', hostUri: null })).toBe('');
-    expect(resolveBaseUrl({ env: undefined, os: 'web', hostUri: null })).toBe('http://localhost:8000');
-    expect(resolveBaseUrl({ env: undefined, os: 'android', hostUri: '192.168.1.7:8081' })).toBe('http://192.168.1.7:8000');
-    expect(resolveBaseUrl({ env: undefined, os: 'android', hostUri: null })).toBe('http://10.0.2.2:8000');
+    expect(resolveBaseUrl({ env: 'http://10.0.0.5:8000/', os: 'ios', hostUri: null, dev: true })).toBe('http://10.0.0.5:8000');
+    expect(resolveBaseUrl({ env: '', os: 'web', hostUri: null, dev: true })).toBe('');
+    expect(resolveBaseUrl({ env: undefined, os: 'web', hostUri: null, dev: true })).toBe('http://localhost:8000');
+    expect(resolveBaseUrl({ env: undefined, os: 'android', hostUri: '192.168.1.7:8081', dev: true })).toBe('http://192.168.1.7:8000');
+    expect(resolveBaseUrl({ env: undefined, os: 'android', hostUri: null, dev: true })).toBe('http://10.0.2.2:8000');
+    expect(resolveBaseUrl({ env: undefined, os: 'web', hostUri: null, dev: false })).toBe('');
   });
   it('parses saved preferences defensively', () => {
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);

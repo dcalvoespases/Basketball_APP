@@ -3,12 +3,12 @@ import { Platform } from 'react-native';
 
 const API_PORT = 8000;
 
-type Env = { env: string | undefined; os: string; hostUri: string | null | undefined };
+type Env = { env: string | undefined; os: string; hostUri: string | null | undefined; dev: boolean };
 
-/** Base URL without the /api/v1 suffix. An empty string means "same origin" (web build served by the backend). */
-export function resolveBaseUrl({ env, os, hostUri }: Env): string {
+/** Base URL without the /api/v1 suffix. An empty string means "same origin" (exported web build served by the backend). */
+export function resolveBaseUrl({ env, os, hostUri, dev }: Env): string {
   if (env !== undefined) return env.replace(/\/+$/, '');
-  if (os === 'web') return `http://localhost:${API_PORT}`;
+  if (os === 'web') return dev ? `http://localhost:${API_PORT}` : ''; // exported web build is served by the backend itself
   const host = hostUri?.split(':')[0]; // Expo dev server host = the PC on the LAN
   if (host) return `http://${host}:${API_PORT}`;
   return os === 'android' ? `http://10.0.2.2:${API_PORT}` : `http://localhost:${API_PORT}`;
@@ -18,6 +18,7 @@ export const API_BASE_URL = resolveBaseUrl({
   env: process.env.EXPO_PUBLIC_API_URL, // must be read literally so Expo can inline it
   os: Platform.OS,
   hostUri: Constants.expoConfig?.hostUri,
+  dev: __DEV__,
 });
 
 export class ApiError extends Error {

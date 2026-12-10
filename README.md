@@ -7,7 +7,7 @@ A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa):
 ## Technologies
 
 - Backend (`backend/`): Python 3.12+, FastAPI, httpx, SQLite (standard library), asyncio background jobs, pytest.
-- Frontend (`frontend/`): not built yet.
+- Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (shot court), expo-notifications, Jest. One codebase for Android, iOS and web.
 - Data: acb.com public pages (Next.js payloads) and public RSS feeds. No private API and no keys.
 - Notifications: Expo push service (no secret needed).
 - Packaging: multi-stage Docker image, Docker Compose.
@@ -40,7 +40,45 @@ Open <http://localhost:8000/docs> for the interactive API. The first start syncs
 
 Main endpoints: `/api/v1/health`, `standings`, `teams`, `teams/{id}`, `teams/{id}/calendar`, `teams/{id}/roster`, `teams/{id}/news`, `players/{id}`, `players/{id}/games`, `matches`, `matches/{id}`, `news`, `events`, `push/register`. Add `?lang=es|ca|en` to get generated labels in that language.
 
-Frontend: _to be filled in._
+Frontend (needs Node 20+; the backend above must be running). The app speaks Catalan, Spanish and English (Settings tab, or the device language by default). Texts live in `frontend/src/locales/*.json`; a new language is one more JSON file plus one line in `frontend/src/i18n/languages.ts`.
+
+Bash:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env                 # optional: all defaults work on one machine
+npm test                             # unit tests (formatting, colours, zones, i18n key parity...)
+npm run typecheck && npm run lint
+npx expo start --web                 # opens http://localhost:8081 with hot reload
+```
+
+PowerShell:
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm test
+npm run typecheck; npm run lint
+npx expo start --web
+```
+
+API address: set `EXPO_PUBLIC_API_URL` in `frontend/.env` (no `/api/v1`, no trailing slash). If it is not set, the web app in development uses `http://localhost:8000`, a phone running the dev server uses the same computer that serves the bundle on port 8000, and the exported web build uses its own origin. The value is read when Metro starts or the build runs, so restart after changing it, and do not set it when exporting the build for the backend to serve.
+
+On a real phone with Expo Go: put the phone and the PC on the same Wi-Fi (or use Tailscale on both), start the backend listening on all interfaces (`python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000`), set `EXPO_PUBLIC_API_URL=http://<PC LAN IP or Tailscale name>:8000`, run `npx expo start` and scan the QR code. Push notifications need a physical device and a development build (Expo Go on Android has no remote push); on web and simulators the app simply skips registration. The per-type notification switches are stored on the device and hide notifications of a type you switched off while the app is open; the backend currently sends every type for the favorite team.
+
+Production web build (hashed file names, output in `frontend/dist`):
+
+```bash
+cd frontend && npx expo export --platform web      # Bash
+```
+
+```powershell
+cd frontend; npx expo export --platform web        # PowerShell
+```
+
+The backend serves `frontend/dist` (or the folder in `FRONTEND_DIR`) at `/` when it exists, so after exporting, <http://localhost:8000> shows the app and `/api/v1` the data. The Docker image does this export itself.
 
 ## Deployment
 
@@ -48,9 +86,11 @@ Not deployed yet. Recommended: Docker Compose on the home server, reached from t
 
 ```bash
 cp .env.example .env                 # optional, defaults work
-docker compose up -d --build         # builds and starts; also the command to update
+docker compose up -d --build         # builds API + web frontend and starts; also the command to update and to republish the frontend
 docker compose logs -f backend       # follow the first sync
 curl http://localhost:8000/api/v1/health
 ```
+
+The web app is then at `http://localhost:8000` (same address as the API). Rebuilding the image republishes the frontend without touching the data.
 
 Data is kept in the `acb-data` Docker volume, so rebuilding the image never touches it. On the phone, install Tailscale on the server and the phone and use the server's Tailscale address (`http://<server-tailscale-name>:8000`) as the API URL.
