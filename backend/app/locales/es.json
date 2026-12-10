@@ -1,0 +1,34 @@
+{
+  "language_name": "Español",
+  "event": {
+    "match_start": {"title": "Comienza el partido", "body": "{home} - {away} ha empezado"},
+    "quarter_end": {"title": "Final del cuarto {quarter}", "body": "{home} {home_score} - {away_score} {away}"},
+    "match_end": {"title": "Final del partido", "body": "{home} {home_score} - {away_score} {away}"},
+    "top_player": {"title": "Máximo anotador: {team}", "body": "{player} lidera con {points} puntos"},
+    "injury": {"title": "Novedades de lesiones", "body": "{headline}"},
+    "trade": {"title": "Novedades de fichajes", "body": "{headline}"}
+  },
+  "status": {
+    "scheduled": "Programado",
+    "live": "En directo",
+    "finished": "Finalizado",
+    "unscheduled": "Fecha por confirmar"
+  },
+  "position": {
+    "PG": "Base", "SG": "Escolta", "SF": "Alero", "PF": "Ala-pívot", "C": "Pívot"
+  },
+  "zone": {
+    "restricted_area": "Zona restringida",
+    "paint": "Pintura",
+    "mid_range_left": "Media distancia izquierda",
+    "mid_range_center": "Media distancia central",
+    "mid_range_right": "Media distancia derecha",
+    "corner_three_left": "Triple desde la esquina izquierda",
+    "corner_three_right": "Triple desde la esquina derecha",
+    "wing_three_left": "Triple desde el ala izquierda",
+    "wing_three_right": "Triple desde el ala derecha",
+    "top_three": "Triple frontal"
+  },
+  "category": {"injury": "Lesiones", "transfer": "Fichajes", "general": "General"},
+  "player_status": {"healthy": "Disponible", "injured": "Lesionado"}
+}

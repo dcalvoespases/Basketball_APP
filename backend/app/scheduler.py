@@ -1,0 +1,74 @@
+"""Background loops (plain asyncio tasks). Intervals come from the environment."""
+import asyncio
+import logging
+
+import httpx
+
+from . import push, sync
+from .sync import Ctx, run_job
+
+log = logging.getLogger("acb.scheduler")
+
+
+async def _every(seconds: float, fn, *args):
+    while True:
+        try:
+            await fn(*args)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # last line of defence: a loop must never die
+            log.exception("loop %s crashed, continuing", getattr(fn, "__name__", fn))
+        await asyncio.sleep(seconds)
+
+
+async def league_loop(ctx: Ctx):
+    """Standings + calendar; runs early again when a match has just finished."""
+    while True:
+        await run_job(ctx, "standings", sync.sync_standings)
+        await run_job(ctx, "calendar", sync.sync_calendar)
+        ctx.league_dirty.clear()
+        try:
+            await asyncio.wait_for(ctx.league_dirty.wait(), timeout=ctx.settings.league_seconds)
+        except asyncio.TimeoutError:
+            pass
+
+
+async def teams_and_players_loop(ctx: Ctx):
+    while True:
+        await run_job(ctx, "teams_list", sync.sync_teams_list)
+        await sync.sync_all_teams(ctx)
+        await sync.sync_players(ctx)
+        await asyncio.sleep(ctx.settings.teams_seconds)
+
+
+async def backfill_loop(ctx: Ctx):
+    await asyncio.sleep(20)  # let the league data arrive first
+    await _every(ctx.settings.backfill_seconds, sync.backfill_matches, ctx)
+
+
+async def live_loop(ctx: Ctx):
+    await asyncio.sleep(10)
+    await _every(ctx.settings.live_seconds, sync.poll_live, ctx)
+
+
+async def news_loop(ctx: Ctx):
+    await asyncio.sleep(75)  # teams/players first so news can be attached to them
+    while True:
+        await run_job(ctx, "news", sync.sync_news)
+        await asyncio.sleep(ctx.settings.news_seconds)
+
+
+async def push_loop(ctx: Ctx):
+    async with httpx.AsyncClient() as client:
+        await _every(ctx.settings.push_seconds, push.send_pending, ctx.db_path, client, ctx.settings.expo_push_url)
+
+
+def start(ctx: Ctx) -> list[asyncio.Task]:
+    loops = [league_loop, teams_and_players_loop, backfill_loop, live_loop, news_loop, push_loop]
+    return [asyncio.create_task(fn(ctx), name=fn.__name__) for fn in loops]
+
+
+async def stop(tasks: list[asyncio.Task]) -> None:
+    for t in tasks:
+        t.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)

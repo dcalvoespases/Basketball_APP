@@ -1,0 +1,399 @@
+"""Data synchronisation jobs: fetch -> parse -> validate -> upsert. A failing job logs a clear
+warning and leaves the stored data untouched (nothing is ever wiped)."""
+import asyncio
+import json
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+from . import classify, events, parsers
+from .config import Settings
+from .db import session
+from .fetcher import Fetcher, OfflineError
+from .parsers import SchemaError
+
+log = logging.getLogger("acb.sync")
+BASE = "https://acb.com"
+LIVE = "https://live.acb.com"
+NEWS_FEEDS = {
+    "AS": "https://feeds.as.com/mrss-s/list/as/site/as.com/section/baloncesto/subsection/acb",
+    "Mundo Deportivo": "https://www.mundodeportivo.com/rss/baloncesto",
+    "Solobasket": "https://www.solobasket.com/feed",
+    "Eurohoops": "https://www.eurohoops.net/es/feed/",
+    "Encestando": "https://www.encestando.es/feed",
+}
+ACB_NEWS_SITEMAP = f"{BASE}/sitemaps/noticias-recientes/sitemap.xml"
+ALWAYS_RELEVANT = {"AS", "ACB"}  # dedicated ACB feeds, no keyword filter needed
+ACB_WORDS = ("acb", "liga endesa", "copa del rey", "supercopa endesa")
+_RETRY_AFTER = timedelta(minutes=30)
+
+
+@dataclass
+class Ctx:
+    settings: Settings
+    fetcher: Fetcher
+    db_path: object
+    league_dirty: asyncio.Event = field(default_factory=asyncio.Event)
+    match_attempts: dict = field(default_factory=dict)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _iso(dt: datetime) -> str:
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def set_meta(conn, key: str, value: str) -> None:
+    conn.execute("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                 (key, value))
+
+
+async def run_job(ctx: Ctx, name: str, coro_fn, *args) -> bool:
+    """Run one job; never raises. Records last success/error in the meta table."""
+    try:
+        await coro_fn(ctx, *args)
+    except OfflineError:
+        return False
+    except SchemaError as e:
+        log.warning("ACB SCHEMA CHANGE in job '%s': %s. Keeping last good data.", name, e)
+        err = f"schema: {e}"
+    except Exception as e:  # network errors, HTTP errors, unexpected data
+        log.warning("job '%s' failed: %s: %s. Keeping last good data.", name, type(e).__name__, e)
+        err = f"{type(e).__name__}: {e}"
+    else:
+        with session(ctx.db_path) as conn:
+            set_meta(conn, f"job.{name}.ok", _iso(_now()))
+        return True
+    with session(ctx.db_path) as conn:
+        set_meta(conn, f"job.{name}.error", f"{_iso(_now())} {err}"[:500])
+    return False
+
+
+# ------------------------------------------------------------------- teams
+
+def upsert_team(conn, t: dict) -> None:
+    conn.execute(
+        "INSERT INTO teams(id,club_id,name,short_name,abbr,color,text_color,logo,logo_alt,updated_at)"
+        " VALUES (:id,:club_id,:name,:short_name,:abbr,:color,:text_color,:logo,:logo_alt,:now)"
+        " ON CONFLICT(id) DO UPDATE SET club_id=excluded.club_id, name=excluded.name,"
+        " short_name=excluded.short_name, abbr=excluded.abbr, color=excluded.color,"
+        " text_color=excluded.text_color, logo=excluded.logo, logo_alt=excluded.logo_alt,"
+        " updated_at=excluded.updated_at", {**t, "now": _iso(_now())})
+
+
+async def sync_standings(ctx: Ctx) -> None:
+    html = await ctx.fetcher.get(f"{BASE}/es/liga/clasificacion?editionId={ctx.settings.edition_id}", ttl=60)
+    rows = parsers.parse_standings(html)
+    now = _iso(_now())
+    with session(ctx.db_path) as conn:
+        for r in rows:
+            upsert_team(conn, r["team"])
+            conn.execute(
+                "INSERT INTO standings(team_id,position,played,wins,losses,points_for,points_against,plus_minus,"
+                "home_wins,home_losses,away_wins,away_losses,streak_type,streak_count,updated_at)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(team_id) DO UPDATE SET"
+                " position=excluded.position, played=excluded.played, wins=excluded.wins,"
+                " losses=excluded.losses, points_for=excluded.points_for,"
+                " points_against=excluded.points_against, plus_minus=excluded.plus_minus,"
+                " home_wins=excluded.home_wins, home_losses=excluded.home_losses,"
+                " away_wins=excluded.away_wins, away_losses=excluded.away_losses,"
+                " streak_type=excluded.streak_type, streak_count=excluded.streak_count,"
+                " updated_at=excluded.updated_at",
+                (r["team"]["id"], r["position"], r["played"], r["wins"], r["losses"], r["points_for"],
+                 r["points_against"], r["plus_minus"], r["home_wins"], r["home_losses"], r["away_wins"],
+                 r["away_losses"], r["streak_type"], r["streak_count"], now))
+    log.info("standings synced (%d teams)", len(rows))
+
+
+def upsert_match(conn, m: dict) -> None:
+    now = _iso(_now())
+    conn.execute(
+        "INSERT INTO matches(id,round,home_id,away_id,home_score,away_score,start_utc,status,quarter,updated_at)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET round=excluded.round,"
+        " home_id=excluded.home_id, away_id=excluded.away_id, home_score=excluded.home_score,"
+        " away_score=excluded.away_score, start_utc=excluded.start_utc, status=excluded.status,"
+        " quarter=excluded.quarter, updated_at=excluded.updated_at",
+        (m["id"], m["round"], m["home"]["id"], m["away"]["id"], m["home_score"], m["away_score"],
+         m["start_utc"], m["status"], m["quarter"], now))
+
+
+async def sync_calendar(ctx: Ctx) -> None:
+    html = await ctx.fetcher.get(f"{BASE}/es/liga/calendario?editionId={ctx.settings.edition_id}", ttl=60)
+    matches = parsers.parse_calendar(html)
+    with session(ctx.db_path) as conn:
+        for m in matches:
+            upsert_team(conn, m["home"])
+            upsert_team(conn, m["away"])
+            upsert_match(conn, m)
+    log.info("calendar synced (%d matches)", len(matches))
+
+
+async def sync_teams_list(ctx: Ctx) -> None:
+    html = await ctx.fetcher.get(f"{BASE}/es/liga/equipos?editionId={ctx.settings.edition_id}", ttl=60)
+    teams = parsers.parse_teams_list(html)
+    with session(ctx.db_path) as conn:
+        for t in teams:
+            upsert_team(conn, t)
+            if t["slug"]:
+                conn.execute("UPDATE teams SET slug=? WHERE id=?", (t["slug"], t["id"]))
+
+
+def upsert_player_basic(conn, p: dict, team_id: int | None, overwrite_team: bool) -> None:
+    now = _iso(_now())
+    conn.execute(
+        "INSERT INTO players(id,team_id,name,first_name,last_name,number,position_raw,photo,photo_transparent,"
+        "updated_at) VALUES (:id,:team_id,:name,:first_name,:last_name,:number,:position_raw,:photo,"
+        ":photo_transparent,:now) ON CONFLICT(id) DO UPDATE SET"
+        " team_id=CASE WHEN :ow THEN excluded.team_id ELSE players.team_id END,"
+        " name=COALESCE(excluded.name, players.name), first_name=COALESCE(excluded.first_name, players.first_name),"
+        " last_name=COALESCE(excluded.last_name, players.last_name),"
+        " number=COALESCE(excluded.number, players.number),"
+        " position_raw=COALESCE(excluded.position_raw, players.position_raw),"
+        " photo=COALESCE(excluded.photo, players.photo),"
+        " photo_transparent=COALESCE(excluded.photo_transparent, players.photo_transparent),"
+        " updated_at=excluded.updated_at",
+        {**p, "team_id": team_id, "now": now, "ow": 1 if overwrite_team else 0})
+
+
+async def sync_team(ctx: Ctx, team_id: int) -> None:
+    with session(ctx.db_path) as conn:
+        row = conn.execute("SELECT club_id, slug FROM teams WHERE id=?", (team_id,)).fetchone()
+    if not row:
+        return
+    slug = row["slug"] or "team"
+    html = await ctx.fetcher.get(
+        f"{BASE}/es/liga/equipos/{slug}-{row['club_id']}?editionId={ctx.settings.edition_id}", ttl=60)
+    page = parsers.parse_team_page(html)
+    st = page["stadium"]
+    with session(ctx.db_path) as conn:
+        conn.execute(
+            "UPDATE teams SET stadium_name=?, stadium_address=?, stadium_capacity=?, stadium_photo=?, founded=?,"
+            " web_url=?, ticketing_url=?, social_json=?, roster_synced_at=? WHERE id=?",
+            (st["name"], st["address"], st["capacity"], st["photo"], page["founded"], page["web_url"],
+             page["ticketing_url"], json.dumps(page["social"]), _iso(_now()), team_id))
+        for p in page["players"]:
+            upsert_player_basic(conn, p, team_id, overwrite_team=True)
+        ids = [p["id"] for p in page["players"]]
+        if len(ids) >= 5:  # players that left the roster are detached from the team, not deleted
+            marks = ",".join("?" * len(ids))
+            conn.execute(f"UPDATE players SET team_id=NULL WHERE team_id=? AND id NOT IN ({marks})",
+                         (team_id, *ids))
+    log.info("team %s synced (%d players)", team_id, len(page["players"]))
+
+
+async def sync_all_teams(ctx: Ctx) -> None:
+    with session(ctx.db_path) as conn:
+        ids = [r["id"] for r in conn.execute("SELECT id FROM teams ORDER BY roster_synced_at IS NOT NULL, "
+                                             "roster_synced_at, id")]
+    for tid in ids:
+        await run_job(ctx, f"team.{tid}", sync_team, tid)
+
+
+# ------------------------------------------------------------------ players
+
+async def sync_player(ctx: Ctx, player_id: int) -> None:
+    html = await ctx.fetcher.get(
+        f"{BASE}/es/liga/jugadores/player-{player_id}?editionId={ctx.settings.edition_id}", ttl=60)
+    data = parsers.parse_player_page(html)
+    with session(ctx.db_path) as conn:
+        conn.execute(
+            "UPDATE players SET bio_json=?, stats_json=?, stats_synced_at=? WHERE id=?",
+            (json.dumps(data["bio"], ensure_ascii=False),
+             json.dumps(data["stats"]) if data["stats"] else None, _iso(_now()), player_id))
+
+
+async def sync_players(ctx: Ctx, max_age_seconds: float | None = None) -> int:
+    """Refresh player pages, never-synced first then oldest. Returns how many were fetched."""
+    age = max_age_seconds if max_age_seconds is not None else ctx.settings.players_seconds
+    cutoff = _iso(_now() - timedelta(seconds=age))
+    with session(ctx.db_path) as conn:
+        ids = [r["id"] for r in conn.execute(
+            "SELECT id FROM players WHERE team_id IS NOT NULL AND (stats_synced_at IS NULL OR stats_synced_at < ?)"
+            " ORDER BY stats_synced_at IS NOT NULL, stats_synced_at", (cutoff,))]
+    n = 0
+    for pid in ids:
+        if await run_job(ctx, f"player.{pid}", sync_player, pid):
+            n += 1
+    return n
+
+
+# ------------------------------------------------------------------ matches
+
+def store_match_details(conn, parsed: dict) -> bool:
+    """Persist header, per-player box score and shots of one match. Returns True when the
+    match is final and its detail rows were stored."""
+    h = parsed["header"]
+    mid = h["match_id"]
+    conn.execute(
+        "UPDATE matches SET status=?, quarter=?, home_score=?, away_score=?, time_left=?,"
+        " quarter_scores_json=?, updated_at=? WHERE id=?",
+        (h["status"], h["quarter"], h["home_score"], h["away_score"], h["time_left"],
+         json.dumps(h["quarter_scores"]), _iso(_now()), mid))
+    if h["status"] != "FINALIZED" or not (parsed["players"] or parsed["shots"]):
+        return False
+    agg = parsers.aggregate_player_shots(parsed["shots"])
+    team_of = {s["player_id"]: s["team_id"] for s in parsed["shots"]}
+    seen = set()
+    for p in parsed["players"]:
+        seen.add(p["player_id"])
+        a = agg.get(p["player_id"], {})
+        upsert_player_basic(conn, {"id": p["player_id"], "name": p["name"], "first_name": None,
+                                   "last_name": None, "number": p["number"], "position_raw": None,
+                                   "photo": p["photo"], "photo_transparent": None}, p["team_id"],
+                            overwrite_team=False)
+        _put_player_game(conn, mid, p["player_id"], p["team_id"], p, a)
+    for pid, a in agg.items():  # shooters missing from the lineup (should not happen)
+        if pid not in seen:
+            _put_player_game(conn, mid, pid, team_of.get(pid), {}, a)
+    conn.execute("DELETE FROM shots WHERE match_id=?", (mid,))
+    conn.executemany(
+        "INSERT OR REPLACE INTO shots(match_id,shot_id,player_id,team_id,x,y,made,points,quarter,minute,second,"
+        "play_type,is_dunk,zone) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [(mid, s["shot_id"], s["player_id"], s["team_id"], s["x"], s["y"], s["made"], s["points"], s["quarter"],
+          s["minute"], s["second"], s["play_type"], s["is_dunk"], s["zone"]) for s in parsed["shots"]])
+    conn.execute("UPDATE matches SET details_synced=1 WHERE id=?", (mid,))
+    return True
+
+
+def _put_player_game(conn, mid, pid, team_id, p: dict, a: dict) -> None:
+    conn.execute(
+        "INSERT OR REPLACE INTO player_games(match_id,player_id,team_id,minutes,points,rebounds,assists,fouls,"
+        "plus_minus,valuation,fgm,fga,tpm,tpa,twm,twa,shot_points,quarters_json)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (mid, pid, team_id, p.get("minutes"), p.get("points"), p.get("rebounds"), p.get("assists"),
+         p.get("fouls"), p.get("plus_minus"), p.get("valuation"), a.get("fgm"), a.get("fga"), a.get("tpm"),
+         a.get("tpa"), a.get("twm"), a.get("twa"), a.get("shot_points"), json.dumps(a.get("quarters", {}))))
+
+
+def _team_names(conn) -> dict[int, str]:
+    return {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM teams")}
+
+
+async def fetch_match(ctx: Ctx, match_id: int) -> dict:
+    html = await ctx.fetcher.get(f"{LIVE}/partidos/match-{match_id}/resumen", ttl=5)
+    return parsers.parse_match_page(html)
+
+
+async def sync_match(ctx: Ctx, match_id: int) -> None:
+    """Fetch one match center page, store state, details (if final) and events."""
+    parsed = await fetch_match(ctx, match_id)
+    if parsed["header"]["match_id"] != match_id:
+        raise SchemaError(f"match page id mismatch {parsed['header']['match_id']} != {match_id}")
+    with session(ctx.db_path) as conn:
+        was_final = conn.execute("SELECT status FROM matches WHERE id=?", (match_id,)).fetchone()
+        stored = store_match_details(conn, parsed)
+        evs = events.compute_match_events(parsed["header"], parsed["players"], _team_names(conn))
+        events.store_match_events(conn, match_id, evs)
+    if parsed["header"]["status"] == "FINALIZED" and not (was_final and was_final["status"] == "FINALIZED"):
+        ctx.league_dirty.set()  # standings changed
+    if not stored and parsed["header"]["status"] == "FINALIZED":
+        log.warning("match %s is final but has no box score/shots yet", match_id)
+
+
+async def backfill_matches(ctx: Ctx) -> int:
+    """Store details of every finalized match that has none yet (resumable, 1 request per interval)."""
+    n = 0
+    while True:
+        with session(ctx.db_path) as conn:
+            rows = conn.execute("SELECT id FROM matches WHERE status='FINALIZED' AND details_synced=0"
+                                " ORDER BY start_utc").fetchall()
+        now = _now()
+        todo = [r["id"] for r in rows if now - ctx.match_attempts.get(r["id"], now - 2 * _RETRY_AFTER) >= _RETRY_AFTER]
+        if not todo:
+            return n
+        mid = todo[0]
+        ctx.match_attempts[mid] = now
+        if await run_job(ctx, f"match.{mid}", sync_match, mid):
+            n += 1
+        elif ctx.fetcher.offline:
+            return n
+
+
+async def poll_live(ctx: Ctx) -> int:
+    """Poll matches that should be in progress (started in the last 3.5 h, not finalized)."""
+    now = _now()
+    lo, hi = _iso(now - timedelta(hours=3.5)), _iso(now + timedelta(minutes=15))
+    with session(ctx.db_path) as conn:
+        ids = [r["id"] for r in conn.execute(
+            "SELECT id FROM matches WHERE status!='FINALIZED' AND status!='UNSCHEDULED' AND start_utc BETWEEN ? AND ?",
+            (lo, hi))]
+    n = 0
+    for mid in ids:
+        if await run_job(ctx, f"live.{mid}", sync_match, mid):
+            n += 1
+    return n
+
+
+# --------------------------------------------------------------------- news
+
+def _relevant(item: dict, teams_found: list[int]) -> bool:
+    if item["source"] in ALWAYS_RELEVANT or teams_found:
+        return True
+    text = classify.norm(item["text"])
+    return any(w in text for w in ACB_WORDS)
+
+
+def ingest_news(conn, items: list[dict], now: datetime | None = None) -> int:
+    """Classify, dedupe by link and store news; create injury/transfer events for new items.
+    Only the title, date, source, link and image are stored (never article text)."""
+    now = now or _now()
+    teams = [dict(r) for r in conn.execute("SELECT id, club_id, name, short_name FROM teams")]
+    players = [dict(r) for r in conn.execute(
+        "SELECT id, name, first_name, last_name FROM players WHERE team_id IS NOT NULL")]
+    added = 0
+    for it in items:
+        if conn.execute("SELECT 1 FROM news WHERE link=?", (it["link"],)).fetchone():
+            continue
+        tids = classify.match_teams(it["title"], teams)
+        if not _relevant(it, tids):
+            continue
+        category, recovery = classify.classify(it["text"])
+        pid = classify.match_player(it["title"], players)
+        published = it["published_at"] or _iso(now)
+        cur = conn.execute(
+            "INSERT INTO news(link,title,published_at,source,image,category,recovery,player_id,created_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?)",
+            (it["link"], it["title"], published, it["source"], it["image"], category,
+             1 if recovery else 0, pid, _iso(now)))
+        nid = cur.lastrowid
+        conn.executemany("INSERT OR IGNORE INTO news_teams(news_id, team_id) VALUES (?,?)",
+                         [(nid, t) for t in tids])
+        added += 1
+        if category in ("injury", "transfer"):
+            age = now - datetime.fromisoformat(published.replace("Z", "+00:00"))
+            silent = age > timedelta(hours=6)
+            pname = next((p["name"] for p in players if p["id"] == pid), None)
+            data = {"headline": it["title"], "link": it["link"], "source": it["source"],
+                    "published_at": published, "player": pname, "details": events.TODO}
+            etype = "injury" if category == "injury" else "trade"
+            for tid in tids or [None]:
+                events.insert_event(conn, f"news:{nid}:{tid or 0}", etype, team_id=tid, player_id=pid,
+                                    data=data, notified=silent, created_at=published if silent else None)
+    return added
+
+
+async def sync_news(ctx: Ctx) -> None:
+    items: list[dict] = []
+    errors = []
+    for source, url in NEWS_FEEDS.items():
+        try:
+            items += parsers.parse_rss(await ctx.fetcher.get(url, ttl=120), source)
+        except OfflineError:
+            raise
+        except Exception as e:  # one broken feed must not hide the others
+            errors.append(f"{source}: {e}")
+            log.warning("news feed %s failed: %s", source, e)
+    try:
+        items += parsers.parse_acb_sitemap(await ctx.fetcher.get(ACB_NEWS_SITEMAP, ttl=120))
+    except OfflineError:
+        raise
+    except Exception as e:
+        errors.append(f"ACB: {e}")
+        log.warning("ACB news sitemap failed: %s", e)
+    if not items:
+        raise SchemaError("no news items from any source: " + "; ".join(errors))
+    with session(ctx.db_path) as conn:
+        added = ingest_news(conn, items)
+    log.info("news synced: %d new of %d items", added, len(items))

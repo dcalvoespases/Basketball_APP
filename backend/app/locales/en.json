@@ -1,0 +1,34 @@
+{
+  "language_name": "English",
+  "event": {
+    "match_start": {"title": "Tip-off", "body": "{home} vs {away} has started"},
+    "quarter_end": {"title": "End of quarter {quarter}", "body": "{home} {home_score} - {away_score} {away}"},
+    "match_end": {"title": "Final score", "body": "{home} {home_score} - {away_score} {away}"},
+    "top_player": {"title": "Top scorer: {team}", "body": "{player} leads with {points} points"},
+    "injury": {"title": "Injury news", "body": "{headline}"},
+    "trade": {"title": "Transfer news", "body": "{headline}"}
+  },
+  "status": {
+    "scheduled": "Scheduled",
+    "live": "Live",
+    "finished": "Finished",
+    "unscheduled": "Date to be confirmed"
+  },
+  "position": {
+    "PG": "Point guard", "SG": "Shooting guard", "SF": "Small forward", "PF": "Power forward", "C": "Center"
+  },
+  "zone": {
+    "restricted_area": "Restricted area",
+    "paint": "Paint",
+    "mid_range_left": "Mid-range left",
+    "mid_range_center": "Mid-range center",
+    "mid_range_right": "Mid-range right",
+    "corner_three_left": "Left corner three",
+    "corner_three_right": "Right corner three",
+    "wing_three_left": "Left wing three",
+    "wing_three_right": "Right wing three",
+    "top_three": "Top of the key three"
+  },
+  "category": {"injury": "Injuries", "transfer": "Transfers", "general": "General"},
+  "player_status": {"healthy": "Healthy", "injured": "Injured"}
+}
