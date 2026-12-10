@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { useCalendar, useRoster, useTeamNews } from '@/api/hooks';
 import type { CalendarEntry, RosterPlayer, TeamBrief } from '@/api/types';
@@ -12,7 +12,7 @@ import { radius, space } from '@/theme/tokens';
 
 import { NewsRow } from './NewsViews';
 import { useRefresh } from './Screen';
-import { Avatar, Badge, Card, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, OfflineNotice } from './ui';
+import { Avatar, Badge, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, OfflineNotice } from './ui';
 
 const ROW_H = 80;
 const HEAD_H = 40;
@@ -40,11 +40,12 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const resColor = e.result === 'W' ? colors.positive : colors.negative;
   return (
     <View style={{ height: ROW_H, paddingVertical: 4 }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: tint, paddingHorizontal: space.md }}
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: tint, paddingHorizontal: space.md }}
         accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}>
         <View style={{ width: 62 }}>
-          <T v="caption" muted numberOfLines={2}>{formatDate(e.date, lang)}</T>
-          <T v="label" num>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
+          <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined }).toUpperCase()}</T>
+          <T v="label" num numberOfLines={1}>{formatDate(e.date, lang, { weekday: undefined })}</T>
+          <T v="caption" num color={colors.accent}>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
         </View>
         <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} me={me} /><TeamLine team={away} score={awayScore} me={me} /></View>
         <View style={{ alignItems: 'center', gap: 4, width: 30 }}>
@@ -91,20 +92,21 @@ export function CalendarTab({ team }: { team: TeamBrief }) {
   );
 }
 
-function RosterRow({ p, onPress }: { p: RosterPlayer; onPress: () => void }) {
+function RosterRow({ p, onPress, last }: { p: RosterPlayer; onPress: () => void; last: boolean }) {
   const { t } = useTranslation();
   const lang = useLang();
   const { colors } = useTheme();
   const a = p.averages;
   const stat = (v: number | null | undefined, label: string) => (
-    <View style={{ width: 42, alignItems: 'center' }}>
+    <View style={{ width: 40, alignItems: 'center' }}>
       <T v="label" num>{formatNumber(v, lang, 1)}</T>
       <T v="tiny" muted>{label}</T>
     </View>
   );
   return (
-    <Card onPress={onPress} label={p.name} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, padding: space.sm, paddingHorizontal: space.md }}>
-      <Avatar uri={p.photo} name={p.name} size={46} />
+    <Pressable accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
+      <Avatar uri={p.photo} name={p.name} size={44} />
       <View style={{ flex: 1, gap: 2 }}>
         <T v="label" numberOfLines={1}>{p.name}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -114,7 +116,7 @@ function RosterRow({ p, onPress }: { p: RosterPlayer; onPress: () => void }) {
         </View>
       </View>
       {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
-    </Card>
+    </Pressable>
   );
 }
 
@@ -123,14 +125,20 @@ export function RosterTab({ teamId }: { teamId: number }) {
   const router = useRouter();
   const roster = useRoster(teamId);
   const refresh = useRefresh([roster.refetch]);
+  const { colors } = useTheme();
   if (roster.isPending) return <SkeletonRows n={8} height={60} />;
   if (!roster.data) return <ErrorState onRetry={() => roster.refetch()} />;
   if (!roster.data.length) return <EmptyState text={t('team.noRoster')} />;
   return (
     <FlatList data={roster.data} keyExtractor={(p) => String(p.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
-      contentContainerStyle={{ padding: space.lg, gap: space.sm, paddingBottom: space.xxl }}
+      contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }}
       ListFooterComponent={<OfflineNotice offline={roster.isError} />}
-      renderItem={({ item }) => <RosterRow p={item} onPress={() => router.push(`/player/${item.id}`)} />} />
+      renderItem={({ item, index }) => (
+        <View style={[{ backgroundColor: colors.surface, borderColor: colors.border, borderLeftWidth: 1, borderRightWidth: 1 },
+          index === 0 && { borderTopWidth: 1, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
+          index === roster.data.length - 1 && { borderBottomWidth: 1, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' }]}>
+          <RosterRow p={item} last={index === roster.data.length - 1} onPress={() => router.push(`/player/${item.id}`)} />
+        </View>)} />
   );
 }
 

@@ -84,8 +84,8 @@ export function usePlayer(id: number) {
   });
 }
 
-export const usePlayerGames = (id: number) =>
-  useQuery({ queryKey: ['player', id, 'games'], queryFn: () => api<GameRow[]>(`/players/${id}/games`), staleTime: 5 * MIN });
+export const usePlayerGames = (id: number, enabled: boolean) =>
+  useQuery({ queryKey: ['player', id, 'games'], queryFn: () => api<GameRow[]>(`/players/${id}/games`), staleTime: 5 * MIN, enabled });
 
 /** All rosters at once (18 small requests), only fetched when the Leaders section is open. */
 export function useAllRosters(teamIds: number[], enabled: boolean) {

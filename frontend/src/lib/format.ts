@@ -45,3 +45,13 @@ export function formatBirthDate(raw: string | null | undefined, locale: string):
   if (!m) return raw ?? '';
   return formatDate(`${m[3]}-${m[2]}-${m[1]}`, locale, { weekday: undefined, year: 'numeric', day: 'numeric', month: 'short' });
 }
+
+/** Whole years between a backend birth date ("dd-mm-yyyy") and now; null when the date is not in that format. */
+export function ageFromBirth(raw: string | null | undefined, now: number = Date.now()): number | null {
+  const m = raw?.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!m) return null;
+  const today = new Date(now);
+  let age = today.getUTCFullYear() - Number(m[3]);
+  if (today.getUTCMonth() + 1 < Number(m[2]) || (today.getUTCMonth() + 1 === Number(m[2]) && today.getUTCDate() < Number(m[1]))) age -= 1;
+  return age;
+}

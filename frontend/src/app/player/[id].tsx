@@ -4,43 +4,19 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { usePlayer } from '@/api/hooks';
-import type { Player, Stats } from '@/api/types';
+import { usePlayer, usePlayerGames } from '@/api/hooks';
+import type { Player } from '@/api/types';
 import { Court, CourtLegend, type CourtMode } from '@/components/Court';
+import { PlayerStats } from '@/components/PlayerStats';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { Page, useRefresh } from '@/components/Screen';
-import { Backend, Card, Chip, EmptyState, ErrorState, openLink, Section, Segmented, Skeleton, T, TeamLogo, OfflineNotice } from '@/components/ui';
+import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
-import { formatBirthDate, formatNumber } from '@/lib/format';
-import { fgPct } from '@/lib/stats';
+import { ageFromBirth, formatBirthDate, formatNumber } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { radius, space, touch } from '@/theme/tokens';
-
-function StatTile({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ width: '31.5%', flexGrow: 1, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingVertical: space.md, alignItems: 'center', gap: 2 }}>
-      <T v="title" num color={tone} style={{ fontSize: 24 }}>{value}</T>
-      <T v="tiny" muted>{label}</T>
-    </View>
-  );
-}
-
-function Tiles({ s }: { s: Stats }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const n1 = (v: number | null) => formatNumber(v, lang, 1);
-  const pct = (v: number | null) => (v == null ? '—' : `${formatNumber(v, lang, 1)}%`);
-  const tiles: [string, string][] = [
-    [t('stat.pts'), n1(s.points)], [t('stat.reb'), n1(s.rebounds)], [t('stat.ast'), n1(s.assists)],
-    [t('stat.stl'), n1(s.steals)], [t('stat.blk'), n1(s.blocks)], [t('stat.min'), s.minutes ?? '—'],
-    [t('stat.fg'), pct(fgPct(s))], [t('stat.fg3'), pct(s.fg3_pct)], [t('stat.ft'), pct(s.ft_pct)],
-    [t('stat.val'), n1(s.valuation)], [t('stat.to'), n1(s.turnovers)], [t('stat.gp'), s.games == null ? '—' : String(s.games)],
-  ];
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{tiles.map(([l, v]) => <StatTile key={l} label={l} value={v} />)}</View>;
-}
+import { space, touch } from '@/theme/tokens';
 
 function PlusMinus({ p }: { p: Player }) {
   const { t } = useTranslation();
@@ -50,8 +26,7 @@ function PlusMinus({ p }: { p: Player }) {
   return (
     <View>
       <T v="display" num color={plusMinusColor(v, colors)} style={{ fontSize: 40, lineHeight: 44 }}>{signed(v)}</T>
-      <T v="caption" muted>{t('player.plusMinus')}</T>
-      {p.plus_minus.total != null ? <T v="caption" muted num>{t('player.plusMinusTotal', { n: signed(p.plus_minus.total) })}</T> : null}
+      <T v="caption" muted>{t('player.plusMinus')}{p.plus_minus.total != null ? ` · ${t('player.plusMinusTotal', { n: signed(p.plus_minus.total) })}` : ''}</T>
     </View>
   );
 }
@@ -95,6 +70,8 @@ export default function PlayerScreen() {
   const [mode, setMode] = useState<CourtMode>('fg');
   const [showShots, setShowShots] = useState(false);
   const [zone, setZone] = useState<string | null>(null);
+  const [allGames, setAllGames] = useState(false);
+  const games = usePlayerGames(pid, allGames);
   const p = q.data;
   const selected = useMemo(() => p?.hot_zones.zones.find((z) => z.zone === zone) ?? null, [p, zone]);
 
@@ -102,6 +79,8 @@ export default function PlayerScreen() {
   if (!p) return <ErrorState onRetry={() => q.refetch()} />;
   const bio = p.bio;
   const avg = p.season.averages;
+  const age = ageFromBirth(bio?.birth_date);
+  const chips = [bio?.height_m ? `${bio.height_m} m` : '', bio?.birth_date ? formatBirthDate(bio.birth_date, lang) : '', age != null ? t('player.age', { n: age }) : ''].filter(Boolean);
 
   return (
     <>
@@ -109,24 +88,29 @@ export default function PlayerScreen() {
       <Page refresh={refresh}>
         <Card style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            <View style={{ width: 112, height: 112, borderRadius: 56, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 3, borderColor: colors.accent }}>
-              {p.photo ? <Image source={{ uri: p.photo_transparent ?? p.photo }} style={{ width: 112, height: 112 }} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={p.name} /> : null}
+            <View style={{ width: 104, height: 104, borderRadius: 52, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 3, borderColor: colors.accent }}>
+              {p.photo ? <Image source={{ uri: p.photo_transparent ?? p.photo }} style={{ width: 104, height: 104 }} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={p.name} /> : null}
             </View>
-            <View style={{ flex: 1 }}><PlusMinus p={p} /></View>
+            <View style={{ flex: 1, gap: space.sm }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+                <Pill strong text={t('player.number', { n: p.number ?? '–' })} />
+                {p.position.label ? <Pill text={p.position.label} /> : null}
+              </View>
+              <PlusMinus p={p} />
+            </View>
           </View>
-          <View style={{ gap: 4 }}>
+          <View style={{ gap: space.xs }}>
             <T v="display" accessibilityRole="header" style={{ fontSize: 26 }}>{p.name}</T>
-            <T muted num>{t('player.number', { n: p.number ?? '–' })}{p.position.label ? ` · ${p.position.label}` : ''}</T>
             {p.team ? (
               <Pressable accessibilityRole="link" onPress={() => router.push(`/team/${p.team!.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch }}>
-                <TeamLogo uri={p.team.logo} size={26} /><T v="label">{p.team.name}</T>
+                <TeamLogo uri={p.team.logo} size={24} /><T v="label" muted>{p.team.name}</T>
               </Pressable>
             ) : null}
-            {bio ? <T v="caption" muted>{[bio.height_m ? `${t('player.bio.height')} ${bio.height_m} m` : '', bio.birth_date ? `${t('player.bio.born')} ${formatBirthDate(bio.birth_date, lang)}` : '', bio.nationality ?? ''].filter(Boolean).join(' · ')}</T> : null}
+            {chips.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>{chips.map((c) => <InfoChip key={c} text={c} />)}</View> : null}
           </View>
         </Card>
 
-        <Section title={t('player.season')}>{avg ? <Tiles s={avg} /> : <EmptyState text={t('player.noStats')} />}</Section>
+        <Section title={t('player.season')}>{avg ? <PlayerStats s={avg} /> : <EmptyState text={t('player.noStats')} />}</Section>
 
         <Section title={`${t('player.zones')} · ${t('player.totalShots', { n: p.hot_zones.total_shots })}`}>
           {p.hot_zones.total_shots === 0 ? <EmptyState text={t('common.noData')} /> : (
@@ -136,7 +120,7 @@ export default function PlayerScreen() {
                 <Chip label={t('player.showShots')} active={showShots} onPress={() => setShowShots((v) => !v)} />
               </View>
               <Court zones={p.hot_zones.zones} shots={p.hot_zones.shots} mode={mode} showShots={showShots} selected={zone} onSelect={setZone} />
-              <CourtLegend mode={mode} />
+              <CourtLegend mode={mode} maxAttempts={Math.max(0, ...p.hot_zones.zones.map((z) => z.attempts))} />
               <T v="label" style={{ textAlign: 'center', minHeight: 20 }} muted={!selected} accessibilityLiveRegion="polite">
                 {selected ? (selected.attempts ? t('player.zoneDetail', { zone: selected.label, made: selected.made, att: selected.attempts, pct: selected.pct == null ? '—' : `${formatNumber(selected.pct, lang, 1)}%` })
                   : t('player.zoneEmpty', { zone: selected.label })) : t('player.zonesHint')}
@@ -151,11 +135,11 @@ export default function PlayerScreen() {
           )}
         </Section>
 
-        <Section title={t('player.last5')} right={p.last5.length ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push(`/player/games/${pid}`)} style={{ minHeight: touch, justifyContent: 'center' }}>
-            <T v="label" color={colors.accent}>{t('common.viewAll')}</T>
+        <Section title={allGames ? t('player.games') : t('player.last5')} right={p.last5.length ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: allGames }} onPress={() => setAllGames((v) => !v)} style={{ minHeight: touch, justifyContent: 'center' }}>
+            <T v="label" color={colors.accent}>{allGames ? t('common.showLess') : t('common.viewAll')}</T>
           </Pressable>) : undefined}>
-          {p.last5.length ? <Card><GameTable games={p.last5} /></Card> : <EmptyState text={t('player.noGames')} />}
+          {p.last5.length ? <Card><GameTable games={allGames && games.data ? games.data : p.last5} /></Card> : <EmptyState text={t('player.noGames')} />}
         </Section>
 
         <Section title={t('player.status')}><Status p={p} /></Section>

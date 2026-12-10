@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import { useTeam } from '@/api/hooks';
 import { Icon } from '@/components/Icon';
 import { CalendarTab, RosterTab, TeamNewsTab } from '@/components/TeamTabs';
-import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Card, ErrorState, Pill, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
 import { formatNumber } from '@/lib/format';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { useLang, usePrefs } from '@/state/prefs';
@@ -38,26 +38,27 @@ export default function TeamScreen() {
         : !d ? <ErrorState onRetry={() => team.refetch()} />
         : (
           <View style={{ padding: space.lg, paddingBottom: space.sm, gap: space.md }}>
-            <Card style={{ gap: space.sm, borderLeftWidth: 4, borderLeftColor: d.color && d.color !== '#000000' ? d.color : colors.accent }}>
+            <Card style={{ gap: space.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <T v="label" numberOfLines={1}>{d.stadium.name ?? ''}</T>
-                  <T v="caption" muted numberOfLines={1}>{d.stadium.capacity ? t('team.capacity', { n: formatNumber(d.stadium.capacity, lang) }) : ''}</T>
+                {d.standing ? <Pill strong text={`#${d.standing.position}`} /> : null}
+                <View style={{ flex: 1 }}>
+                  {d.standing ? (
+                    <>
+                      <T v="title" num style={{ fontSize: 26, lineHeight: 30 }}>{d.standing.wins}-{d.standing.losses}</T>
+                      <View style={{ flexDirection: 'row', gap: space.sm }}>
+                        <T v="caption" num color={plusMinusColor(d.standing.plus_minus, colors)}>{signed(d.standing.plus_minus)}</T>
+                        {d.standing.streak.type ? <T v="caption" muted num>{d.standing.streak.type}{d.standing.streak.count}</T> : null}
+                      </View>
+                    </>
+                  ) : null}
                 </View>
                 <Pressable accessibilityRole="button" accessibilityState={{ selected: fav }} accessibilityLabel={fav ? t('team.favoriteUnset') : t('team.favoriteSet')}
                   onPress={() => update({ favoriteTeamId: fav ? null : teamId })}
                   style={{ minHeight: touch, minWidth: touch, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="star" size={24} color={fav ? colors.accent : colors.textMuted} filled={fav} />
+                  <Icon name="star" size={26} color={fav ? colors.accent : colors.textMuted} filled={fav} />
                 </Pressable>
               </View>
-              {d.standing ? (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <View><T v="tiny" muted>{t('team.position').toUpperCase()}</T><T v="title" num>#{d.standing.position}</T></View>
-                  <View><T v="tiny" muted>{t('team.record').toUpperCase()}</T><T v="title" num>{d.standing.wins}-{d.standing.losses}</T></View>
-                  <View><T v="tiny" muted>{t('standings.plusMinus')}</T><T v="title" num color={plusMinusColor(d.standing.plus_minus, colors)}>{signed(d.standing.plus_minus)}</T></View>
-                  {d.standing.streak.type ? <View><T v="tiny" muted>{t('standings.streak').toUpperCase()}</T><T v="title" num>{d.standing.streak.type}{d.standing.streak.count}</T></View> : null}
-                </View>
-              ) : null}
+              {d.stadium.name ? <T v="caption" muted numberOfLines={1}>{d.stadium.name}{d.stadium.capacity ? ` · ${t('team.capacity', { n: formatNumber(d.stadium.capacity, lang) })}` : ''}</T> : null}
             </Card>
             <Segmented<Tab> value={tab} onChange={setTab} options={[
               { key: 'calendar', label: t('team.calendar') }, { key: 'roster', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />

@@ -40,7 +40,7 @@ Open <http://localhost:8000/docs> for the interactive API. The first start syncs
 
 Main endpoints: `/api/v1/health`, `standings`, `teams`, `teams/{id}`, `teams/{id}/calendar`, `teams/{id}/roster`, `teams/{id}/news`, `players/{id}`, `players/{id}/games`, `matches`, `matches/{id}`, `news`, `events`, `push/register`. Add `?lang=es|ca|en` to get generated labels in that language.
 
-Frontend (needs Node 20+; the backend above must be running). The app speaks Catalan, Spanish and English (Settings tab, or the device language by default). Texts live in `frontend/src/locales/*.json`; a new language is one more JSON file plus one line in `frontend/src/i18n/languages.ts`.
+Frontend (needs Node 20+; the backend above must be running). The app has two tabs (Standings, General) and a gear in the top bar of every screen that opens Settings. Standings colours the playoff, Copa del Rey and relegation places from `frontend/src/config/leagueRules.ts` (the sources of those rules are in that file; edit it if the rules change). The app speaks Catalan, Spanish and English (Settings tab, or the device language by default). Texts live in `frontend/src/locales/*.json`; a new language is one more JSON file plus one line in `frontend/src/i18n/languages.ts`.
 
 Bash:
 

@@ -144,7 +144,9 @@
       "date": "Fecha",
       "opp": "Rival",
       "result": "Resultado"
-    }
+    },
+    "games": "Partidos",
+    "age": "{{n}} años"
   },
   "stat": {
     "pts": "PTS",

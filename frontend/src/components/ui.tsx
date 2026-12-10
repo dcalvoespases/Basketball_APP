@@ -159,6 +159,25 @@ export function Badge({ text, color, bg }: { text: string; color: string; bg: st
   );
 }
 
+export function Pill({ text, tone, strong }: { text: string; tone?: string; strong?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ backgroundColor: strong ? colors.accent : colors.surfaceAlt, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' }}>
+      <T v="label" num color={tone ?? (strong ? colors.onAccent : colors.text)}>{text}</T>
+    </View>
+  );
+}
+
+/** Small understated info chip (height, birth date...). */
+export function InfoChip({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ borderColor: colors.border, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill }}>
+      <T v="caption" muted num>{text}</T>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: space.md },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm, paddingHorizontal: space.xs },
