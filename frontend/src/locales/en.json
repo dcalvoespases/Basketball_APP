@@ -245,7 +245,12 @@
       "injuries": "Injuries",
       "league": "Major ACB updates"
     },
-    "notifServerNote": "Alerts are filtered on the server, so the ones you switch off never reach your phone. Favorite-team alerts need a favorite team."
+    "notifServerNote": "Alerts are filtered on the server, so the ones you switch off never reach your phone. Favorite-team alerts need a favorite team.",
+    "google": "Google Calendar",
+    "googleConnected": "Connected as {{email}}",
+    "googleConnect": "Connect Google account",
+    "googleDisconnect": "Disconnect",
+    "googleHint": "Games you add go to this account's main calendar: orange, from tip-off to 2 h 30 later, with a reminder 30 minutes before."
   },
   "news": {
     "title": "News",
@@ -315,7 +320,7 @@
     "days": "{{n}} d ago"
   },
   "live": {
-    "open": "Open live game",
+    "open": "Open game",
     "onCourt": "On court",
     "bench": "Bench",
     "players": "Players",
@@ -332,9 +337,43 @@
     "fouls": "Fouls",
     "to": "Turnovers",
     "pts": "PTS",
-    "injured": "injured"
+    "injured": "injured",
+    "pf": "PF",
+    "t2": "2P",
+    "t3": "3P",
+    "t1": "FT",
+    "startersHint": "Starters in bold. Swipe the stats sideways for more.",
+    "finalPending": "The full box score appears here a few minutes after the final buzzer.",
+    "boxScore": "Box score"
   },
   "update": {
     "tap": "Update ready. Tap this to update"
+  },
+  "preview": {
+    "tipOff": "Tip-off",
+    "estimate": "Estimated result",
+    "estimateHint": "From this season's points scored and allowed ({{n}} games) plus {{adv}} points of home advantage. Not betting odds.",
+    "winChance": "Win chance: away {{away}}%, home {{home}}%",
+    "winChanceLabel": "Win chance",
+    "standings": "Standings",
+    "position": "Position",
+    "record": "Won-lost",
+    "venueRecord": "Away / home record",
+    "scored": "Points scored per game",
+    "allowed": "Points allowed per game",
+    "streak": "Streak",
+    "h2h": "Earlier meetings",
+    "noH2H": "They have not met yet this season.",
+    "form": "Last 5 games",
+    "formHint": "Best player of each game, by rating",
+    "best": "Best: {{name}} · {{val}} VAL · {{pts}} PTS",
+    "noGames": "No games yet"
+  },
+  "gcal": {
+    "add": "Add to Google Calendar",
+    "added": "In Google Calendar",
+    "update": "Tap to update it",
+    "connectError": "Could not open the Google sign-in. Check the connection and try again.",
+    "addError": "Could not add the game to Google Calendar. Try again."
   }
 }

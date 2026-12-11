@@ -35,5 +35,6 @@
     "top_three": "Triple frontal"
   },
   "category": {"injury": "Lesiones", "transfer": "Fichajes", "general": "General"},
-  "player_status": {"healthy": "Disponible", "injured": "Lesionado"}
+  "player_status": {"healthy": "Disponible", "injured": "Lesionado"},
+  "google": {"connected_title": "Google Calendar conectado", "connected": "Conectado como {email}. Puedes cerrar esta pestaña y volver a la app.", "failed_title": "No se ha podido conectar", "failed": "Google Calendar no se ha conectado. Cierra esta pestaña y vuelve a intentarlo desde la app."}
 }

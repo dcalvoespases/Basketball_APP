@@ -48,9 +48,8 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
   const resColor = e.result === 'W' ? colors.onAccent : colors.textMuted;
   const resBg = e.result === 'W' ? colors.accentFill : colors.surfaceAlt;
-  const live = e.state === 'live';
   return (
-    <PressableScale disabled={!live} scaleTo={0.99} accessibilityRole={live ? 'button' : undefined} onPress={() => router.push(`/match/${e.match_id}`)}
+    <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${e.match_id}`)}
       style={{ height: ROW_H, paddingVertical: 4 }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: e.is_home ? colors.home : colors.away, paddingHorizontal: space.md }}
         accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}>

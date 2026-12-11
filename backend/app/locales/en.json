@@ -35,5 +35,6 @@
     "top_three": "Top of the key three"
   },
   "category": {"injury": "Injuries", "transfer": "Transfers", "general": "General"},
-  "player_status": {"healthy": "Healthy", "injured": "Injured"}
+  "player_status": {"healthy": "Healthy", "injured": "Injured"},
+  "google": {"connected_title": "Google Calendar connected", "connected": "Connected as {email}. You can close this tab and go back to the app.", "failed_title": "Could not connect", "failed": "Google Calendar was not connected. Close this tab and try again from the app."}
 }

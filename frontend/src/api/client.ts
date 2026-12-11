@@ -23,7 +23,7 @@ export const API_BASE_URL = resolveBaseUrl({
 
 /** Sent as X-App-Key when the backend is on the internet (APP_KEY there); empty for a local backend. */
 const APP_KEY = process.env.EXPO_PUBLIC_APP_KEY ?? ''; // read literally so Expo can inline it
-const keyHeader: Record<string, string> = APP_KEY ? { 'X-App-Key': APP_KEY } : {};
+export const keyHeader: Record<string, string> = APP_KEY ? { 'X-App-Key': APP_KEY } : {};
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }

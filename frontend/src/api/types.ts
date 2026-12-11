@@ -30,7 +30,9 @@ export type BoxTotals = {
 };
 export type BoxPlayer = {
   player_id: number; name: string | null; number: string | null; photo: string | null; minutes: string | null;
-  points: number; rebounds: number; assists: number; fouls: number; started: boolean; on_court: boolean;
+  points: number; rebounds: number; off_rebounds: number; assists: number; steals: number; blocks: number;
+  turnovers: number; fouls: number; plus_minus: number | null; rating: number | null;
+  fg2: [number, number]; fg3: [number, number]; ft: [number, number]; started: boolean; on_court: boolean;
 };
 export type BoxSide = {
   totals: BoxTotals; coach: string | null; on_court: BoxPlayer[]; bench: BoxPlayer[];
@@ -38,6 +40,22 @@ export type BoxSide = {
 };
 /** One match with its full box score (null until the server has fetched it). */
 export type MatchDetail = Match & { boxscore: { home: BoxSide; away: BoxSide } | null };
+
+/** A game of a team's recent form, with its best player (highest rating). */
+export type FormGame = {
+  match_id: number; date: string | null; is_home: boolean; opponent: TeamBrief | null;
+  score: { team: number; opponent: number }; result: 'W' | 'L';
+  best: { player_id: number; name: string | null; photo: string | null; points: number; valuation: number } | null;
+};
+/** Before a game: both teams' standings, earlier meetings, last five games and an estimated result. */
+export type MatchPreview = {
+  match: Match; venue: string | null;
+  standings: { home: Standing | null; away: Standing | null };
+  head_to_head: Match[];
+  form: { home: FormGame[]; away: FormGame[] };
+  estimate: { home: number; away: number; home_win_pct: number; away_win_pct: number; home_advantage: number; games: number } | null;
+};
+export type GoogleStatus = { available: boolean; connected: boolean; email: string | null; match_ids: number[] };
 
 export type TeamDetail = TeamBrief & {
   founded: number | null; web_url: string | null;

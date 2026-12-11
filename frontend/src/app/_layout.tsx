@@ -59,6 +59,7 @@ function Shell() {
         <Stack.Screen name="team/[id]" options={{ title: '' }} />
         <Stack.Screen name="player/[id]" options={{ title: '' }} />
         <Stack.Screen name="match/[id]" options={{ title: '' }} />
+        <Stack.Screen name="google" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="settings" options={{ title: t('settings.title'), presentation: 'modal', headerRight: () => null }} />
       </Stack>
       <UpdateBanner />

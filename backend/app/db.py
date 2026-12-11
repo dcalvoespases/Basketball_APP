@@ -76,6 +76,13 @@ CREATE TABLE IF NOT EXISTS push_registrations (
   types_json TEXT, created_at TEXT, updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_push_team ON push_registrations(favorite_team_id);
+CREATE TABLE IF NOT EXISTS google_accounts (
+  device_id TEXT PRIMARY KEY, email TEXT, refresh_token TEXT NOT NULL, created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS google_events (
+  device_id TEXT NOT NULL, match_id INTEGER NOT NULL, event_id TEXT NOT NULL, created_at TEXT,
+  PRIMARY KEY (device_id, match_id)
+);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 

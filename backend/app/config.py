@@ -39,6 +39,9 @@ class Settings:
     log_level: str
     frontend_dir: Path
     app_key: str = ""  # when set, /api/v1 (except /health) needs the X-App-Key header
+    google_client_id: str = ""  # Google Calendar (optional): OAuth "Web application" client
+    google_client_secret: str = ""
+    public_url: str = ""  # https address of this server, for the Google sign-in return address
 
 
 def load_settings() -> Settings:
@@ -68,4 +71,7 @@ def load_settings() -> Settings:
         log_level=os.getenv("LOG_LEVEL", "INFO"),
         frontend_dir=Path(os.getenv("FRONTEND_DIR", str(BACKEND_DIR.parent / "frontend" / "dist"))),
         app_key=os.getenv("APP_KEY", "").strip(),
+        google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip(),
+        google_client_secret=os.getenv("GOOGLE_CLIENT_SECRET", "").strip(),
+        public_url=os.getenv("PUBLIC_URL", "").strip().rstrip("/"),
     )

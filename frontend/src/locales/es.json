@@ -245,7 +245,12 @@
       "injuries": "Lesiones",
       "league": "Novedades importantes de la ACB"
     },
-    "notifServerNote": "Los avisos se filtran en el servidor: los que desactives nunca llegan al móvil. Los del equipo favorito necesitan un equipo favorito."
+    "notifServerNote": "Los avisos se filtran en el servidor: los que desactives nunca llegan al móvil. Los del equipo favorito necesitan un equipo favorito.",
+    "google": "Google Calendar",
+    "googleConnected": "Conectado como {{email}}",
+    "googleConnect": "Conectar cuenta de Google",
+    "googleDisconnect": "Desconectar",
+    "googleHint": "Los partidos que añadas van al calendario principal de esta cuenta: en naranja, desde el inicio hasta 2 h 30 después, con un aviso 30 minutos antes."
   },
   "news": {
     "title": "Noticias",
@@ -315,7 +320,7 @@
     "days": "hace {{n}} d"
   },
   "live": {
-    "open": "Abrir partido en directo",
+    "open": "Abrir partido",
     "onCourt": "En pista",
     "bench": "Banquillo",
     "players": "Jugadores",
@@ -332,9 +337,43 @@
     "fouls": "Faltas",
     "to": "Pérdidas",
     "pts": "PTS",
-    "injured": "lesionado"
+    "injured": "lesionado",
+    "pf": "FP",
+    "t2": "T2",
+    "t3": "T3",
+    "t1": "TL",
+    "startersHint": "Titulares en negrita. Desliza las estadísticas hacia el lado para ver más.",
+    "finalPending": "La estadística completa aparece aquí unos minutos después del final.",
+    "boxScore": "Estadística de jugadores"
   },
   "update": {
     "tap": "Actualización lista. Toca aquí para actualizar"
+  },
+  "preview": {
+    "tipOff": "Inicio",
+    "estimate": "Resultado estimado",
+    "estimateHint": "A partir de los puntos anotados y recibidos esta temporada ({{n}} partidos) más {{adv}} puntos de ventaja de jugar en casa. No son cuotas de apuestas.",
+    "winChance": "Probabilidad de ganar: visitante {{away}}%, local {{home}}%",
+    "winChanceLabel": "Probabilidad de ganar",
+    "standings": "Clasificación",
+    "position": "Posición",
+    "record": "Ganados-perdidos",
+    "venueRecord": "Balance fuera / en casa",
+    "scored": "Puntos anotados por partido",
+    "allowed": "Puntos recibidos por partido",
+    "streak": "Racha",
+    "h2h": "Enfrentamientos anteriores",
+    "noH2H": "Aún no se han enfrentado esta temporada.",
+    "form": "Últimos 5 partidos",
+    "formHint": "Mejor jugador de cada partido, por valoración",
+    "best": "Mejor: {{name}} · {{val}} VAL · {{pts}} PTS",
+    "noGames": "Aún sin partidos"
+  },
+  "gcal": {
+    "add": "Añadir a Google Calendar",
+    "added": "En Google Calendar",
+    "update": "Toca para actualizarlo",
+    "connectError": "No se ha podido abrir el acceso a Google. Revisa la conexión y vuelve a intentarlo.",
+    "addError": "No se ha podido añadir el partido a Google Calendar. Vuelve a intentarlo."
   }
 }

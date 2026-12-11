@@ -245,7 +245,12 @@
       "injuries": "Lesions",
       "league": "Novetats importants de l'ACB"
     },
-    "notifServerNote": "Els avisos es filtren al servidor: els que desactivis mai arriben al mòbil. Els de l'equip preferit necessiten un equip preferit."
+    "notifServerNote": "Els avisos es filtren al servidor: els que desactivis mai arriben al mòbil. Els de l'equip preferit necessiten un equip preferit.",
+    "google": "Google Calendar",
+    "googleConnected": "Connectat com a {{email}}",
+    "googleConnect": "Connectar compte de Google",
+    "googleDisconnect": "Desconnectar",
+    "googleHint": "Els partits que afegeixis van al calendari principal d'aquest compte: en taronja, des de l'inici fins a 2 h 30 després, amb un avís 30 minuts abans."
   },
   "news": {
     "title": "Notícies",
@@ -315,7 +320,7 @@
     "days": "fa {{n}} d"
   },
   "live": {
-    "open": "Obrir partit en directe",
+    "open": "Obrir partit",
     "onCourt": "A pista",
     "bench": "Banqueta",
     "players": "Jugadors",
@@ -332,9 +337,43 @@
     "fouls": "Faltes",
     "to": "Pèrdues",
     "pts": "PTS",
-    "injured": "lesionat"
+    "injured": "lesionat",
+    "pf": "FP",
+    "t2": "T2",
+    "t3": "T3",
+    "t1": "TL",
+    "startersHint": "Titulars en negreta. Llisca les estadístiques cap al costat per veure'n més.",
+    "finalPending": "L'estadística completa apareix aquí uns minuts després del final.",
+    "boxScore": "Estadística de jugadors"
   },
   "update": {
     "tap": "Actualització a punt. Toca aquí per actualitzar"
+  },
+  "preview": {
+    "tipOff": "Inici",
+    "estimate": "Resultat estimat",
+    "estimateHint": "A partir dels punts anotats i rebuts aquesta temporada ({{n}} partits) més {{adv}} punts d'avantatge de jugar a casa. No són quotes d'apostes.",
+    "winChance": "Probabilitat de guanyar: visitant {{away}}%, local {{home}}%",
+    "winChanceLabel": "Probabilitat de guanyar",
+    "standings": "Classificació",
+    "position": "Posició",
+    "record": "Guanyats-perduts",
+    "venueRecord": "Balanç fora / a casa",
+    "scored": "Punts anotats per partit",
+    "allowed": "Punts rebuts per partit",
+    "streak": "Ratxa",
+    "h2h": "Enfrontaments anteriors",
+    "noH2H": "Encara no s'han enfrontat aquesta temporada.",
+    "form": "Últims 5 partits",
+    "formHint": "Millor jugador de cada partit, per valoració",
+    "best": "Millor: {{name}} · {{val}} VAL · {{pts}} PTS",
+    "noGames": "Encara sense partits"
+  },
+  "gcal": {
+    "add": "Afegir a Google Calendar",
+    "added": "A Google Calendar",
+    "update": "Toca per actualitzar-lo",
+    "connectError": "No s'ha pogut obrir l'accés a Google. Revisa la connexió i torna-ho a provar.",
+    "addError": "No s'ha pogut afegir el partit a Google Calendar. Torna-ho a provar."
   }
 }

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
 import type {
-  ApiEvent, CalendarEntry, FormerPlayer, GameRow, Match, MatchDetail, NewsItem, Player, RosterPlayer, Standing, TeamBrief, TeamDetail,
+  ApiEvent, CalendarEntry, FormerPlayer, GameRow, Match, MatchDetail, MatchPreview, NewsItem, Player, RosterPlayer, Standing, TeamBrief, TeamDetail,
 } from './types';
 import { liveEnded, withLive } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
@@ -47,6 +47,14 @@ export function useMatch(id: number) {
     queryKey: ['match', id, lang], queryFn: () => api<MatchDetail>(`/matches/${id}`, { lang }),
     staleTime: 10_000, ...opts,
     refetchInterval: (q) => (q.state.data?.state === 'live' ? 15_000 : false),
+  });
+}
+
+export function useMatchPreview(id: number, enabled: boolean) {
+  const lang = useLang();
+  return useQuery({
+    queryKey: ['match', id, 'preview', lang], queryFn: () => api<MatchPreview>(`/matches/${id}/preview`, { lang }),
+    staleTime: 5 * MIN, enabled, ...opts,
   });
 }
 

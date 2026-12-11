@@ -35,5 +35,6 @@
     "top_three": "Triple frontal"
   },
   "category": {"injury": "Lesions", "transfer": "Fitxatges", "general": "General"},
-  "player_status": {"healthy": "Disponible", "injured": "Lesionat"}
+  "player_status": {"healthy": "Disponible", "injured": "Lesionat"},
+  "google": {"connected_title": "Google Calendar connectat", "connected": "Connectat com a {email}. Pots tancar aquesta pestanya i tornar a l'app.", "failed_title": "No s'ha pogut connectar", "failed": "Google Calendar no s'ha connectat. Tanca aquesta pestanya i torna-ho a provar des de l'app."}
 }

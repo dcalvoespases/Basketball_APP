@@ -332,11 +332,13 @@ def _has_boxscore(ctx: Ctx, match_id: int) -> bool:
 
 
 async def backfill_matches(ctx: Ctx) -> int:
-    """Store details of every finalized match that has none yet (resumable, 1 request per interval)."""
+    """Store details and the box score of every finalized match missing them (resumable)."""
     n = 0
     while True:
         with session(ctx.db_path) as conn:
-            rows = conn.execute("SELECT id FROM matches WHERE status='FINALIZED' AND details_synced=0"
+            # also finished matches stored before full box scores existed
+            rows = conn.execute("SELECT id FROM matches WHERE status='FINALIZED'"
+                                " AND (details_synced=0 OR boxscore_json IS NULL)"
                                 " ORDER BY start_utc").fetchall()
         now = _now()
         todo = [r["id"] for r in rows if now - ctx.match_attempts.get(r["id"], now - 2 * _RETRY_AFTER) >= _RETRY_AFTER]

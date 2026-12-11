@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, Switch, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTeams } from '@/api/hooks';
@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { Page } from '@/components/Screen';
 import { PressableScale } from '@/components/motion';
 import { Card, Section, Segmented, T, TeamLogo } from '@/components/ui';
+import { useGoogleCalendar } from '@/lib/gcal';
 import { LANG_CODES, resources, type LangCode } from '@/i18n/languages';
 import { usePrefs, type ThemeMode } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -52,6 +53,31 @@ function TeamPicker({ visible, onClose }: { visible: boolean; onClose: () => voi
         </Pressable>
       </Pressable>
     </Modal>
+  );
+}
+
+/** Connect or disconnect the Google account that "Add to Google Calendar" uses; hidden if the server has no Google set up. */
+function GoogleSection() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const g = useGoogleCalendar();
+  if (!g.available) return null;
+  return (
+    <Section title={t('settings.google')}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 8 }}
+        onPress={g.connected ? undefined : g.connect} label={g.connected ? undefined : t('settings.googleConnect')}>
+        <Icon name="calendar" color={g.connected ? colors.accent : colors.textMuted} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="label">{g.connected ? t('settings.googleConnected', { email: g.email ?? '' }) : t('settings.googleConnect')}</T>
+          <T v="caption" muted>{t('settings.googleHint')}</T>
+        </View>
+        {g.connected ? (
+          <Pressable accessibilityRole="button" onPress={g.disconnect} hitSlop={8}>
+            <T v="label" color={colors.negative}>{t('settings.googleDisconnect')}</T>
+          </Pressable>
+        ) : g.busy === 'connect' ? <ActivityIndicator color={colors.accent} /> : <Icon name="chevron" color={colors.textMuted} />}
+      </Card>
+    </Section>
   );
 }
 
@@ -118,6 +144,8 @@ export default function SettingsScreen() {
             </T>
           ) : null}
         </Section>
+
+        <GoogleSection />
 
         <Section title={t('settings.server')}>
           <Card style={{ gap: 2 }}>

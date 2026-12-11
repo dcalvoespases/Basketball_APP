@@ -1,5 +1,6 @@
 """HTTP API, prefix /api/v1. JSON only; labels are localized through ?lang=es|ca|en."""
 import json
+import math
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -172,17 +173,18 @@ def languages():
 def standings(conn=Conn):
     rows = conn.execute("SELECT s.*, t.* FROM standings s JOIN teams t ON t.id=s.team_id"
                         " ORDER BY s.position").fetchall()
-    out = []
-    for r in rows:
-        out.append({
-            "position": r["position"], "team": team_brief(r), "played": r["played"], "wins": r["wins"],
-            "losses": r["losses"], "points_for": r["points_for"], "points_against": r["points_against"],
-            "plus_minus": r["plus_minus"],
-            "home": {"wins": r["home_wins"], "losses": r["home_losses"]},
-            "away": {"wins": r["away_wins"], "losses": r["away_losses"]},
-            "streak": {"type": r["streak_type"], "count": r["streak_count"]},
-        })
-    return out
+    return [standing_json(r) for r in rows]
+
+
+def standing_json(r) -> dict:
+    return {
+        "position": r["position"], "team": team_brief(r), "played": r["played"], "wins": r["wins"],
+        "losses": r["losses"], "points_for": r["points_for"], "points_against": r["points_against"],
+        "plus_minus": r["plus_minus"],
+        "home": {"wins": r["home_wins"], "losses": r["home_losses"]},
+        "away": {"wins": r["away_wins"], "losses": r["away_losses"]},
+        "streak": {"type": r["streak_type"], "count": r["streak_count"]},
+    }
 
 
 # -------------------------------------------------------------------- teams
@@ -458,17 +460,16 @@ def match_detail(match_id: int, request: Request, lang: str = Lang, conn=Conn):
 
 
 def _live_boxscore(conn, m, lang: str, window_days: int) -> dict | None:
-    """Live screen: team totals, then per team who is on court, the rest of the dressed players, and the
-    roster players not dressed for the game (with their injury status)."""
+    """Match screen: team totals, then per team who is on court, the rest of the dressed players (each with
+    their full line: shots, rebounds, steals... for the finished-game table) and the roster players not
+    dressed for the game (with their injury status)."""
     data = _json(m["boxscore_json"], None)
     if not data:
         return None
     out = {}
     for side, tid in (("home", m["home_id"]), ("away", m["away_id"])):
         d = data[side]
-        keep = ("player_id", "name", "number", "photo", "minutes", "points", "rebounds", "assists", "fouls",
-                "started", "on_court")
-        players = [{k: p.get(k) for k in keep} for p in d["players"]]
+        players = d["players"]
         dressed = {p["player_id"] for p in players}
         rest = conn.execute("SELECT id, name, number, photo FROM players WHERE team_id=?"
                             " ORDER BY CAST(number AS INTEGER), name", (tid,)).fetchall()
@@ -482,6 +483,75 @@ def _live_boxscore(conn, m, lang: str, window_days: int) -> dict | None:
                              "status": st[r["id"]]} for r in rest],
         }
     return out
+
+
+# ------------------------------------------------------------ match preview
+
+SCORE_SD = 12.0  # spread of final margins around the expected one, in points (typical for pro basketball)
+
+
+def estimate(home: dict | None, away: dict | None, home_adv: float) -> dict | None:
+    """Expected score: each side scores the mean of its own points per game and what the rival allows,
+    shifted by the league's home advantage; the win chance assumes a normal spread around that margin."""
+    if not home or not away or not home["played"] or not away["played"]:
+        return None
+    per = lambda s, k: s[k] / s["played"]  # noqa: E731
+    h = (per(home, "points_for") + per(away, "points_against")) / 2 + home_adv / 2
+    a = (per(away, "points_for") + per(home, "points_against")) / 2 - home_adv / 2
+    p = 0.5 * (1 + math.erf((h - a) / (SCORE_SD * math.sqrt(2))))
+    return {"home": round(h), "away": round(a), "home_win_pct": round(100 * p), "away_win_pct": 100 - round(100 * p),
+            "home_advantage": round(home_adv, 1), "games": min(home["played"], away["played"])}
+
+
+def _home_advantage(conn) -> float:
+    r = conn.execute("SELECT COUNT(*) n, AVG(home_score-away_score) d FROM matches WHERE status='FINALIZED'").fetchone()
+    return min(8.0, max(0.0, r["d"])) if r["n"] >= 10 else 3.0  # too few games: a usual value
+
+
+def _form(conn, team_id: int, before: str | None, tm: dict) -> list[dict]:
+    """Last five finished games of a team, each with its best player (highest rating, then points)."""
+    rows = conn.execute("SELECT * FROM matches WHERE status='FINALIZED' AND (home_id=? OR away_id=?)"
+                        " AND start_utc<? ORDER BY start_utc DESC LIMIT 5",
+                        (team_id, team_id, before or "9999")).fetchall()
+    out = []
+    for m in rows:
+        home = m["home_id"] == team_id
+        mine, theirs = (m["home_score"], m["away_score"]) if home else (m["away_score"], m["home_score"])
+        b = conn.execute("SELECT g.player_id, g.points, g.valuation, p.name, p.photo FROM player_games g"
+                         " LEFT JOIN players p ON p.id=g.player_id WHERE g.match_id=? AND g.team_id=?"
+                         " ORDER BY g.valuation DESC, g.points DESC LIMIT 1", (m["id"], team_id)).fetchone()
+        out.append({
+            "match_id": m["id"], "date": local_time(m["start_utc"])[0], "is_home": home,
+            "opponent": tm.get(m["away_id"] if home else m["home_id"]),
+            "score": {"team": mine, "opponent": theirs}, "result": "W" if mine > theirs else "L",
+            "best": dict(b) if b else None,
+        })
+    return out
+
+
+@router.get("/matches/{match_id}/preview")
+def match_preview(match_id: int, lang: str = Lang, conn=Conn):
+    """Before a game: standings of both teams, earlier meetings, recent form and an estimated result."""
+    m = conn.execute("SELECT * FROM matches WHERE id=?", (match_id,)).fetchone()
+    if not m:
+        raise HTTPException(404, "match not found")
+    tm = _teams_by_id(conn)
+    st = {r["team_id"]: standing_json(r) for r in conn.execute(
+        "SELECT s.*, t.* FROM standings s JOIN teams t ON t.id=s.team_id WHERE s.team_id IN (?,?)",
+        (m["home_id"], m["away_id"]))}
+    h2h = conn.execute("SELECT * FROM matches WHERE status='FINALIZED' AND id!=? AND"
+                       " ((home_id=? AND away_id=?) OR (home_id=? AND away_id=?)) ORDER BY start_utc DESC",
+                       (match_id, m["home_id"], m["away_id"], m["away_id"], m["home_id"])).fetchall()
+    venue = conn.execute("SELECT stadium_name FROM teams WHERE id=?", (m["home_id"],)).fetchone()
+    home, away = st.get(m["home_id"]), st.get(m["away_id"])
+    return {
+        "match": match_json(m, tm, lang), "venue": venue["stadium_name"] if venue else None,
+        "standings": {"home": home, "away": away},
+        "head_to_head": [match_json(r, tm, lang) for r in h2h],
+        "form": {"home": _form(conn, m["home_id"], m["start_utc"], tm),
+                 "away": _form(conn, m["away_id"], m["start_utc"], tm)},
+        "estimate": estimate(home, away, _home_advantage(conn)),
+    }
 
 
 # --------------------------------------------------------------------- news
