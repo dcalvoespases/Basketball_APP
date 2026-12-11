@@ -37,11 +37,12 @@ export type CalendarEntry = {
 };
 
 export type Stats = {
-  games: number | null; minutes: string | null; points: number | null; rebounds: number | null;
-  assists: number | null; steals: number | null; blocks: number | null; turnovers: number | null;
-  valuation: number | null; fg2_made: number | null; fg2_attempted: number | null;
-  fg3_made: number | null; fg3_attempted: number | null; fg3_pct: number | null;
-  ft_pct: number | null; plus_minus: number | null;
+  games?: number | null; minutes?: string | null; points?: number | null; rebounds?: number | null;
+  offensive_rebounds?: number | null; assists?: number | null; steals?: number | null; blocks?: number | null;
+  turnovers?: number | null; fouls?: number | null; fouls_received?: number | null; valuation?: number | null;
+  fg2_made?: number | null; fg2_attempted?: number | null; fg2_pct?: number | null;
+  fg3_made?: number | null; fg3_attempted?: number | null; fg3_pct?: number | null;
+  ft_made?: number | null; ft_attempted?: number | null; ft_pct?: number | null; plus_minus?: number | null;
 };
 
 export type PlayerStatus = {

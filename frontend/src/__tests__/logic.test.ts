@@ -8,7 +8,7 @@ import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, s
 import { pickLanguage } from '@/lib/language';
 import { groupByRound, headToHead, leaders, liveOrToday, nextMatchOf, teamForm } from '@/lib/matches';
 import { addDays, defaultDay, matchDays, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
-import { fg2Pct, fgPct, radarShares } from '@/lib/stats';
+import { fg2Pct, fgPct } from '@/lib/stats';
 import { parsePrefs, DEFAULT_PREFS } from '@/state/prefs';
 import { dark, light } from '@/theme/tokens';
 
@@ -229,10 +229,6 @@ describe('insights', () => {
 describe('player charts', () => {
   const st = { games: 10, minutes: '25:00', points: 30, rebounds: 4, assists: 0, steals: null, blocks: 3, turnovers: 1, valuation: 10,
     fg2_made: 30, fg2_attempted: 60, fg3_made: 10, fg3_attempted: 40, fg3_pct: 25, ft_pct: 80, plus_minus: 2 };
-  it('scales radar values against top levels and caps them', () => {
-    expect(radarShares(st)).toEqual({ points: 1, rebounds: 0.5, assists: 0, steals: 0, blocks: 1, valuation: 0.5 });
-    expect(radarShares(null).points).toBe(0);
-  });
   it('computes 2-point percentage', () => {
     expect(fg2Pct(st)).toBe(50);
     expect(fg2Pct({ ...st, fg2_attempted: 0 })).toBeNull();

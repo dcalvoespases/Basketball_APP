@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, type TextProps } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import Svg, { Circle, G, Line, Polygon, Text as SvgText } from 'react-native-svg';
+import Svg, { Line } from 'react-native-svg';
 
 import { useTheme } from '@/theme';
-import { FACES, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 
 import { T } from './ui';
 
@@ -73,12 +73,27 @@ export function SegmentBar({ parts, height = 8 }: { parts: { value: number; colo
 }
 
 /** One "stage bar": label, a pill bar over a track and the value, as in the statistics reference. */
-export function StageBar({ label, value, max, display, highlight, left }: {
+export function StageBar({ label, value, max, display, highlight, left, stacked }: {
   label: string; value: number; max: number; display: string; highlight?: boolean; left?: ReactNode;
+  /** label and value on a line of their own above the bar, for long labels */
+  stacked?: boolean;
 }) {
   const { colors } = useTheme();
   const p = useGrow(`${value}/${max}`);
   const share = max > 0 ? Math.max(0.04, Math.min(1, value / max)) * p : 0;
+  if (stacked) {
+    return (
+      <View style={{ gap: 5, paddingVertical: 4 }} accessibilityLabel={`${label} ${display}`}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>
+          <T v="caption" style={{ flex: 1 }} muted={!highlight}>{label}</T>
+          <T v="caption" num color={highlight ? colors.text : colors.textMuted}>{display}</T>
+        </View>
+        <View style={{ height: 10, borderRadius: radius.pill, backgroundColor: colors.track, overflow: 'hidden' }}>
+          <View style={{ width: `${share * 100}%`, height: '100%', borderRadius: radius.pill, backgroundColor: highlight ? colors.accentFill : colors.accentMid }} />
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 30 }} accessibilityLabel={`${label} ${display}`}>
       {left}
@@ -88,54 +103,6 @@ export function StageBar({ label, value, max, display, highlight, left }: {
       </View>
       <T v="caption" num style={{ minWidth: 46, textAlign: 'right' }} color={highlight ? colors.text : colors.textMuted}>{display}</T>
     </View>
-  );
-}
-
-/** Radar of 0-1 values on a hexagon-style grid with the axis labels around it. */
-export function Radar({ axes, size = 260, label }: { axes: { label: string; value: number }[]; size?: number; label?: string }) {
-  const { colors } = useTheme();
-  const p = useGrow(axes.map((a) => a.value).join());
-  const c = size / 2, R = size / 2 - 34;
-  const pt = (i: number, r: number) => {
-    const a = (i / axes.length) * Math.PI * 2 - Math.PI / 2;
-    return [c + Math.cos(a) * r, c + Math.sin(a) * r];
-  };
-  const ring = (f: number) => axes.map((_, i) => pt(i, R * f).join(',')).join(' ');
-  const shape = axes.map((ax, i) => pt(i, R * Math.max(0.03, Math.min(1, ax.value)) * p).join(',')).join(' ');
-  return (
-    <Svg width={size} height={size} accessibilityRole="image" accessibilityLabel={label}>
-      {[0.25, 0.5, 0.75, 1].map((f) => <Polygon key={f} points={ring(f)} fill="none" stroke={colors.border} strokeWidth={1} />)}
-      {axes.map((_, i) => { const [x, y] = pt(i, R); return <Line key={i} x1={c} y1={c} x2={x} y2={y} stroke={colors.border} strokeWidth={1} />; })}
-      <Polygon points={shape} fill={colors.accentFill} fillOpacity={0.22} stroke={colors.accentFill} strokeWidth={2} strokeLinejoin="round" />
-      {axes.map((ax, i) => { const [x, y] = pt(i, R * Math.max(0.03, Math.min(1, ax.value)) * p); return <Circle key={i} cx={x} cy={y} r={3.5} fill={colors.accentFill} />; })}
-      {axes.map((ax, i) => {
-        const [x, y] = pt(i, R + 18);
-        return <SvgText key={ax.label} x={x} y={y + 4} fontSize={11} fontFamily={FACES.sans['600']} fill={colors.textMuted} textAnchor="middle">{ax.label}</SvgText>;
-      })}
-    </Svg>
-  );
-}
-
-/** Concentric arcs, one per percentage (shooting splits), each on its own track. */
-export function RadialRings({ rings, size = 150 }: { rings: { label: string; pct: number | null; color: string }[]; size?: number }) {
-  const { colors } = useTheme();
-  const p = useGrow(rings.map((r) => r.pct).join());
-  const stroke = 11, gap = 5;
-  return (
-    <Svg width={size} height={size} accessibilityRole="image" accessibilityLabel={rings.map((r) => `${r.label} ${r.pct ?? '—'}%`).join(', ')}>
-      {rings.map((ring, i) => {
-        const r = size / 2 - stroke / 2 - i * (stroke + gap);
-        const len = 2 * Math.PI * r;
-        const share = Math.max(0, Math.min(100, ring.pct ?? 0)) / 100 * p;
-        return (
-          <G key={ring.label} transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-            <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.track} strokeWidth={stroke} fill="none" />
-            <Circle cx={size / 2} cy={size / 2} r={r} stroke={ring.color} strokeWidth={stroke} fill="none"
-              strokeDasharray={`${len * share} ${len}`} strokeLinecap="round" />
-          </G>
-        );
-      })}
-    </Svg>
   );
 }
 
@@ -157,17 +124,6 @@ export function TrackBars({ bars, max, height = 120 }: { bars: { key: string; va
           </View>
         );
       })}
-    </View>
-  );
-}
-
-/** Small legend swatch + label + value, used under charts. */
-export function LegendItem({ color, label, value }: { color: string; label: string; value?: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-      <T v="caption" muted>{label}</T>
-      {value ? <T v="caption" num>{value}</T> : null}
     </View>
   );
 }

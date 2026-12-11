@@ -11,13 +11,13 @@ import { space } from '@/theme/tokens';
 import { TeamLink } from './TeamLink';
 import { Badge, T, TeamLogo } from './ui';
 
-const W = { res: 52, min: 40, num: 26, pm: 34 };
+const W = { res: 58, min: 46, num: 26, pm: 36 };
 
 export function GameTable({ games }: { games: GameRow[] }) {
   const { t } = useTranslation();
   const lang = useLang();
   const { colors } = useTheme();
-  const head = (label: string, w: number) => <T v="tiny" muted style={{ width: w, textAlign: 'center' }}>{label}</T>;
+  const head = (label: string, w: number) => <T v="tiny" muted numberOfLines={1} style={{ width: w, textAlign: 'center' }}>{label}</T>;
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: space.sm }}>
@@ -39,9 +39,9 @@ export function GameTable({ games }: { games: GameRow[] }) {
           </TeamLink>
           <View style={{ width: W.res, alignItems: 'center' }}>
             <T v="label" color={g.result === 'W' ? colors.positive : colors.negative} style={{ fontWeight: '800' }}>{g.result === 'W' ? t('common.win') : g.result === 'L' ? t('common.loss') : ''}</T>
-            <T v="tiny" muted num>{g.score.team}-{g.score.opponent}</T>
+            <T v="tiny" muted num numberOfLines={1}>{g.score.team}-{g.score.opponent}</T>
           </View>
-          <T v="caption" num style={{ width: W.min, textAlign: 'center' }}>{g.minutes ?? '—'}</T>
+          <T v="tiny" num numberOfLines={1} style={{ width: W.min, textAlign: 'center' }}>{g.minutes ?? '—'}</T>
           <T v="label" num style={{ width: W.num, textAlign: 'center' }}>{g.points ?? '—'}</T>
           <T v="label" num style={{ width: W.num, textAlign: 'center' }}>{g.rebounds ?? '—'}</T>
           <T v="label" num style={{ width: W.num, textAlign: 'center' }}>{g.assists ?? '—'}</T>

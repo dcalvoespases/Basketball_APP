@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { usePlayer, usePlayerGames, usePlayerNews } from '@/api/hooks';
 import type { Player } from '@/api/types';
 import { Court, CourtLegend, type CourtMode } from '@/components/Court';
-import { PlayerStats, PointsChart, ShootingCard, ZoneBars } from '@/components/PlayerStats';
+import { PlayerStats, PointsChart, ZoneBars } from '@/components/PlayerStats';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/motion';
@@ -121,8 +121,7 @@ export default function PlayerScreen() {
           { key: 'stats', label: t('player.tabStats') }, { key: 'news', label: t('player.tabNews') }]} /></View> : null}
 
         {showNews ? <View style={{ marginTop: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
-        <Section title={t('player.season')} hint={t('player.seasonHint')}>{avg ? <PlayerStats s={avg} /> : <EmptyState text={t('player.noStats')} />}</Section>
-        {avg ? <Section title={t('player.shooting')} hint={t('player.shootingHint')}><ShootingCard s={avg} /></Section> : null}
+        <Section title={t('player.season')} hint={t('player.seasonHint')}><PlayerStats s={avg ?? {}} /></Section>
         {p.last5.length ? <View style={{ marginTop: space.md }}><PointsChart games={allGames && games.data ? games.data : p.last5} /></View> : null}
 
         <Section title={t('player.zones')} hint={t('player.totalShots', { n: p.hot_zones.total_shots })}>

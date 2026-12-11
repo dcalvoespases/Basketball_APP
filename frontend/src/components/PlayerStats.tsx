@@ -3,65 +3,52 @@ import { View } from 'react-native';
 
 import type { GameRow, Stats, Zone } from '@/api/types';
 import { formatDate, formatNumber } from '@/lib/format';
-import { fg2Pct, fgPct, RADAR_BENCH, radarShares, type RadarKey } from '@/lib/stats';
+import { fg2Pct, fgPct } from '@/lib/stats';
 import { useLang } from '@/state/prefs';
-import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
-import { LegendItem, Radar, RadialRings, StageBar, TrackBars } from './Charts';
+import { StageBar, TrackBars } from './Charts';
 import { Card, StatTile, T } from './ui';
 
-const AXES: RadarKey[] = ['points', 'rebounds', 'assists', 'steals', 'blocks', 'valuation'];
-const AXIS_LABEL: Record<RadarKey, string> = { points: 'stat.pts', rebounds: 'stat.reb', assists: 'stat.ast', steals: 'stat.stl', blocks: 'stat.blk', valuation: 'stat.val' };
+type Tile = [label: string, value: string, accent?: boolean];
 
-/** Season profile: a radar against top ACB levels, the hero number (points) and the rest as tiles. */
-export function PlayerStats({ s }: { s: Stats }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const shares = radarShares(s);
-  const n1 = (v: number | null) => formatNumber(v, lang, 1);
-  const best = AXES.reduce((a, b) => (shares[b] > shares[a] ? b : a), AXES[0]);
+function Group({ title, tiles, cols = 3 }: { title: string; tiles: Tile[]; cols?: 2 | 3 }) {
   return (
-    <Card style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <View>
-          <T v="tiny" muted>{t('player.ppg')}</T>
-          <T v="numeral" num>{n1(s.points)}</T>
-        </View>
-        <T v="caption" muted style={{ flex: 1, textAlign: 'right', marginLeft: space.lg }}>{t('player.bestAt', { stat: t(AXIS_LABEL[best]) })}</T>
-      </View>
-      <View style={{ alignItems: 'center' }}>
-        <Radar label={t('player.radarHint')} axes={AXES.map((k) => ({ label: `${t(AXIS_LABEL[k])} ${n1(s[k])}`, value: shares[k] }))} />
-      </View>
-      <T v="caption" muted style={{ textAlign: 'center' }}>{t('player.radarBench', { pts: RADAR_BENCH.points, reb: RADAR_BENCH.rebounds, ast: RADAR_BENCH.assists })}</T>
+    <View style={{ gap: space.sm }}>
+      <T v="label" muted>{title}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <StatTile label={t('stat.min')} value={s.minutes ?? '—'} />
-        <StatTile label={t('stat.gp')} value={s.games == null ? '—' : String(s.games)} />
-        <StatTile label={t('stat.to')} value={n1(s.turnovers)} />
+        {tiles.map(([l, v, a]) => <View key={l} style={{ width: cols === 3 ? '31.5%' : '48.5%' }}><StatTile label={l} value={v} accent={a} /></View>)}
       </View>
-    </Card>
+    </View>
   );
 }
 
-/** Shooting splits as concentric rings (FG, 2P, 3P, FT) with the numbers beside them. */
-export function ShootingCard({ s }: { s: Stats }) {
+/** Every season stat as its own number, per game; a stat the player never recorded shows 0.0. */
+export function PlayerStats({ s }: { s: Stats }) {
   const { t } = useTranslation();
   const lang = useLang();
-  const { colors } = useTheme();
-  const pct = (v: number | null) => (v == null ? '—' : `${formatNumber(v, lang, 1)}%`);
-  const rings = [
-    { label: t('stat.fg'), pct: fgPct(s), color: colors.accentFill },
-    { label: t('stat.fg2'), pct: fg2Pct(s), color: colors.accentMid },
-    { label: t('stat.fg3'), pct: s.fg3_pct, color: colors.accentDeep },
-    { label: t('stat.ft'), pct: s.ft_pct, color: colors.textMuted },
-  ];
+  const n1 = (v: number | null | undefined) => formatNumber(v ?? 0, lang, 1);
+  const pct = (v: number | null | undefined) => `${n1(v)}%`;
+  const ma = (m: number | null | undefined, a: number | null | undefined) => `${n1(m)}/${n1(a)}`;
+  const pm = s.plus_minus ?? 0;
+  const fgm = (s.fg2_made ?? 0) + (s.fg3_made ?? 0), fga = (s.fg2_attempted ?? 0) + (s.fg3_attempted ?? 0);
   return (
-    <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-      <RadialRings rings={rings} size={140} />
-      <View style={{ flex: 1, gap: space.sm }}>
-        {rings.map((r) => <LegendItem key={r.label} color={r.color} label={r.label} value={pct(r.pct)} />)}
-        <T v="caption" muted>{t('player.attemptsLine', { two: formatNumber(s.fg2_attempted, lang, 1), three: formatNumber(s.fg3_attempted, lang, 1) })}</T>
-      </View>
+    <Card style={{ gap: space.lg }}>
+      <Group title={t('player.groupMain')} tiles={[
+        [t('statLong.pts'), n1(s.points), true], [t('statLong.reb'), n1(s.rebounds)], [t('statLong.ast'), n1(s.assists)],
+        [t('statLong.stl'), n1(s.steals)], [t('statLong.blk'), n1(s.blocks)], [t('statLong.val'), n1(s.valuation)],
+        [t('statLong.min'), s.minutes ?? '0:00'], [t('statLong.gp'), String(s.games ?? 0)], [t('statLong.pm'), `${pm > 0 ? '+' : ''}${n1(pm)}`],
+      ]} />
+      <Group title={t('player.shooting')} cols={2} tiles={[
+        [t('statLong.fgma'), ma(fgm, fga)], [t('statLong.fg'), pct(fgPct(s))],
+        [t('statLong.fg2ma'), ma(s.fg2_made, s.fg2_attempted)], [t('statLong.fg2'), pct(s.fg2_pct ?? fg2Pct(s))],
+        [t('statLong.fg3ma'), ma(s.fg3_made, s.fg3_attempted)], [t('statLong.fg3'), pct(s.fg3_pct)],
+        [t('statLong.ftma'), ma(s.ft_made, s.ft_attempted)], [t('statLong.ft'), pct(s.ft_pct)],
+      ]} />
+      <Group title={t('player.groupOther')} cols={2} tiles={[
+        [t('statLong.oreb'), n1(s.offensive_rebounds)], [t('statLong.to'), n1(s.turnovers)],
+        [t('statLong.fouls'), n1(s.fouls)], [t('statLong.foulsDrawn'), n1(s.fouls_received)],
+      ]} />
     </Card>
   );
 }
@@ -97,7 +84,7 @@ export function ZoneBars({ zones }: { zones: Zone[] }) {
   return (
     <View style={{ gap: 2 }}>
       {list.map((z) => (
-        <StageBar key={z.zone} label={z.label} value={z.attempts} max={max} highlight={z.attempts >= 5 && (z.pct ?? 0) === bestPct}
+        <StageBar stacked key={z.zone} label={z.label} value={z.attempts} max={max} highlight={z.attempts >= 5 && (z.pct ?? 0) === bestPct}
           display={`${z.made}/${z.attempts} · ${z.pct == null ? '—' : `${formatNumber(z.pct, lang)}%`}`} />
       ))}
     </View>
