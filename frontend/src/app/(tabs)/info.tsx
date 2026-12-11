@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
@@ -49,7 +50,9 @@ export default function InfoScreen() {
   const events = useEvents();
   const news = useNews();
   const standings = useStandings();
-  const refresh = useRefresh([matches.refetch, live.refetch, events.refetch, news.refetch, standings.refetch]);
+  const qc = useQueryClient();
+  const refresh = useRefresh([matches.refetch, live.refetch, events.refetch, news.refetch, standings.refetch,
+    () => qc.refetchQueries({ queryKey: ['team'], type: 'active' })]); // team queries are only mounted on the Leaders view
 
   const today = madridToday();
   const strip = useMemo(() => {
@@ -63,11 +66,11 @@ export default function InfoScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabHeader title={t('info.title')} />
+      <TabHeader title={t('info.title')} refresh={refresh} />
       <Page refresh={refresh}>
         <Section title={`${t('info.liveToday')} · ${formatDate(today, lang, { year: undefined })}`}>
           {strip.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
+            <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
               {strip.map((m) => <MatchStripCard key={m.id} m={m} />)}
             </ScrollView>
           ) : <T muted style={{ paddingHorizontal: space.xs }}>{t('info.noLive')}</T>}
@@ -84,7 +87,7 @@ export default function InfoScreen() {
 
         {mode === 'feed' && (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.md }}>
+            <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.md }}>
               {FILTERS.map((f) => <Chip key={f} label={t(`info.filter.${f}`)} active={filter === f} onPress={() => setFilter(f)} />)}
             </ScrollView>
             {events.isPending || news.isPending ? <SkeletonRows n={5} height={92} />

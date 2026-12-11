@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,18 +13,27 @@ import { radius, space } from '@/theme/tokens';
 
 import { PressableScale } from './motion';
 import { NewsRow } from './NewsViews';
-import { useRefresh } from './Screen';
+import { bouncy, Page, Pullable, useRefresh } from './Screen';
+import { TeamLink } from './TeamLink';
 import { Avatar, Badge, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, OfflineNotice } from './ui';
 
 const ROW_H = 80;
 const HEAD_H = 40;
 type Item = { kind: 'head'; key: string; label: string } | { kind: 'match'; key: string; e: CalendarEntry };
 
+/** Refreshes everything shown for one team (header data, calendar, roster, news); only mounted queries refetch. */
+export function useTeamRefresh(teamId: number) {
+  const qc = useQueryClient();
+  return useRefresh([() => qc.refetchQueries({ queryKey: ['team', teamId], type: 'active' })]);
+}
+
 function TeamLine({ team, score, me }: { team: TeamBrief | null; score: number | null; me: TeamBrief }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <TeamLogo uri={team?.logo} size={24} />
-      <T v="label" numberOfLines={1} style={{ flex: 1, fontWeight: team?.id === me.id ? '800' : '500' }}>{team?.short_name}</T>
+      <TeamLink team={team} disabled={team?.id === me.id} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <TeamLogo uri={team?.logo} size={24} />
+        <T v="label" numberOfLines={1} style={{ flexShrink: 1, fontWeight: team?.id === me.id ? '800' : '500' }}>{team?.short_name}</T>
+      </TeamLink>
       <T v="heading" num style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
     </View>
   );
@@ -61,7 +71,7 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
 export function CalendarTab({ team }: { team: TeamBrief }) {
   const { t } = useTranslation();
   const cal = useCalendar(team.id);
-  const refresh = useRefresh([cal.refetch]);
+  const refresh = useTeamRefresh(team.id);
   const ref = useRef<FlatList<Item>>(null);
   const { items, nextIndex } = useMemo(() => {
     const past = (cal.data ?? []).filter((e) => e.state === 'finished');
@@ -79,17 +89,17 @@ export function CalendarTab({ team }: { team: TeamBrief }) {
     [items.length]);
 
   if (cal.isPending) return <SkeletonRows n={6} height={72} />;
-  if (!cal.data) return <ErrorState onRetry={() => cal.refetch()} />;
-  if (!items.length) return <EmptyState text={t('team.noMatches')} />;
+  if (!cal.data) return <Page refresh={refresh}><ErrorState onRetry={() => cal.refetch()} /></Page>;
+  if (!items.length) return <Page refresh={refresh}><EmptyState text={t('team.noMatches')} /></Page>;
   return (
-    <FlatList ref={ref} data={items} keyExtractor={(i) => i.key}
+    <Pullable refresh={refresh}><FlatList ref={ref} {...bouncy} data={items} keyExtractor={(i) => i.key}
       onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
       getItemLayout={(_, index) => ({ length: items[index].kind === 'head' ? HEAD_H : ROW_H, offset: offsetOf(index), index })}
       contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl }}
       ListFooterComponent={<OfflineNotice offline={cal.isError} />}
       renderItem={({ item }) => item.kind === 'head'
         ? <View style={{ height: HEAD_H, justifyContent: 'flex-end', paddingBottom: 6 }}><T v="label" muted>{item.label}</T></View>
-        : <CalendarRow e={item.e} me={team} />} />
+        : <CalendarRow e={item.e} me={team} />} /></Pullable>
   );
 }
 
@@ -125,13 +135,13 @@ export function RosterTab({ teamId }: { teamId: number }) {
   const { t } = useTranslation();
   const router = useRouter();
   const roster = useRoster(teamId);
-  const refresh = useRefresh([roster.refetch]);
+  const refresh = useTeamRefresh(teamId);
   const { colors } = useTheme();
   if (roster.isPending) return <SkeletonRows n={8} height={60} />;
-  if (!roster.data) return <ErrorState onRetry={() => roster.refetch()} />;
-  if (!roster.data.length) return <EmptyState text={t('team.noRoster')} />;
+  if (!roster.data) return <Page refresh={refresh}><ErrorState onRetry={() => roster.refetch()} /></Page>;
+  if (!roster.data.length) return <Page refresh={refresh}><EmptyState text={t('team.noRoster')} /></Page>;
   return (
-    <FlatList data={roster.data} keyExtractor={(p) => String(p.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
+    <Pullable refresh={refresh}><FlatList {...bouncy} data={roster.data} keyExtractor={(p) => String(p.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
       contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }}
       ListFooterComponent={<OfflineNotice offline={roster.isError} />}
       renderItem={({ item, index }) => (
@@ -139,21 +149,21 @@ export function RosterTab({ teamId }: { teamId: number }) {
           index === 0 && { borderTopWidth: 1, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
           index === roster.data.length - 1 && { borderBottomWidth: 1, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' }]}>
           <RosterRow p={item} last={index === roster.data.length - 1} onPress={() => router.push(`/player/${item.id}`)} />
-        </View>)} />
+        </View>)} /></Pullable>
   );
 }
 
 export function TeamNewsTab({ teamId }: { teamId: number }) {
   const { t } = useTranslation();
   const news = useTeamNews(teamId);
-  const refresh = useRefresh([news.refetch]);
+  const refresh = useTeamRefresh(teamId);
   if (news.isPending) return <SkeletonRows n={5} height={92} />;
-  if (!news.data) return <ErrorState onRetry={() => news.refetch()} />;
-  if (!news.data.length) return <EmptyState text={t('team.noNews')} />;
+  if (!news.data) return <Page refresh={refresh}><ErrorState onRetry={() => news.refetch()} /></Page>;
+  if (!news.data.length) return <Page refresh={refresh}><EmptyState text={t('team.noNews')} /></Page>;
   return (
-    <FlatList data={news.data} keyExtractor={(n) => String(n.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
+    <Pullable refresh={refresh}><FlatList {...bouncy} data={news.data} keyExtractor={(n) => String(n.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
       contentContainerStyle={{ padding: space.lg, gap: space.sm, paddingBottom: space.xxl }}
       ListFooterComponent={<OfflineNotice offline={news.isError} />}
-      renderItem={({ item }) => <NewsRow n={item} />} />
+      renderItem={({ item }) => <NewsRow n={item} />} /></Pullable>
   );
 }

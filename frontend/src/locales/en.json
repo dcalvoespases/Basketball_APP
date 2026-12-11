@@ -32,7 +32,8 @@
     "close": "Close",
     "games": "GP",
     "noData": "No data",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "refresh": "Refresh"
   },
   "standings": {
     "title": "Standings",
@@ -51,7 +52,8 @@
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rey",
     "zoneRelegation": "Relegation",
-    "copaNote": "Copa: host {{host}} plus the {{n}} best teams after round {{round}} (provisional until then)."
+    "copaNote": "Copa: host {{host}} plus the {{n}} best teams after round {{round}} (provisional until then).",
+    "homeAway": "Home {{h}} · Away {{a}}"
   },
   "info": {
     "title": "General",
@@ -106,7 +108,8 @@
     "pts": "PTS",
     "reb": "REB",
     "ast": "AST",
-    "injured": "Injured"
+    "injured": "Injured",
+    "open": "Open {{team}}"
   },
   "player": {
     "plusMinus": "+/- per game",

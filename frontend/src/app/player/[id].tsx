@@ -11,7 +11,8 @@ import { PlayerStats } from '@/components/PlayerStats';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/motion';
-import { Page, useRefresh } from '@/components/Screen';
+import { Page, RefreshButton, useRefresh } from '@/components/Screen';
+import { SettingsButton } from '@/components/SettingsButton';
 import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ageFromBirth, formatBirthDate, formatNumber } from '@/lib/format';
@@ -67,17 +68,17 @@ export default function PlayerScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const q = usePlayer(pid);
-  const refresh = useRefresh([q.refetch]);
   const [mode, setMode] = useState<CourtMode>('fg');
   const [showShots, setShowShots] = useState(false);
   const [zone, setZone] = useState<string | null>(null);
   const [allGames, setAllGames] = useState(false);
   const games = usePlayerGames(pid, allGames);
+  const refresh = useRefresh([q.refetch, () => (allGames ? games.refetch() : Promise.resolve())]);
   const p = q.data;
   const selected = useMemo(() => p?.hot_zones.zones.find((z) => z.zone === zone) ?? null, [p, zone]);
 
   if (q.isPending) return <View style={{ padding: space.lg, gap: space.md }}><Skeleton height={120} /><Skeleton height={180} /><Skeleton height={240} /></View>;
-  if (!p) return <ErrorState onRetry={() => q.refetch()} />;
+  if (!p) return <Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page>;
   const bio = p.bio;
   const avg = p.season.averages;
   const age = ageFromBirth(bio?.birth_date);
@@ -85,7 +86,7 @@ export default function PlayerScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: p.name }} />
+      <Stack.Screen options={{ title: p.name, headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View> }} />
       <Page refresh={refresh}>
         <Card tint={p.team?.color} style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>

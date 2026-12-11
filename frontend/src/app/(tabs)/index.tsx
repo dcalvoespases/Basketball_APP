@@ -45,6 +45,7 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
           <FormDots form={form} />
           {s.streak.type && s.streak.count ? <T v="tiny" muted num>{s.streak.type}{s.streak.count}</T> : null}
         </View>
+        <T v="tiny" muted num numberOfLines={1}>{t('standings.homeAway', { h: `${s.home.wins}-${s.home.losses}`, a: `${s.away.wins}-${s.away.losses}` })}</T>
       </View>
       <T v="label" num style={styles.num}>{s.played}</T>
       <T v="label" num style={styles.num}>{s.wins}</T>
@@ -93,15 +94,15 @@ export default function StandingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabHeader title={t('standings.title')} />
+      <TabHeader title={t('standings.title')} refresh={refresh} />
       {standings.isPending ? <StandingsSkeleton />
-        : !standings.data ? <ErrorState onRetry={() => standings.refetch()} />
+        : !standings.data ? <Page refresh={refresh}><ErrorState onRetry={() => standings.refetch()} /></Page>
         : (
           <Page refresh={refresh}>
             {upcoming.length > 0 && (
               <View style={{ marginTop: -space.sm, marginBottom: space.lg }}>
                 <Section title={t('standings.nextMatches')}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
+                  <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
                     {upcoming.map((m) => <UpcomingCard key={m.id} m={m} />)}
                   </ScrollView>
                 </Section>

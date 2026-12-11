@@ -8,15 +8,19 @@ import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
-import { Card, T, TeamLogo } from './ui';
+import { TeamLink } from './TeamLink';
+import { Badge, Card, T, TeamLogo } from './ui';
 
-function Side({ team, standing }: { team: TeamBrief | null; standing?: Standing }) {
+function Side({ team, standing, side }: { team: TeamBrief | null; standing?: Standing; side: 'home' | 'away' }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
   return (
-    <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+    <TeamLink team={team} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
       <TeamLogo uri={team?.logo} size={52} />
       <T v="label" numberOfLines={1} style={{ textAlign: 'center' }}>{team?.short_name}</T>
       {standing ? <T v="caption" muted num>#{standing.position} · {standing.wins}-{standing.losses}</T> : null}
-    </View>
+      <Badge text={t(side === 'home' ? 'common.home' : 'common.away').toUpperCase()} color={colors.text} bg={colors.surfaceAlt} />
+    </TeamLink>
   );
 }
 
@@ -36,14 +40,18 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
         <T v="caption" muted num>{t('common.roundShort', { n: next.round })}{next.date ? ` · ${formatDate(next.date, lang)}` : ''}{next.time ? ` · ${next.time}` : ''}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Side team={next.home.team} standing={st(next.home.team?.id)} />
+        <Side team={next.home.team} standing={st(next.home.team?.id)} side="home" />
         <T v="title" muted>{t('common.vs')}</T>
-        <Side team={next.away.team} standing={st(next.away.team?.id)} />
+        <Side team={next.away.team} standing={st(next.away.team?.id)} side="away" />
       </View>
       <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm, gap: 2 }}>
         <T v="caption" muted>{t('info.headToHead')}</T>
         {prior.length === 0 ? <T v="label">{t('info.noMeeting')}</T> : prior.map((m) => (
-          <T key={m.id} v="label" num>{m.home.team?.short_name} {m.home.score} - {m.away.score} {m.away.team?.short_name}</T>
+          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' }}>
+            <TeamLink team={m.home.team}><T v="label" num>{m.home.team?.short_name}</T></TeamLink>
+            <T v="label" num>{m.home.score} - {m.away.score}</T>
+            <TeamLink team={m.away.team}><T v="label" num>{m.away.team?.short_name}</T></TeamLink>
+          </View>
         ))}
       </View>
     </Card>

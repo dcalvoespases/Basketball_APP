@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
+import { TeamLink } from './TeamLink';
 import { Card, openLink, T, TeamLogo } from './ui';
 
 export function NewsRow({ n }: { n: NewsItem }) {
@@ -26,7 +27,7 @@ export function NewsRow({ n }: { n: NewsItem }) {
         <T v="heading" numberOfLines={3} style={{ fontSize: 15, lineHeight: 21 }}>{n.title}</T>
         {n.teams.length > 0 && (
           <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-            {n.teams.slice(0, 3).map((tm) => <TeamLogo key={tm.id} uri={tm.logo} size={20} />)}
+            {n.teams.slice(0, 3).map((tm) => <TeamLink key={tm.id} team={tm}><TeamLogo uri={tm.logo} size={20} /></TeamLink>)}
             <Icon name="external" size={14} color={colors.textMuted} />
             <T v="caption" muted>{t('common.openSource')}</T>
           </View>
@@ -54,7 +55,7 @@ export function EventRow({ e }: { e: ApiEvent }) {
         <T v="body" muted numberOfLines={2} style={{ fontSize: 14 }}>{e.body}</T>
         <T v="caption" muted>{e.data.source ? `${e.data.source} · ` : ''}{timeAgo(e.created_at, lang)}</T>
       </View>
-      {e.team ? <TeamLogo uri={e.team.logo} size={28} /> : null}
+      {e.team ? <TeamLink team={e.team}><TeamLogo uri={e.team.logo} size={28} /></TeamLink> : null}
     </View>
   );
   return link ? <Card onPress={() => openLink(link)} label={`${e.title}. ${e.body}`}>{body}</Card> : <Card>{body}</Card>;

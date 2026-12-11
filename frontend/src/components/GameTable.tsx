@@ -8,7 +8,8 @@ import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
-import { T, TeamLogo } from './ui';
+import { TeamLink } from './TeamLink';
+import { Badge, T, TeamLogo } from './ui';
 
 const W = { res: 52, min: 40, num: 26, pm: 34 };
 
@@ -25,14 +26,17 @@ export function GameTable({ games }: { games: GameRow[] }) {
         {head(t('stat.reb'), W.num)}{head(t('stat.ast'), W.num)}{head(t('stat.pm'), W.pm)}
       </View>
       {games.map((g) => (
-        <View key={g.match_id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        <View key={g.match_id} accessibilityLabel={`${g.is_home ? t('common.home') : t('common.away')} ${g.opponent?.name ?? ''}`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: colors.border }}>
+          <TeamLink team={g.opponent} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <TeamLogo uri={g.opponent?.logo} size={22} />
-            <View style={{ flex: 1 }}>
-              <T v="label" numberOfLines={1}>{g.is_home ? '' : '@ '}{g.opponent?.abbr}</T>
-              <T v="tiny" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="label" numberOfLines={1}>{g.is_home ? t('common.vs') : '@'} {g.opponent?.abbr}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Badge text={g.is_home ? t('common.homeShort') : t('common.awayShort')} color={colors.text} bg={colors.surfaceAlt} />
+                <T v="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>{formatDate(g.date, lang, { weekday: undefined })}</T>
+              </View>
             </View>
-          </View>
+          </TeamLink>
           <View style={{ width: W.res, alignItems: 'center' }}>
             <T v="label" color={g.result === 'W' ? colors.positive : colors.negative} style={{ fontWeight: '800' }}>{g.result === 'W' ? t('common.win') : g.result === 'L' ? t('common.loss') : ''}</T>
             <T v="tiny" muted num>{g.score.team}-{g.score.opponent}</T>

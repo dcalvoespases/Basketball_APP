@@ -32,7 +32,8 @@
     "close": "Cerrar",
     "games": "PJ",
     "noData": "Sin datos",
-    "showLess": "Ver menos"
+    "showLess": "Ver menos",
+    "refresh": "Actualizar"
   },
   "standings": {
     "title": "Clasificación",
@@ -51,7 +52,8 @@
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rey",
     "zoneRelegation": "Descenso",
-    "copaNote": "Copa: anfitrión {{host}} más los {{n}} mejores equipos tras la jornada {{round}} (provisional hasta entonces)."
+    "copaNote": "Copa: anfitrión {{host}} más los {{n}} mejores equipos tras la jornada {{round}} (provisional hasta entonces).",
+    "homeAway": "Local {{h}} · Visitante {{a}}"
   },
   "info": {
     "title": "General",
@@ -106,7 +108,8 @@
     "pts": "PTS",
     "reb": "REB",
     "ast": "AST",
-    "injured": "Lesionado"
+    "injured": "Lesionado",
+    "open": "Abrir {{team}}"
   },
   "player": {
     "plusMinus": "+/- por partido",

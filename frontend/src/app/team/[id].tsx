@@ -6,7 +6,9 @@ import { View } from 'react-native';
 import { useTeam } from '@/api/hooks';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/motion';
-import { CalendarTab, RosterTab, TeamNewsTab } from '@/components/TeamTabs';
+import { RefreshButton } from '@/components/Screen';
+import { SettingsButton } from '@/components/SettingsButton';
+import { CalendarTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
 import { Card, ErrorState, Pill, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
 import { formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
@@ -26,12 +28,13 @@ export default function TeamScreen() {
   const { prefs, update } = usePrefs();
   const [tab, setTab] = useState<Tab>('calendar');
   const team = useTeam(teamId);
+  const refresh = useTeamRefresh(teamId);
   const fav = prefs.favoriteTeamId === teamId;
   const d = team.data;
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ headerTitle: () => (
+      <Stack.Screen options={{ headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View>, headerTitle: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <TeamLogo uri={d?.logo} size={30} />
           <T v="heading" numberOfLines={1}>{d?.name ?? ''}</T>

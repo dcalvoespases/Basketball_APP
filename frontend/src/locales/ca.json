@@ -32,7 +32,8 @@
     "close": "Tanca",
     "games": "PJ",
     "noData": "Sense dades",
-    "showLess": "Veure menys"
+    "showLess": "Veure menys",
+    "refresh": "Actualitzar"
   },
   "standings": {
     "title": "Classificació",
@@ -51,7 +52,8 @@
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rei",
     "zoneRelegation": "Descens",
-    "copaNote": "Copa: amfitrió {{host}} més els {{n}} millors equips després de la jornada {{round}} (provisional fins aleshores)."
+    "copaNote": "Copa: amfitrió {{host}} més els {{n}} millors equips després de la jornada {{round}} (provisional fins aleshores).",
+    "homeAway": "Local {{h}} · Visitant {{a}}"
   },
   "info": {
     "title": "General",
@@ -106,7 +108,8 @@
     "pts": "PTS",
     "reb": "REB",
     "ast": "AST",
-    "injured": "Lesionat"
+    "injured": "Lesionat",
+    "open": "Obrir {{team}}"
   },
   "player": {
     "plusMinus": "+/- per partit",
