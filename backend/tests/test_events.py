@@ -99,3 +99,17 @@ def test_news_events_only_for_new_injury_and_transfer_items(seeded):
     asyncio.run(sync.sync_news(seeded))  # same feeds again: nothing new
     with session(seeded.db_path) as conn:
         assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == before
+
+
+def test_match_first_seen_finished_is_dated_at_match_time_without_half_time_repeat(ctx):
+    evs = events.compute_match_events(header(status="FINALIZED", quarter=4, home_score=3, away_score=2,
+                                            quarter_scores=[{"quarter": q, "home": 1, "away": 1} for q in (1, 2, 3, 4)]),
+                                      PLAYERS, NAMES)
+    assert any(e["key"].endswith(":half") for e in evs)
+    with session(ctx.db_path) as conn:
+        events.store_match_events(conn, 1, evs, "2026-10-04T16:00:00Z")
+        rows = {r["key"]: r["created_at"] for r in conn.execute("SELECT key, created_at FROM events")}
+    assert not any(k.endswith(":half") for k in rows)
+    assert rows["match_start:1"] == "2026-10-04T16:00:00Z"
+    assert rows["quarter_end:1:2"] == "2026-10-04T17:00:00Z"
+    assert rows["match_end:1"] == "2026-10-04T18:00:00Z"

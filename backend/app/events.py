@@ -1,7 +1,7 @@
 """Event creation (idempotent through a unique key) and localized rendering."""
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import i18n
 from .parsers import top_scorer
@@ -81,16 +81,30 @@ def _top_players(mid: int, players: list[dict], base: dict, names: dict, stage: 
     return out
 
 
-def store_match_events(conn: sqlite3.Connection, match_id: int, events: list[dict]) -> int:
+def _backfill_time(started_at: str, e: dict) -> str:
+    """Approximate when an event happened, for a match first seen after it ended."""
+    t = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+    mins = {"match_start": 0, "quarter_end": 30 * (e["data"].get("quarter") or 0)}.get(e["type"], 120)
+    return (t + timedelta(minutes=mins)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def store_match_events(conn: sqlite3.Connection, match_id: int, events: list[dict],
+                       started_at: str | None = None) -> int:
     """Insert computed events. The first time a match is seen, older events are silent
-    (no push), and everything is silent for a match that is already finished."""
+    (no push), and everything is silent for a match that is already finished. A match first
+    seen when already finished gets its events dated at match time (not now) and no half-time
+    top scorer, which would only repeat the final box score."""
     first_seen = conn.execute("SELECT 1 FROM events WHERE match_id=? LIMIT 1", (match_id,)).fetchone() is None
     finished = any(e["type"] == "match_end" for e in events)
+    backfill = first_seen and finished
+    if backfill:
+        events = [e for e in events if not e["key"].endswith(":half")]
     new = 0
     for i, e in enumerate(events):
         silent = first_seen and (finished or i < len(events) - 1)
+        at = _backfill_time(started_at, e) if backfill and started_at else None
         if insert_event(conn, e["key"], e["type"], match_id=match_id, team_id=e.get("team_id"),
-                        player_id=e.get("player_id"), data=e["data"], notified=silent):
+                        player_id=e.get("player_id"), data=e["data"], notified=silent, created_at=at):
             new += 1
     return new
 
