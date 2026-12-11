@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "jsolee-kit": {
+      "commit": "2e64eee3a95dd789b3dd9e607695b15c50e63313",
+      "computedHash": "ea51f6723b4ecf68720a15b4dbed6f173aa41c2832f8b370d5adfce75672fb88",
+      "skillPath": "skills/jsolee-kit/SKILL.md",
+      "source": "Jsolee/jsolee-kit",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
