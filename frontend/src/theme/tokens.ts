@@ -1,8 +1,7 @@
 // Single source of truth for the visual design. Components never hardcode colours, sizes or shadows.
 export const palette = {
-  sage: '#A3CFB0',
-  forest: '#2F5D46',
-  forestDeep: '#1F4231',
+  ink: '#121110',
+  beige: '#F2EDE4',
 };
 
 export type ThemeColors = {
@@ -31,53 +30,53 @@ export type ThemeColors = {
 };
 
 export const light: ThemeColors = {
-  bg: '#F3EFE7', // cream
-  surface: '#FBF9F4',
-  surfaceAlt: '#E8E3D8',
-  surfaceRaised: '#FBF9F4',
-  segmentActive: '#FBF9F4',
-  border: '#E2DCCF',
-  text: '#1C2420',
-  textMuted: '#55615A',
-  accent: '#2F5D46', // forest green
-  accentFill: '#2F5D46',
-  onAccent: '#F7F4EC',
-  accentSoft: '#DCE7DB', // sage
+  bg: '#F2EDE4', // beige
+  surface: '#FFFFFF',
+  surfaceAlt: '#E9E2D6',
+  surfaceRaised: '#FFFFFF',
+  segmentActive: '#FFFFFF',
+  border: '#E4DDD0',
+  text: '#121110',
+  textMuted: '#5E5A53',
+  accent: '#121110', // ink
+  accentFill: '#121110',
+  onAccent: '#FFFFFF',
+  accentSoft: '#EAE3D6', // beige
   positive: '#2B7347',
   negative: '#A53B26', // terracotta
-  positiveBg: '#DCEADF',
+  positiveBg: '#E6EBE0',
   negativeBg: '#F3DDD5',
   logoPlate: '#FFFFFF',
-  skeleton: '#E6E1D5',
-  overlay: 'rgba(20,28,24,0.45)',
+  skeleton: '#E8E1D4',
+  overlay: 'rgba(18,17,16,0.45)',
   court: '#EADFCB',
-  heroFrom: '#DDE8DC',
-  heroTo: '#FBF9F4',
+  heroFrom: '#EBE3D5',
+  heroTo: '#FFFFFF',
 };
 
 export const dark: ThemeColors = {
-  bg: '#0E1411',
-  surface: '#16201A',
-  surfaceAlt: '#202C25',
-  surfaceRaised: '#1B2720',
-  segmentActive: '#2C3B32',
-  border: '#27352C',
-  text: '#EDEBE3',
-  textMuted: '#9DAAA1',
-  accent: '#A3CFB0', // sage
-  accentFill: '#A3CFB0',
-  onAccent: '#0C1A11',
-  accentSoft: '#1F3127',
+  bg: '#0D0C0B',
+  surface: '#181716',
+  surfaceAlt: '#242220',
+  surfaceRaised: '#1E1D1B',
+  segmentActive: '#34312D',
+  border: '#2E2B28',
+  text: '#F2EDE4',
+  textMuted: '#A39E95',
+  accent: '#F2EDE4', // beige
+  accentFill: '#F2EDE4',
+  onAccent: '#121110',
+  accentSoft: '#2A2723',
   positive: '#7FD3A0',
   negative: '#F09A86',
-  positiveBg: '#15281D',
+  positiveBg: '#1A2419',
   negativeBg: '#33201B',
-  logoPlate: '#EDEBE3',
-  skeleton: '#1E2923',
+  logoPlate: '#F2EDE4',
+  skeleton: '#24221F',
   overlay: 'rgba(0,0,0,0.65)',
-  court: '#1E2A24',
-  heroFrom: '#20362A',
-  heroTo: '#16201A',
+  court: '#26231F',
+  heroFrom: '#2A2622',
+  heroTo: '#181716',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
@@ -87,8 +86,8 @@ export const maxContentWidth = 600; // keeps wide web windows readable
 
 /** Soft elevation; dark surfaces rely on borders, so shadows are only for the light theme. */
 export const elevation = {
-  card: '0px 12px 32px rgba(28,36,32,0.06)',
-  raised: '0px 10px 36px rgba(28,36,32,0.16)',
+  card: '0px 12px 32px rgba(18,17,16,0.06)',
+  raised: '0px 10px 36px rgba(18,17,16,0.16)',
   none: undefined,
 } as const;
 
