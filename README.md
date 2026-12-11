@@ -82,15 +82,20 @@ The backend serves `frontend/dist` (or the folder in `FRONTEND_DIR`) at `/` when
 
 ## Deployment
 
-Not deployed yet. Recommended: Docker Compose on the home server, reached from the phone through Tailscale (no router ports opened).
+Deployed locally with Docker Compose on the development PC (Docker Desktop). It is not exposed to the Internet; to use it from a phone, install Tailscale on the PC and the phone (no router ports opened).
 
-```bash
-cp .env.example .env                 # optional, defaults work
-docker compose up -d --build         # builds API + web frontend and starts; also the command to update and to republish the frontend
-docker compose logs -f backend       # follow the first sync
-curl http://localhost:8000/api/v1/health
+```powershell
+# first time only: Windows may block port 8000, so use 8011 (the file is git-ignored)
+Set-Content .env "BACKEND_PORT=8011"
+docker compose up -d --build        # builds API + web frontend and starts; also the command to update and to republish the frontend
+docker compose logs -f backend      # follow the first sync (about 15 minutes for players, news and shots)
+curl http://localhost:8011/api/v1/health
 ```
 
-The web app is then at `http://localhost:8000` (same address as the API). Rebuilding the image republishes the frontend without touching the data.
+```bash
+echo "BACKEND_PORT=8011" > .env
+docker compose up -d --build
+curl http://localhost:8011/api/v1/health
+```
 
-Data is kept in the `acb-data` Docker volume, so rebuilding the image never touches it. On the phone, install Tailscale on the server and the phone and use the server's Tailscale address (`http://<server-tailscale-name>:8000`) as the API URL.
+The web app is then at <http://localhost:8011> (same address as the API). Without a `.env`, the port is 8000. Data lives in the `acb-data` Docker volume, so rebuilding the image never touches it; `docker compose down -v` would delete it. Stop with `docker compose down`; it restarts by itself with Docker (`restart: unless-stopped`). From a phone with Tailscale, use `http://<pc-tailscale-name>:8011`.
