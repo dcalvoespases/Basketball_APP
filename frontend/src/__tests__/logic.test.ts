@@ -76,8 +76,14 @@ describe('language and formatting', () => {
   });
   it('formats relative time', () => {
     const now = Date.parse('2026-12-10T12:00:00Z');
-    expect(timeAgo('2026-12-10T11:00:00Z', 'en', now)).toMatch(/1 hr\. ago/);
-    expect(timeAgo('2026-12-10T11:55:00Z', 'en', now)).toMatch(/5 min\. ago/);
+    expect(timeAgo('2026-12-10T11:00:00Z', 'en', now)).toBe('1 h ago');
+    expect(timeAgo('2026-12-10T11:55:00Z', 'en', now)).toBe('5 min ago');
+    expect(timeAgo('2026-12-10T09:00:00Z', 'es', now)).toBe('hace 3 h');
+    expect(timeAgo('2026-12-08T12:00:00Z', 'ca', now)).toBe('fa 2 d');
+    const intl = Intl as unknown as Record<string, unknown>; // the phone's engine (Hermes) has no RelativeTimeFormat
+    const rtf = intl.RelativeTimeFormat;
+    delete intl.RelativeTimeFormat;
+    try { expect(timeAgo('2026-12-10T09:00:00Z', 'es', now)).toBe('hace 3 h'); } finally { intl.RelativeTimeFormat = rtf; }
     expect(timeAgo('2026-12-10T11:59:50Z', 'en', now)).toBe('now');
     expect(timeAgo('2026-11-01T12:00:00Z', 'en', now)).toBe('Nov 1');
   });

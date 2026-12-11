@@ -313,5 +313,11 @@
     "fouls": "Faltas",
     "foulsDrawn": "Faltas recibidas",
     "fgma": "Tiros de campo"
+  },
+  "time": {
+    "now": "ahora",
+    "minutes": "hace {{n}} min",
+    "hours": "hace {{n}} h",
+    "days": "hace {{n}} d"
   }
 }

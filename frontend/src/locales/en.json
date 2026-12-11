@@ -313,5 +313,11 @@
     "fouls": "Fouls",
     "foulsDrawn": "Fouls drawn",
     "fgma": "Field goals"
+  },
+  "time": {
+    "now": "now",
+    "minutes": "{{n}} min ago",
+    "hours": "{{n}} h ago",
+    "days": "{{n}} d ago"
   }
 }

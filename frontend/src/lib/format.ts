@@ -1,4 +1,5 @@
 // All user-facing dates and numbers go through Intl with the active language.
+import i18n from '@/i18n';
 
 const ymd = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 
@@ -21,16 +22,16 @@ export function formatPct(n: number | null | undefined, locale: string): string 
   return n == null ? '—' : `${formatNumber(n, locale, 0)}%`;
 }
 
-/** "5 minutes ago" / "hace 5 minutos" / "fa 5 minuts". Falls back to an absolute date past a week. */
+/** "5 min ago" / "hace 5 min" / "fa 5 min", from the language files: Hermes (the phone's JS engine) has no
+ * Intl.RelativeTimeFormat, so it is not used. Falls back to an absolute date past a week. */
 export function timeAgo(iso: string | null | undefined, locale: string, now: number = Date.now()): string {
   if (!iso) return '';
-  const diffSec = Math.round((new Date(iso).getTime() - now) / 1000);
-  const abs = Math.abs(diffSec);
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
-  if (abs < 60) return rtf.format(0, 'second');
-  if (abs < 3600) return rtf.format(Math.round(diffSec / 60), 'minute');
-  if (abs < 86400) return rtf.format(Math.round(diffSec / 3600), 'hour');
-  if (abs < 7 * 86400) return rtf.format(Math.round(diffSec / 86400), 'day');
+  const sec = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000)); // a future time counts as "now"
+  const t = (key: string, n?: number) => i18n.t(`time.${key}`, { lng: locale, n });
+  if (sec < 60) return t('now');
+  if (sec < 3600) return t('minutes', Math.round(sec / 60));
+  if (sec < 86400) return t('hours', Math.round(sec / 3600));
+  if (sec < 7 * 86400) return t('days', Math.round(sec / 86400));
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
 }
 
