@@ -1,7 +1,10 @@
 import json
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from app.db import session
+from app.main import create_app
 
 TODO = "TO DO: SEARCH INFORMATION"
 
@@ -204,3 +207,13 @@ def test_push_register_accepts_types_and_no_favorite(client, seeded):
     with session(seeded.db_path) as conn:
         row = conn.execute("SELECT favorite_team_id, types_json FROM push_registrations").fetchone()
     assert row["favorite_team_id"] is None and row["types_json"] == '["coach", "round_done"]'
+
+
+def test_app_key_guards_the_api_but_not_health(seeded):
+    import dataclasses
+    app = create_app(dataclasses.replace(seeded.settings, app_key="s3cret-test-key"))
+    with TestClient(app) as c:
+        assert c.get("/api/v1/health").status_code == 200
+        assert c.get("/api/v1/standings").status_code == 401
+        assert c.get("/api/v1/standings", headers={"X-App-Key": "wrong"}).status_code == 401
+        assert c.get("/api/v1/standings", headers={"X-App-Key": "s3cret-test-key"}).status_code == 200

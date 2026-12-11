@@ -1,0 +1,34 @@
+# Fly.io: the backend always on, with HTTPS, a 1 GB volume for the SQLite file and the APK as its client.
+# The app name is not stored here (public repo): set it in the shell first, e.g. PowerShell
+#   $env:FLY_APP = "your-app-name"      Bash: export FLY_APP=your-app-name
+# then: fly deploy
+primary_region = "cdg"
+
+[build]
+  dockerfile = "backend/Dockerfile"
+
+[env]
+  DATABASE_PATH = "/data/acb.db"
+
+[mounts]
+  source = "acb_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # the background jobs (scores, news, notifications) need the machine running all the time
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/v1/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

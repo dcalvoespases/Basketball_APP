@@ -35,3 +35,11 @@ web-build/
 coverage/
 .pytest_cache/
 .playwright-mcp/
+
+# Firebase / Google service files (kept out of the public repo)
+google-services.json
+GoogleService-Info.plist
+*-firebase-adminsdk-*.json
+
+# Fly.io local state
+.fly/

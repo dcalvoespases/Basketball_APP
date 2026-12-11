@@ -1,8 +1,10 @@
 """FastAPI application factory. Run: uvicorn app.main:create_app --factory --port 8000"""
+import hmac
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -56,6 +58,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="ACB app backend", version="1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.db_path = settings.db_path
+    if settings.app_key:  # a server reachable from the internet: only apps built with the key may use the API
+        key = settings.app_key.encode()
+
+        @app.middleware("http")
+        async def require_app_key(request: Request, call_next):
+            path = request.url.path
+            if (path.startswith("/api/") and path != "/api/v1/health" and request.method != "OPTIONS"
+                    and not hmac.compare_digest(request.headers.get("x-app-key", "").encode(), key)):
+                return JSONResponse({"detail": "missing or wrong X-App-Key header"}, status_code=401)
+            return await call_next(request)
+
     app.add_middleware(GZipMiddleware, minimum_size=1024)  # player pages carry every shot; matches are ~200 KB
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"],
                        allow_headers=["*"])

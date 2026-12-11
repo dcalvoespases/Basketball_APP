@@ -8,6 +8,7 @@
     "scheme": "acbbasketball",
     "userInterfaceStyle": "automatic",
     "android": {
+      "package": "com.acbbasketball.app",
       "adaptiveIcon": {
         "backgroundColor": "#F26B1D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -33,6 +34,9 @@
       ],
       "expo-localization",
       "expo-notifications"
-    ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.acbbasketball.app"
+    }
   }
 }

@@ -21,6 +21,10 @@ export const API_BASE_URL = resolveBaseUrl({
   dev: __DEV__,
 });
 
+/** Sent as X-App-Key when the backend is on the internet (APP_KEY there); empty for a local backend. */
+const APP_KEY = process.env.EXPO_PUBLIC_APP_KEY ?? ''; // read literally so Expo can inline it
+const keyHeader: Record<string, string> = APP_KEY ? { 'X-App-Key': APP_KEY } : {};
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -32,7 +36,7 @@ export async function api<T>(path: string, params: Record<string, string | numbe
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 20000);
   try {
-    const res = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    const res = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json', ...keyHeader } });
     if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);
     return (await res.json()) as T;
   } finally {
@@ -42,6 +46,6 @@ export async function api<T>(path: string, params: Record<string, string | numbe
 
 export function post(path: string, body: unknown): Promise<Response> {
   return fetch(`${API_BASE_URL}/api/v1${path}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeader }, body: JSON.stringify(body),
   });
 }

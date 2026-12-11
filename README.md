@@ -7,10 +7,10 @@ A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa):
 ## Technologies
 
 - Backend (`backend/`): Python 3.12+, FastAPI, httpx, SQLite (standard library), asyncio background jobs, pytest.
-- Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (gauges, radar, rings and the shot court), Unbounded + Archivo + Martian Mono fonts (bundled, no network), expo-notifications, Jest. One codebase for Android, iOS and web.
+- Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (gauges and the shot court), Unbounded + Archivo + Martian Mono fonts (bundled, no network), expo-notifications, Jest. One codebase for Android, iOS and web.
 - Data: acb.com public pages (Next.js payloads) and public RSS feeds. No private API and no keys.
-- Notifications: Expo push service (no secret needed).
-- Packaging: multi-stage Docker image, Docker Compose.
+- Notifications: Expo push service, Firebase Cloud Messaging for Android delivery.
+- Packaging: multi-stage Docker image, Docker Compose; Fly.io for the always-on backend; EAS Build for the Android APK.
 
 ## Run in development
 
@@ -82,7 +82,72 @@ The backend serves `frontend/dist` (or the folder in `FRONTEND_DIR`) at `/` when
 
 ## Deployment
 
-Deployed locally with Docker Compose on the development PC (Docker Desktop). It is not exposed to the Internet; to use it from a phone, install Tailscale on the PC and the phone (no router ports opened).
+Two parts: the **backend on Fly.io** (always on, so scores, news and notifications keep working with the PC off) and the **Android APK built with EAS** (Expo's build service), which talks to that backend. The local Docker Compose setup below stays available for development.
+
+Cost: Fly.io bills by usage and needs a card. One `shared-cpu-1x` 256 MB machine running all month is about $2.2 and the 1 GB volume about $0.15, so **about $2.5 a month**. EAS builds are free (the Free plan includes a monthly number of Android builds). Firebase (needed for Android push) is free.
+
+### 1. Backend on Fly.io (once)
+
+Run from the repository root. `flyctl` is installed for your user (it adds itself to your PATH).
+
+```powershell
+iwr https://fly.io/install.ps1 -useb | iex          # install flyctl, then open a new terminal
+fly auth signup                                      # or: fly auth login (add a card in the dashboard)
+$env:FLY_APP = "acb-<something-unique>"              # the app name; the URL becomes https://<name>.fly.dev
+fly apps create $env:FLY_APP
+fly volumes create acb_data --size 1 --region cdg --yes
+# random API key, kept in a variable so it never appears in the history; reused for the APK below
+$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $k = ($b | % { $_.ToString('x2') }) -join ''
+fly secrets set APP_KEY=$k --stage
+fly deploy
+curl.exe https://$env:FLY_APP.fly.dev/api/v1/health
+```
+
+```bash
+curl -L https://fly.io/install.sh | sh
+fly auth signup
+export FLY_APP=acb-<something-unique>
+fly apps create "$FLY_APP"
+fly volumes create acb_data --size 1 --region cdg --yes
+k=$(openssl rand -hex 24)
+fly secrets set "APP_KEY=$k" --stage
+fly deploy
+curl "https://$FLY_APP.fly.dev/api/v1/health"
+```
+
+The first full sync (players, shots, news) takes a while; standings and calendar arrive in minutes. Follow it with `fly logs`. **Update the backend:** set `FLY_APP` again in a new terminal and run `fly deploy`. The database lives on the `acb_data` volume and survives deploys. With `APP_KEY` set, the API answers only requests carrying it (the APK does), so the web page at the Fly address does not load data; use the APK or the local setup.
+
+### 2. Android APK with EAS (once, then one command per new version)
+
+Needs: the Expo account, a free Firebase project for push, and the `$k` / `$FLY_APP` from step 1 in the same terminal (if you closed it, make a new key and run `fly secrets set` again).
+
+1. Firebase: in <https://console.firebase.google.com> create a project, add an **Android app** with package name `com.acbbasketball.app`, download `google-services.json`. Then in Project settings, Service accounts, **Generate new private key** (a JSON file). Keep both files **outside** this folder (they are git-ignored anyway).
+2. Link the project and give EAS the settings (PowerShell; in Bash use `$FLY_APP`, `"$k"` and Bash paths):
+
+```powershell
+cd frontend
+npx eas-cli@latest login
+npx eas-cli@latest init
+# init prints the project id and says it cannot edit app.config.js; store the id in app.json with:
+node -e "const j=require('./app.json');j.expo.extra={...j.expo.extra,eas:{projectId:process.argv[1]}};require('fs').writeFileSync('app.json',JSON.stringify(j,null,2)+'\n')" PASTE-PROJECT-ID
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://$env:FLY_APP.fly.dev --visibility plaintext
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_APP_KEY --value $k --visibility sensitive
+npx eas-cli@latest env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value "C:\path\to\google-services.json" --visibility secret
+npx eas-cli@latest credentials -p android
+#   -> profile "apk" -> Google Service Account -> Push Notifications (FCM V1) -> upload the private key JSON
+```
+
+3. Build and install:
+
+```powershell
+npx eas-cli@latest build --platform android --profile apk
+```
+
+The build runs on Expo's servers (about 10-20 minutes) and ends with a link and a QR code. Open it on the phone, download the APK and install it (allow "install unknown apps" for the browser). In the app, open Settings, choose a favorite team and allow notifications. **New version of the app:** run the same build command again and install the new APK over the old one (the data in the backend is untouched).
+
+### Local (development PC)
+
+Docker Compose on the development PC (Docker Desktop), not exposed to the Internet; to use it from a phone, install Tailscale on the PC and the phone (no router ports opened).
 
 ```powershell
 # first time only: Windows may block port 8000, so use 8011 (the file is git-ignored)
@@ -98,4 +163,4 @@ docker compose up -d --build
 curl http://localhost:8011/api/v1/health
 ```
 
-The web app is then at <http://localhost:8011> (same address as the API). Without a `.env`, the port is 8000. Data lives in the `acb-data` Docker volume, so rebuilding the image never touches it; `docker compose down -v` would delete it. Stop with `docker compose down`; it restarts by itself with Docker (`restart: unless-stopped`). From a phone with Tailscale, use `http://<pc-tailscale-name>:8011`.
+The web app is then at <http://localhost:8011> (same address as the API). Without a `.env`, the port is 8000. Data lives in the `acb-data` Docker volume, so rebuilding the image never touches it; `docker compose down -v` would delete it. Stop with `docker compose down`; it restarts by itself with Docker (`restart: unless-stopped`).

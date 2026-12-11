@@ -38,6 +38,7 @@ class Settings:
     expo_push_url: str
     log_level: str
     frontend_dir: Path
+    app_key: str = ""  # when set, /api/v1 (except /health) needs the X-App-Key header
 
 
 def load_settings() -> Settings:
@@ -66,4 +67,5 @@ def load_settings() -> Settings:
         expo_push_url=os.getenv("EXPO_PUSH_URL", "https://exp.host/--/api/v2/push/send"),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
         frontend_dir=Path(os.getenv("FRONTEND_DIR", str(BACKEND_DIR.parent / "frontend" / "dist"))),
+        app_key=os.getenv("APP_KEY", "").strip(),
     )
