@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { useAllMatches, useStandings } from '@/api/hooks';
+import { useMatchesWithLive, useStandings } from '@/api/hooks';
 import type { Standing } from '@/api/types';
 import { FormStrip } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
@@ -93,7 +93,7 @@ export default function StandingsScreen() {
   const { prefs } = usePrefs();
   const [mode, setMode] = useState<Mode>('table');
   const standings = useStandings();
-  const matches = useAllMatches();
+  const matches = useMatchesWithLive();
   const refresh = useRefresh([standings.refetch, matches.refetch]);
   const forms = useMemo(() => {
     const m = new Map<number, ('W' | 'L')[]>();

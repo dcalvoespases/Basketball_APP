@@ -1,9 +1,11 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
 import type {
   ApiEvent, CalendarEntry, GameRow, Match, NewsItem, Player, RosterPlayer, Standing, TeamBrief, TeamDetail,
 } from './types';
+import { liveEnded, withLive } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
 
 const MIN = 60_000;
@@ -32,8 +34,27 @@ export function useLiveMatches() {
   const lang = useLang();
   return useQuery({
     queryKey: ['matches', 'live', lang], queryFn: () => api<Match[]>('/matches', { status: 'live', lang }),
-    staleTime: 15_000, refetchInterval: 30_000, ...opts,
+    staleTime: 10_000, refetchInterval: 20_000, ...opts,
   });
+}
+
+/** All matches with live scores kept fresh: the live list polls every 20 s and replaces the same games;
+ *  when a game leaves the live list (it just ended) the full list is reloaded at once for its final score. */
+export function useMatchesWithLive() {
+  const all = useAllMatches();
+  const live = useLiveMatches();
+  const ids = useMemo(() => (live.data ?? []).map((m) => m.id), [live.data]);
+  const before = useRef<number[]>([]);
+  const { refetch: refetchAll } = all;
+  useEffect(() => {
+    if (liveEnded(before.current, ids)) refetchAll();
+    before.current = ids;
+  }, [ids, refetchAll]);
+  const data = useMemo(() => (all.data ? withLive(all.data, live.data ?? []) : undefined), [all.data, live.data]);
+  return {
+    data, isPending: all.isPending, isError: all.isError,
+    refetch: () => Promise.all([all.refetch(), live.refetch()]),
+  };
 }
 
 export function useEvents() {
@@ -74,6 +95,8 @@ export function useCalendar(id: number) {
   return useQuery({
     queryKey: ['team', id, 'calendar', lang], queryFn: () => api<CalendarEntry[]>(`/teams/${id}/calendar`, { lang }),
     staleTime: 2 * MIN, ...opts,
+    // poll like the live list only while one of this team's games is on
+    refetchInterval: (q) => (q.state.data?.some((e) => e.state === 'live') ? 20_000 : false),
   });
 }
 

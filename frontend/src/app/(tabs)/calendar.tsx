@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { useAllMatches, useLiveMatches } from '@/api/hooks';
+import { useMatchesWithLive } from '@/api/hooks';
 import type { Match } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { MatchCard } from '@/components/MatchViews';
@@ -63,16 +63,10 @@ export default function CalendarScreen() {
   const lang = useLang();
   const { colors } = useTheme();
   const { prefs } = usePrefs();
-  const matches = useAllMatches();
-  const live = useLiveMatches();
-  const refresh = useRefresh([matches.refetch, live.refetch]);
+  const matches = useMatchesWithLive();
+  const refresh = useRefresh([matches.refetch]);
   const today = madridToday();
-
-  // Live scores come from the cheap polled query; they replace the same games in the full list.
-  const all = useMemo(() => {
-    const byId = new Map((live.data ?? []).map((m) => [m.id, m]));
-    return (matches.data ?? []).map((m) => byId.get(m.id) ?? m);
-  }, [matches.data, live.data]);
+  const all = useMemo(() => matches.data ?? [], [matches.data]);
   const stats = useMemo(() => matchDays(all), [all]);
   const [selected, setSelected] = useState<string | null>(null); // null = follow the default day as data arrives
   const day = selected ?? defaultDay(stats, today);

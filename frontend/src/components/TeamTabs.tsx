@@ -15,7 +15,7 @@ import { PressableScale } from './motion';
 import { NewsRow } from './NewsViews';
 import { bouncy, Page, Pullable, useRefresh } from './Screen';
 import { TeamLink } from './TeamLink';
-import { Avatar, Badge, EmptyState, ErrorState, SkeletonRows, T, TeamLogo, OfflineNotice } from './ui';
+import { Avatar, Badge, EmptyState, ErrorState, LiveDot, OfflineNotice, SkeletonRows, T, TeamLogo } from './ui';
 
 const ROW_H = 80;
 const HEAD_H = 40;
@@ -56,7 +56,8 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
         <View style={{ width: 62 }}>
           <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined })}</T>
           <T v="label" num numberOfLines={1}>{formatDate(e.date, lang, { weekday: undefined })}</T>
-          <T v="caption" num muted>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
+          {e.state === 'live' ? <LiveDot label={t('info.live')} />
+            : <T v="caption" num muted>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>}
         </View>
         <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} me={me} /><TeamLine team={away} score={awayScore} me={me} /></View>
         <View style={{ alignItems: 'center', gap: 4, width: 30 }}>

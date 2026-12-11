@@ -6,7 +6,7 @@ import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
 import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
-import { groupByRound, headToHead, leaders, liveOrToday, nextMatchOf, teamForm } from '@/lib/matches';
+import { groupByRound, headToHead, leaders, liveEnded, liveOrToday, nextMatchOf, teamForm, withLive } from '@/lib/matches';
 import { addDays, defaultDay, matchDays, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
 import { fg2Pct, fgPct } from '@/lib/stats';
 import { parsePrefs, DEFAULT_PREFS } from '@/state/prefs';
@@ -240,5 +240,20 @@ describe('shortName', () => {
     expect(shortName('Kendrick Perry Jr.')).toBe('Perry Jr.');
     expect(shortName('Ricky Rubio')).toBe('Rubio');
     expect(shortName('Tavares')).toBe('Tavares');
+  });
+});
+
+describe('live scores', () => {
+  const m = (id: number, state: string, home: number | null) =>
+    ({ id, state, home: { team: null, score: home }, away: { team: null, score: 0 } }) as unknown as Match;
+  it('replaces season games with their fresher live copy', () => {
+    const merged = withLive([m(1, 'scheduled', null), m(2, 'finished', 80)], [m(1, 'live', 12)]);
+    expect(merged.map((x) => [x.id, x.state, x.home.score])).toEqual([[1, 'live', 12], [2, 'finished', 80]]);
+    expect(withLive([m(1, 'scheduled', null)], [])[0].state).toBe('scheduled');
+  });
+  it('notices a game leaving the live list', () => {
+    expect(liveEnded([1, 2], [2])).toBe(true);
+    expect(liveEnded([2], [2, 3])).toBe(false);
+    expect(liveEnded([], [])).toBe(false);
   });
 });

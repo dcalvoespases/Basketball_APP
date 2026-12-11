@@ -57,7 +57,7 @@ def load_settings() -> Settings:
         teams_seconds=_num("SYNC_TEAMS_SECONDS", 21600),
         players_seconds=_num("SYNC_PLAYERS_SECONDS", 43200),
         news_seconds=_num("SYNC_NEWS_SECONDS", 600),
-        live_seconds=_num("LIVE_POLL_SECONDS", 45),
+        live_seconds=_num("LIVE_POLL_SECONDS", 30),
         backfill_seconds=_num("BACKFILL_CHECK_SECONDS", 60),
         push_seconds=_num("PUSH_CHECK_SECONDS", 30),
         cors_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()],

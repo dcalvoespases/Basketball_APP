@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { useAllMatches, useEvents, useLiveMatches, useNews, useStandings } from '@/api/hooks';
+import { useEvents, useMatchesWithLive, useNews, useStandings } from '@/api/hooks';
 import type { Match, Standing } from '@/api/types';
 import { FormStrip, RollingNumber, SegmentBar, TickRing } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
@@ -98,24 +98,20 @@ export default function TodayScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { prefs } = usePrefs();
-  const matches = useAllMatches();
-  const live = useLiveMatches();
+  const matches = useMatchesWithLive();
   const events = useEvents();
   const news = useNews();
   const standings = useStandings();
-  const refresh = useRefresh([matches.refetch, live.refetch, events.refetch, news.refetch, standings.refetch]);
+  const refresh = useRefresh([matches.refetch, events.refetch, news.refetch, standings.refetch]);
 
   const today = madridToday();
-  const strip = useMemo(() => {
-    const liveNow = live.data ?? [];
-    const ids = new Set(liveNow.map((m) => m.id));
-    return [...liveNow, ...liveOrToday(matches.data ?? [], today).filter((m) => !ids.has(m.id))];
-  }, [matches.data, live.data, today]);
+  const strip = useMemo(() => liveOrToday(matches.data ?? [], today), [matches.data, today]);
   const nextDay = useMemo(() => [...matchDays(matches.data ?? []).keys()].sort().find((d) => d > today), [matches.data, today]);
   const [filter, setFilter] = useState<FeedFilter>('all');
   const feed = useMemo(() => buildFeed(events.data?.events ?? [], news.data ?? [], filter).slice(0, 40), [events.data, news.data, filter]);
   const fav = prefs.favoriteTeamId;
-  const ready = matches.data && standings.data;
+  const all = matches.data;
+  const ready = all && standings.data;
 
   return (
     <View style={{ flex: 1 }}>
@@ -123,8 +119,8 @@ export default function TodayScreen() {
       <Page refresh={refresh}>
         {!ready ? <Skeleton height={168} radiusPx={22} /> : (
           <View style={{ gap: space.md }}>
-            {fav ? <TeamHero teamId={fav} standings={standings.data} matches={matches.data} /> : null}
-            <SeasonCard matches={matches.data} hero={!fav} />
+            {fav ? <TeamHero teamId={fav} standings={standings.data} matches={all} /> : null}
+            <SeasonCard matches={all} hero={!fav} />
           </View>
         )}
 
@@ -144,7 +140,7 @@ export default function TodayScreen() {
         </Section>
 
         {fav && ready ? (
-          <View style={{ marginTop: space.xl }}><NextMatchCard teamId={fav} matches={matches.data} standings={standings.data} /></View>
+          <View style={{ marginTop: space.xl }}><NextMatchCard teamId={fav} matches={all} standings={standings.data} /></View>
         ) : null}
 
         <Section title={t('today.latest')} right={(

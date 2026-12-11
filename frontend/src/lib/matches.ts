@@ -62,3 +62,17 @@ export function leaders(rosters: { teamId: number; players: RosterPlayer[] }[], 
   }
   return all.sort((x, y) => y.value - x.value).slice(0, n);
 }
+
+
+/** The season list with the fresher live copies swapped in (live scores poll faster than the full list). */
+export function withLive(all: Match[], live: Match[]): Match[] {
+  if (!live.length) return all;
+  const byId = new Map(live.map((m) => [m.id, m]));
+  return all.map((m) => byId.get(m.id) ?? m);
+}
+
+/** True when a match that was live before is no longer in the live list (it just ended). */
+export function liveEnded(before: number[], now: number[]): boolean {
+  const cur = new Set(now);
+  return before.some((id) => !cur.has(id));
+}
