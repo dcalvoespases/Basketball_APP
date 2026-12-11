@@ -66,7 +66,7 @@ export default function TeamScreen() {
                       {status ? <T v="caption">{line(status)}</T> : null}
                       <View style={{ flexDirection: 'row', gap: space.sm }}>
                         <T v="caption" num color={plusMinusColor(d.standing.plus_minus, colors)}>{signed(d.standing.plus_minus)}</T>
-                        {d.standing.streak.type ? <T v="caption" muted num>{t('team.streak', { s: `${d.standing.streak.type}${d.standing.streak.count}` })}</T> : null}
+                        {d.standing.streak.type ? <T v="caption" muted num>{t('team.streak', { s: `${t(d.standing.streak.type === 'W' ? 'common.win' : 'common.loss')}${d.standing.streak.count}` })}</T> : null}
                       </View>
                     </>
                   ) : null}

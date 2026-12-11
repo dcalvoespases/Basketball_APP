@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
@@ -13,9 +13,9 @@ import { NextMatchCard } from '@/components/NextMatch';
 import { EventRow, NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { useStatusLine } from '@/components/useStatusLine';
-import { Card, OfflineNotice, Section, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Card, EmptyState, OfflineNotice, Section, Skeleton, T, TeamLogo, TextTabs } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
-import { buildFeed } from '@/lib/feed';
+import { buildFeed, type FeedFilter } from '@/lib/feed';
 import { formatDate, formatNumber, madridToday } from '@/lib/format';
 import { matchDays, seasonProgress, tableStatus } from '@/lib/insights';
 import { liveOrToday, teamForm } from '@/lib/matches';
@@ -90,6 +90,8 @@ function SeasonCard({ matches, hero }: { matches: Match[]; hero: boolean }) {
   );
 }
 
+const FILTERS: FeedFilter[] = ['all', 'trade', 'injury', 'match'];
+
 export default function TodayScreen() {
   const { t } = useTranslation();
   const lang = useLang();
@@ -110,7 +112,8 @@ export default function TodayScreen() {
     return [...liveNow, ...liveOrToday(matches.data ?? [], today).filter((m) => !ids.has(m.id))];
   }, [matches.data, live.data, today]);
   const nextDay = useMemo(() => [...matchDays(matches.data ?? []).keys()].sort().find((d) => d > today), [matches.data, today]);
-  const feed = useMemo(() => buildFeed(events.data?.events ?? [], news.data ?? [], 'all').slice(0, 8), [events.data, news.data]);
+  const [filter, setFilter] = useState<FeedFilter>('all');
+  const feed = useMemo(() => buildFeed(events.data?.events ?? [], news.data ?? [], filter).slice(0, 40), [events.data, news.data, filter]);
   const fav = prefs.favoriteTeamId;
   const ready = matches.data && standings.data;
 
@@ -149,7 +152,9 @@ export default function TodayScreen() {
             <T v="label" color={colors.accent}>{t('common.viewAll')}</T>
           </PressableScale>
         )}>
-          {feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}
+          <TextTabs<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`info.filter.${f}`) }))} />
+          {feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
+            : feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}
         </Section>
         <OfflineNotice offline={matches.isError || news.isError} />
       </Page>

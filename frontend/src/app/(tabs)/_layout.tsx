@@ -11,7 +11,7 @@ import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { elevation, radius, touch } from '@/theme/tokens';
 
-const ICONS: Record<string, IconName> = { index: 'pulse', calendar: 'calendar', standings: 'bars', news: 'news' };
+const ICONS: Record<string, IconName> = { index: 'bars', today: 'pulse', calendar: 'calendar', news: 'news' };
 
 /** Floating black pill (in both themes) with the active tab lit in orange, like a scoreboard. */
 function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
@@ -45,9 +45,9 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   return (
     <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' } }}>
-      <Tabs.Screen name="index" options={{ title: t('tabs.today') }} />
+      <Tabs.Screen name="index" options={{ title: t('tabs.standings') }} />
+      <Tabs.Screen name="today" options={{ title: t('tabs.today') }} />
       <Tabs.Screen name="calendar" options={{ title: t('tabs.calendar') }} />
-      <Tabs.Screen name="standings" options={{ title: t('tabs.standings') }} />
       <Tabs.Screen name="news" options={{ title: t('tabs.news') }} />
     </Tabs>
   );

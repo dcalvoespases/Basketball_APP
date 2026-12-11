@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useAllMatches, useStandings } from '@/api/hooks';
@@ -9,9 +9,10 @@ import type { Standing } from '@/api/types';
 import { FormStrip } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { LeadersView } from '@/components/Leaders';
+import { MatchCard } from '@/components/MatchViews';
 import { enter, PressableScale } from '@/components/motion';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { Card, ErrorState, OfflineNotice, Segmented, StandingsSkeleton, T, TeamLogo } from '@/components/ui';
+import { Card, ErrorState, OfflineNotice, Section, Segmented, StandingsSkeleton, T, TeamLogo } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { teamForm } from '@/lib/matches';
@@ -40,10 +41,16 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
           {zone?.copa ? <View style={[styles.copa, { borderColor: colors.accent }]}><T v="tiny" color={colors.accent} style={{ fontSize: 9, lineHeight: 11 }}>C</T></View> : null}
           {favorite ? <Icon name="star" size={12} color={colors.accent} filled /> : null}
         </View>
-        <FormStrip form={form} size={7} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <FormStrip form={form} size={7} />
+          {s.streak.type && s.streak.count ? <T v="tiny" muted num>{t(s.streak.type === 'W' ? 'common.win' : 'common.loss')}{s.streak.count}</T> : null}
+        </View>
+        <T v="tiny" muted num numberOfLines={1}>{`${s.played} ${t('standings.played')} · ${t('common.homeShort')} ${s.home.wins}-${s.home.losses} · ${t('common.awayShort')} ${s.away.wins}-${s.away.losses}`}</T>
       </View>
-      <T v="label" num style={{ width: 52, textAlign: 'right' }}>{s.wins}-{s.losses}</T>
-      <T v="caption" num color={plusMinusColor(s.plus_minus, colors)} style={{ width: 46, textAlign: 'right' }}>{pm}</T>
+      <View style={{ width: 56, alignItems: 'flex-end', gap: 4 }}>
+        <T v="label" num>{s.wins}-{s.losses}</T>
+        <T v="caption" num color={plusMinusColor(s.plus_minus, colors)}>{pm}</T>
+      </View>
     </PressableScale>
   );
 }
@@ -94,12 +101,23 @@ export default function StandingsScreen() {
     return m;
   }, [matches.data, standings.data]);
   const zones = useMemo(() => standingZones(standings.data ?? []), [standings.data]);
+  const upcoming = useMemo(() => (matches.data ?? [])
+    .filter((m) => (m.state === 'scheduled' || m.state === 'live') && m.start_utc)
+    .sort((a, b) => a.start_utc!.localeCompare(b.start_utc!) || a.id - b.id).slice(0, 6), [matches.data]);
   const n = standings.data?.length ?? 0;
 
   return (
     <View style={{ flex: 1 }}>
       <TabHeader title={t('standings.title')} subtitle={t('standings.subtitle', { playoffs: LEAGUE_RULES.playoffs.places, down: LEAGUE_RULES.relegation.places })} refresh={refresh} />
       <Page refresh={refresh}>
+        {upcoming.length > 0 ? (
+          <Section title={t('standings.nextMatches')}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xs }} style={{ marginHorizontal: -space.xs }}>
+              {upcoming.map((m) => <MatchCard key={m.id} m={m} width={284} showDate highlightTeam={prefs.favoriteTeamId} />)}
+            </ScrollView>
+          </Section>
+        ) : null}
+        <View style={{ height: space.lg }} />
         <Segmented<Mode> value={mode} onChange={setMode} options={[{ key: 'table', label: t('standings.table') }, { key: 'leaders', label: t('info.leaders') }]} />
         <View style={{ height: space.lg }} />
         {mode === 'leaders' ? <LeadersView />
@@ -110,8 +128,7 @@ export default function StandingsScreen() {
               <Card style={{ padding: 0, paddingVertical: space.sm }}>
                 <View style={styles.head}>
                   <T v="tiny" muted style={{ flex: 1, marginLeft: 24 + 30 + space.sm * 2 + 4 }}>{t('standings.team')}</T>
-                  <T v="tiny" muted style={{ width: 52, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')}`}</T>
-                  <T v="tiny" muted style={{ width: 46, textAlign: 'right' }}>{t('standings.plusMinus')}</T>
+                  <T v="tiny" muted style={{ width: 56, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')} · ${t('standings.plusMinus')}`}</T>
                 </View>
                 {standings.data.map((s, i) => (
                   <Fragment key={s.team.id}>
@@ -135,7 +152,7 @@ export default function StandingsScreen() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: space.md, minHeight: 56 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: space.md, minHeight: 64, paddingVertical: 6 },
   zoneBar: { width: 3, height: 28, borderRadius: 2, marginRight: 2 },
   copa: { width: 15, height: 15, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
