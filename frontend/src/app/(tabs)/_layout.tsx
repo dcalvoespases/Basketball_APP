@@ -20,7 +20,7 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
   const dim = '#8A8A85'; // inactive labels on the always-dark bar
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 10) + 4 }]}>
-      <View style={[styles.bar, { backgroundColor: colors.surfaceRaised, boxShadow: elevation.raised, borderColor: '#2A2A2A' }]} accessibilityRole="tablist">
+      <View style={[styles.bar, { backgroundColor: colors.surfaceRaised, boxShadow: elevation.raised, borderColor: 'rgba(255,255,255,0.1)' }]} accessibilityRole="tablist">
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const label = descriptors[route.key].options.title ?? route.name;
@@ -30,7 +30,7 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
                 const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !e.defaultPrevented) { tick(); navigateToTab(route.key); }
               }}
-              style={[styles.tab, focused && { backgroundColor: '#262626' }]}>
+              style={[styles.tab, focused && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
               <Icon name={ICONS[route.name] ?? 'ball'} size={20} color={focused ? colors.accentFill : dim} />
               <T v="tiny" color={focused ? '#F5F5F2' : dim} numberOfLines={1}>{label}</T>
             </PressableScale>

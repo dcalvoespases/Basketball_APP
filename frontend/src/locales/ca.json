@@ -223,6 +223,7 @@
       "needTeam": "Tria un equip preferit per rebre notificacions"
     },
     "server": "Servidor",
+    "sameOrigin": "la mateixa adreça que aquesta pàgina",
     "apiUrl": "Adreça de l'API",
     "apiUrlHint": "Es defineix amb EXPO_PUBLIC_API_URL abans d'arrencar l'app",
     "about": "Quant a",

@@ -100,7 +100,7 @@ export default function SettingsScreen() {
                         {k === 'injury_all' || g.key === 'league' ? <T v="caption" muted>{t(`settings.notifHint.${k}`)}</T> : null}
                       </View>
                       <Switch value={prefs.notif[k]} onValueChange={(v) => update({ notif: { ...prefs.notif, [k]: v } })}
-                        accessibilityLabel={t(`settings.notif.${k}`)} trackColor={{ true: colors.accent, false: colors.surfaceAlt }}
+                        accessibilityLabel={t(`settings.notif.${k}`)} trackColor={{ true: colors.accent, false: colors.border }}
                         thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
                     </View>
                   ))}
@@ -122,7 +122,7 @@ export default function SettingsScreen() {
         <Section title={t('settings.server')}>
           <Card style={{ gap: 2 }}>
             <T v="caption" muted>{t('settings.apiUrl')}</T>
-            <T v="label" selectable>{API_BASE_URL || '(same origin)'}</T>
+            <T v="label" selectable>{API_BASE_URL || t('settings.sameOrigin')}</T>
             <T v="caption" muted>{t('settings.apiUrlHint')}</T>
           </Card>
         </Section>

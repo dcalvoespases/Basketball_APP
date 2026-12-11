@@ -7,7 +7,7 @@ import { NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { EmptyState, ErrorState, OfflineNotice, SkeletonRows, TextTabs } from '@/components/ui';
 
-const CATS = ['all', 'injury', 'transfer', 'general'] as const;
+const CATS = ['all', 'transfer', 'injury', 'general'] as const; // same order as the Today feed filters
 type Cat = (typeof CATS)[number];
 
 /** News about every team, newest first, as a quiet text-first feed. */

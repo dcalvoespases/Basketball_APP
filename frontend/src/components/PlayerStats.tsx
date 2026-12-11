@@ -17,7 +17,7 @@ function Group({ title, tiles, cols = 3 }: { title: string; tiles: Tile[]; cols?
     <View style={{ gap: space.sm }}>
       <T v="label" muted>{title}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {tiles.map(([l, v, a]) => <View key={l} style={{ width: cols === 3 ? '31.5%' : '48.5%' }}><StatTile label={l} value={v} accent={a} /></View>)}
+        {tiles.map(([l, v, a]) => <View key={l} style={{ flexBasis: cols === 3 ? '30%' : '45%', flexGrow: 1 }}><StatTile label={l} value={v} accent={a} /></View>)}
       </View>
     </View>
   );

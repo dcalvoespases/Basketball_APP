@@ -13,7 +13,7 @@ import { NextMatchCard } from '@/components/NextMatch';
 import { EventRow, NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { useStatusLine } from '@/components/useStatusLine';
-import { Card, EmptyState, OfflineNotice, Section, Skeleton, T, TeamLogo, TextTabs } from '@/components/ui';
+import { Card, EmptyState, ErrorState, OfflineNotice, Section, Skeleton, SkeletonRows, T, TeamLogo, TextTabs } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { buildFeed, type FeedFilter } from '@/lib/feed';
 import { formatDate, formatNumber, madridToday } from '@/lib/format';
@@ -117,7 +117,7 @@ export default function TodayScreen() {
     <View style={{ flex: 1 }}>
       <TabHeader title={t('today.title')} subtitle={formatDate(today, lang, { weekday: 'long', day: 'numeric', month: 'long' })} refresh={refresh} />
       <Page refresh={refresh}>
-        {!ready ? <Skeleton height={168} radiusPx={22} /> : (
+        {!ready ? (matches.isError || standings.isError ? <ErrorState onRetry={() => { matches.refetch(); standings.refetch(); }} /> : <Skeleton height={168} radiusPx={22} />) : (
           <View style={{ gap: space.md }}>
             {fav ? <TeamHero teamId={fav} standings={standings.data} matches={all} /> : null}
             <SeasonCard matches={all} hero={!fav} />
@@ -149,7 +149,8 @@ export default function TodayScreen() {
           </PressableScale>
         )}>
           <TextTabs<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`info.filter.${f}`) }))} />
-          {feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
+          {feed.length === 0 && (news.isPending || events.isPending) ? <SkeletonRows n={4} height={72} />
+            : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
             : feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}
         </Section>
         <OfflineNotice offline={matches.isError || news.isError} />

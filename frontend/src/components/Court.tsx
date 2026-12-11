@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { Shot, Zone } from '@/api/types';
-import { FG_DOMAIN, FG_SWATCHES, mix, readableOn, VOL_SWATCHES, volumeColor, zoneColor } from '@/lib/colors';
+import { FG_DOMAIN, mix, readableOn, swatches as rampSwatches, volumeColor, zoneColor } from '@/lib/colors';
 import { COURT_BOX, DIVIDERS, fromSvg, LINES, SHAPES, toSvg, VIEW, zoneAt, ZONE_LABEL } from '@/lib/court';
 import { useTheme } from '@/theme';
 import { FACES } from '@/theme/tokens';
@@ -22,7 +22,7 @@ type Props = {
 
 /** Half court: each of the ten ACB zones is a tile coloured by FG% (or volume) and labelled made/attempted plus FG%. */
 export function Court({ zones, shots, mode, showShots, selected, onSelect }: Props) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { t } = useTranslation();
   const size = useRef({ w: 0, h: 0 });
   const by = Object.fromEntries(zones.map((z) => [z.zone, z]));
@@ -31,7 +31,7 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: Pro
   const fillOf = (name: string): string | null => {
     const z = by[name];
     if (!z || !z.attempts) return null;
-    const base = mode === 'fg' ? zoneColor(z.pct) : volumeColor(z.attempts, maxAtt);
+    const base = mode === 'fg' ? zoneColor(z.pct, scheme === 'dark') : volumeColor(z.attempts, maxAtt, scheme === 'dark');
     // With a zone selected, the others fade towards the court colour so the selection stands out.
     return base && selected && selected !== name ? mix(base, colors.court, 0.6) : base;
   };
@@ -121,7 +121,8 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: Pro
 
 export function CourtLegend({ mode, maxAttempts }: { mode: CourtMode; maxAttempts: number }) {
   const { t } = useTranslation();
-  const swatches = mode === 'fg' ? FG_SWATCHES : VOL_SWATCHES;
+  const { scheme } = useTheme();
+  const swatches = rampSwatches(mode === 'fg' ? 'fg' : 'vol', scheme === 'dark');
   const [lo, hi] = mode === 'fg' ? [`≤${FG_DOMAIN.low}%`, `≥${FG_DOMAIN.high}%`] : ['1', String(maxAttempts)];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}

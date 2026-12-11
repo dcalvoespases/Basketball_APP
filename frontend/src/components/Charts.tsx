@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, type TextProps } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 import Svg, { Line } from 'react-native-svg';
 
 import { useTheme } from '@/theme';
@@ -131,8 +132,9 @@ export function TrackBars({ bars, max, height = 120 }: { bars: { key: string; va
 /** Mini win/loss strip: one rounded square per game, orange for a win, track for a loss. */
 export function FormStrip({ form, size = 10 }: { form: ('W' | 'L')[]; size?: number }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
-    <View style={{ flexDirection: 'row', gap: 3 }} accessibilityLabel={form.join(' ')}>
+    <View style={{ flexDirection: 'row', gap: 3 }} accessible accessibilityLabel={form.map((r) => t(r === 'W' ? 'common.win' : 'common.loss')).join(', ')}>
       {form.map((r, i) => <View key={i} style={{ width: size, height: size, borderRadius: 3, backgroundColor: r === 'W' ? colors.accentFill : colors.track }} />)}
     </View>
   );

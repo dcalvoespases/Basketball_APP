@@ -51,8 +51,9 @@ function TimeTile({ m }: { m: Match }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <View style={[styles.tile, { backgroundColor: s.live ? colors.accentSoft : colors.surfaceAlt }]}>
-      {s.live ? <LiveDot label={t('info.live')} /> : null}
+    <View style={[styles.tile, { backgroundColor: s.live ? colors.accentSoft : colors.surfaceAlt }]}
+      accessible={s.live} accessibilityLabel={s.live ? `${t('info.live')} ${s.label}` : undefined}>
+      {s.live ? <LiveDot /> : null}
       <T v={s.live ? 'tiny' : 'caption'} num color={s.color} style={{ textAlign: 'center' }} numberOfLines={2}>{s.label}</T>
     </View>
   );

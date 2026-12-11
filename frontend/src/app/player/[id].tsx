@@ -23,12 +23,13 @@ import { space, touch } from '@/theme/tokens';
 
 function PlusMinus({ p }: { p: Player }) {
   const { t } = useTranslation();
+  const lang = useLang();
   const { colors } = useTheme();
   if (typeof p.plus_minus === 'string') return <Backend value={p.plus_minus} v="caption" />;
   const v = p.plus_minus.per_game;
   return (
     <View>
-      <T v="display" num color={plusMinusColor(v, colors)} style={{ fontSize: 40, lineHeight: 44 }}>{signed(v)}</T>
+      <T v="display" num color={plusMinusColor(v, colors)} style={{ fontSize: 40, lineHeight: 44 }}>{signed(v, lang)}</T>
       <T v="caption" muted>{t('player.plusMinus')}{p.plus_minus.total != null ? ` · ${t('player.plusMinusTotal', { n: signed(p.plus_minus.total) })}` : ''}</T>
     </View>
   );
@@ -80,8 +81,9 @@ export default function PlayerScreen() {
   const p = q.data;
   const selected = useMemo(() => p?.hot_zones.zones.find((z) => z.zone === zone) ?? null, [p, zone]);
 
-  if (q.isPending) return <View style={{ padding: space.lg, gap: space.md }}><Skeleton height={120} /><Skeleton height={180} /><Skeleton height={240} /></View>;
-  if (!p) return <Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page>;
+  const header = <Stack.Screen options={{ title: p?.name ?? '', headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View> }} />;
+  if (q.isPending) return <>{header}<Page refresh={refresh}><Skeleton height={120} /><Skeleton height={180} /><Skeleton height={240} /></Page></>;
+  if (!p) return <>{header}<Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></>;
   const hasNews = !!news.data?.length; // no news: the tab is not shown at all
   const showNews = hasNews && tab === 'news';
   const bio = p.bio;
@@ -91,7 +93,7 @@ export default function PlayerScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: p.name, headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View> }} />
+      {header}
       <Page refresh={refresh}>
         <Card style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>

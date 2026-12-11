@@ -223,6 +223,7 @@
       "needTeam": "Pick a favorite team to receive notifications"
     },
     "server": "Server",
+    "sameOrigin": "same address as this page",
     "apiUrl": "API address",
     "apiUrlHint": "Set with EXPO_PUBLIC_API_URL before starting the app",
     "about": "About",

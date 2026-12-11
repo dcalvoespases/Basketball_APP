@@ -34,6 +34,7 @@ describe('colors', () => {
     expect(signed(0)).toBe('0');
     expect(signed(12.5)).toBe('+12.5');
     expect(signed(undefined)).toBe('—');
+    expect(signed(12.5, 'es')).toBe('+12,5');
   });
   it('zone color ramps from pale to deep and handles no data', () => {
     expect(zoneColor(10)).toBe('#fff1e6');
@@ -42,6 +43,7 @@ describe('colors', () => {
     expect(zoneColor(95)).toBe('#6b2007');
     expect(zoneColor(null)).toBeNull();
     expect(zoneColor(45)).toBe('#ff8a3d');
+    expect(zoneColor(20, true)).toBe('#3a2418'); // dark court: cold zones are dim, not pale
   });
   it('volume color needs attempts and grows with them', () => {
     expect(volumeColor(0, 10)).toBeNull();

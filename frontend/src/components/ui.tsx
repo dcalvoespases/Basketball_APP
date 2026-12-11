@@ -78,7 +78,7 @@ export function Section({ title, hint, right, children }: { title: string; hint?
 export function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <PressableScale accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => { tick(); onPress(); }}
+    <PressableScale accessibilityRole="button" accessibilityState={{ selected: active }} hitSlop={{ top: 5, bottom: 5 }} onPress={() => { tick(); onPress(); }}
       style={[styles.chip, { backgroundColor: active ? colors.text : 'transparent', borderColor: active ? colors.text : colors.border }]}>
       <T v="caption" color={active ? colors.bg : colors.text}>{label}</T>
     </PressableScale>
@@ -93,7 +93,7 @@ export function TextTabs<K extends string>({ options, value, onChange }: { optio
       {options.map((o) => {
         const active = o.key === value;
         return (
-          <PressableScale key={o.key} accessibilityRole="tab" accessibilityState={{ selected: active }} scaleTo={0.95}
+          <PressableScale key={o.key} accessibilityRole="tab" accessibilityState={{ selected: active }} scaleTo={0.95} hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => { if (!active) { tick(); onChange(o.key); } }}
             style={{ minHeight: touch - 8, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {active ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accentFill }} /> : null}

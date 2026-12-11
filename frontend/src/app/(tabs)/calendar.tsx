@@ -103,7 +103,7 @@ export default function CalendarScreen() {
           <View style={{ flex: 1, gap: 2 }}>
             <T v="title" accessibilityRole="header">{formatDate(day, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</T>
             <T v="caption" muted>
-              {s ? [rounds.map((r) => t('common.round', { n: r })).join(' · '), t('calendar.dayCount', { done: s.finished, total: s.total })].filter(Boolean).join(' · ') : t('calendar.noGames')}
+              {s ? [rounds.map((r) => t('common.round', { n: r })).join(' · '), t('calendar.dayCount', { done: s.finished, total: s.total })].filter(Boolean).join(' · ') : matches.isPending ? ' ' : t('calendar.noGames')}
             </T>
           </View>
         </View>

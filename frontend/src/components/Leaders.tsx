@@ -11,7 +11,7 @@ import { space } from '@/theme/tokens';
 
 import { StageBar } from './Charts';
 import { PressableScale } from './motion';
-import { Avatar, Card, SkeletonRows, T, TeamLogo } from './ui';
+import { Avatar, Card, ErrorState, SkeletonRows, T, TeamLogo } from './ui';
 
 const STATS: { key: LeaderStat; label: string; hint: string }[] = [
   { key: 'points', label: 'info.leadersPoints', hint: 'info.leadersPointsHint' },
@@ -29,6 +29,7 @@ export function LeadersView() {
   const rosters = useAllRosters(ids, ids.length > 0);
   const byId = useMemo(() => new Map((teams.data ?? []).map((x) => [x.id, x])), [teams.data]);
   const loaded = useMemo(() => ids.map((teamId, i) => ({ teamId, players: rosters[i]?.data ?? [] })), [ids, rosters]);
+  if (teams.isError && !teams.data) return <ErrorState onRetry={() => teams.refetch()} />;
   if (!ids.length || rosters.some((r) => r.isPending)) return <View><T v="caption" muted style={{ textAlign: 'center' }}>{t('info.loadingLeaders')}</T><SkeletonRows n={5} /></View>;
   return (
     <View style={{ gap: space.md }}>
