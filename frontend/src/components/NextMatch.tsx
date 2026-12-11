@@ -1,30 +1,31 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Match, Standing, TeamBrief } from '@/api/types';
 import { formatDate } from '@/lib/format';
-import { headToHead, nextMatchOf } from '@/lib/matches';
+import { headToHead, nextMatchOf, teamForm } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 
+import { FormStrip } from './Charts';
 import { TeamLink } from './TeamLink';
-import { Badge, Card, T, TeamLogo } from './ui';
+import { Card, LiveDot, T, TeamLogo } from './ui';
 
-function Side({ team, standing, side }: { team: TeamBrief | null; standing?: Standing; side: 'home' | 'away' }) {
+function Side({ team, standing, form, side }: { team: TeamBrief | null; standing?: Standing; form: ('W' | 'L')[]; side: 'home' | 'away' }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   return (
-    <TeamLink team={team} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+    <TeamLink team={team} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
       <TeamLogo uri={team?.logo} size={52} />
       <T v="label" numberOfLines={1} style={{ textAlign: 'center' }}>{team?.short_name}</T>
       {standing ? <T v="caption" muted num>#{standing.position} · {standing.wins}-{standing.losses}</T> : null}
-      <Badge text={t(side === 'home' ? 'common.home' : 'common.away')} color={colors.text} bg={colors.surfaceAlt} />
+      <FormStrip form={form} size={8} />
+      <T v="tiny" muted>{t(side === 'home' ? 'common.home' : 'common.away')}</T>
     </TeamLink>
   );
 }
 
-/** Next match of the favorite team with both records and this season's earlier meetings. */
+/** Next match of the favorite team: both records and recent form, kick-off in the middle, and this season's earlier meeting. */
 export function NextMatchCard({ teamId, matches, standings }: { teamId: number; matches: Match[]; standings: Standing[] }) {
   const { t } = useTranslation();
   const lang = useLang();
@@ -33,27 +34,35 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
   if (!next) return null;
   const st = (id?: number) => standings.find((s) => s.team.id === id);
   const prior = headToHead(matches, next.home.team?.id ?? 0, next.away.team?.id ?? 0);
+  const live = next.state === 'live';
   return (
-    <Card style={{ gap: space.md, borderColor: colors.accent }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <T v="tiny" color={colors.accent}>{t('info.nextMatch')}</T>
-        <T v="caption" muted num>{t('common.roundShort', { n: next.round })}{next.date ? ` · ${formatDate(next.date, lang)}` : ''}{next.time ? ` · ${next.time}` : ''}</T>
+    <Card style={{ gap: space.md }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <T v="label" color={colors.accent}>{t('info.nextMatch')}</T>
+        <T v="caption" muted>{t('common.round', { n: next.round })}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Side team={next.home.team} standing={st(next.home.team?.id)} side="home" />
-        <T v="title" muted>{t('common.vs')}</T>
-        <Side team={next.away.team} standing={st(next.away.team?.id)} side="away" />
+        <Side team={next.home.team} standing={st(next.home.team?.id)} form={teamForm(matches, next.home.team?.id ?? 0)} side="home" />
+        <View style={[styles.when, { backgroundColor: colors.surfaceAlt }]}>
+          {live ? <LiveDot label={t('info.live')} /> : <T v="title" num>{next.time ?? '—'}</T>}
+          <T v="tiny" muted style={{ textAlign: 'center' }}>{live ? `${next.home.score ?? 0}-${next.away.score ?? 0}` : formatDate(next.date, lang)}</T>
+        </View>
+        <Side team={next.away.team} standing={st(next.away.team?.id)} form={teamForm(matches, next.away.team?.id ?? 0)} side="away" />
       </View>
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm, gap: 2 }}>
+      <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: space.md, gap: 4 }}>
         <T v="caption" muted>{t('info.headToHead')}</T>
         {prior.length === 0 ? <T v="label">{t('info.noMeeting')}</T> : prior.map((m) => (
-          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' }}>
-            <TeamLink team={m.home.team}><T v="label" num>{m.home.team?.short_name}</T></TeamLink>
-            <T v="label" num>{m.home.score} - {m.away.score}</T>
-            <TeamLink team={m.away.team}><T v="label" num>{m.away.team?.short_name}</T></TeamLink>
+          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
+            <TeamLink team={m.home.team}><T v="label">{m.home.team?.short_name}</T></TeamLink>
+            <T v="label" num>{m.home.score}-{m.away.score}</T>
+            <TeamLink team={m.away.team}><T v="label">{m.away.team?.short_name}</T></TeamLink>
           </View>
         ))}
       </View>
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  when: { minWidth: 86, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.md, alignItems: 'center', gap: 4 },
+});

@@ -4,10 +4,11 @@ import { standingZones } from '@/lib/zones';
 import { mix, plusMinusColor, readableOn, signed, volumeColor, zoneColor } from '@/lib/colors';
 import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
-import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, timeAgo } from '@/lib/format';
+import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
 import { groupByRound, headToHead, leaders, liveOrToday, nextMatchOf, teamForm } from '@/lib/matches';
-import { fgPct } from '@/lib/stats';
+import { addDays, defaultDay, matchDays, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
+import { fg2Pct, fgPct, radarShares } from '@/lib/stats';
 import { parsePrefs, DEFAULT_PREFS } from '@/state/prefs';
 import { dark, light } from '@/theme/tokens';
 
@@ -34,21 +35,21 @@ describe('colors', () => {
     expect(signed(undefined)).toBe('—');
   });
   it('zone color ramps from pale to deep and handles no data', () => {
-    expect(zoneColor(10)).toBe('#fff3c4');
-    expect(zoneColor(20)).toBe('#fff3c4');
-    expect(zoneColor(70)).toBe('#8e1b1b');
-    expect(zoneColor(95)).toBe('#8e1b1b');
+    expect(zoneColor(10)).toBe('#fff1e6');
+    expect(zoneColor(20)).toBe('#fff1e6');
+    expect(zoneColor(70)).toBe('#6b2007');
+    expect(zoneColor(95)).toBe('#6b2007');
     expect(zoneColor(null)).toBeNull();
-    expect(zoneColor(45)).toBe('#f58a3b');
+    expect(zoneColor(45)).toBe('#ff8a3d');
   });
   it('volume color needs attempts and grows with them', () => {
     expect(volumeColor(0, 10)).toBeNull();
-    expect(volumeColor(10, 10)).toBe('#1f4a94');
+    expect(volumeColor(10, 10)).toBe('#262321');
     expect(volumeColor(1, 10)).not.toBe(volumeColor(10, 10));
   });
   it('picks readable text and mixes colors', () => {
-    expect(readableOn('#fff3c4')).toBe('#1B1F27');
-    expect(readableOn('#8e1b1b')).toBe('#FFFFFF');
+    expect(readableOn('#fff1e6')).toBe('#0A0A0A');
+    expect(readableOn('#6b2007')).toBe('#FFFFFF');
     expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
   });
 });
@@ -176,5 +177,72 @@ describe('config', () => {
     const p = parsePrefs('{"language":"ca","theme":"dark","favoriteTeamId":4476,"notif":{"injury":false}}');
     expect([p.language, p.theme, p.favoriteTeamId, p.notif.injury, p.notif.trade]).toEqual(['ca', 'dark', 4476, false, true]);
     expect(parsePrefs('{"language":"xx","theme":"neon"}')).toEqual(DEFAULT_PREFS);
+  });
+});
+
+describe('insights', () => {
+  const row = (id: number, position: number, wins: number, losses: number): Standing => ({
+    position, team: team(id), played: wins + losses, wins, losses, points_for: 0, points_against: 0, plus_minus: 0,
+    home: { wins: 0, losses: 0 }, away: { wins: 0, losses: 0 }, streak: { type: null, count: null },
+  });
+  // 12 teams, wins 11..0 by position; rules: top 8 playoffs, bottom 2 relegated.
+  const table = Array.from({ length: 12 }, (_, i) => row(i + 1, i + 1, 11 - i, i));
+  const rules = { playoffs: { places: 8 }, relegation: { places: 2 }, copa: { places: 8, hostName: 'none', cutRound: 17 } };
+
+  it('counts rounds played and the current round', () => {
+    const ms = [
+      match(1, 2, 80, 70, '2026-10-01T18:00:00Z', { round: 1 }), match(3, 4, 70, 60, '2026-10-01T18:00:00Z', { round: 1 }),
+      match(1, 3, 90, 85, '2026-10-08T18:00:00Z', { round: 2 }), match(2, 4, null, null, '2026-10-08T18:00:00Z', { round: 2 }),
+      match(1, 4, null, null, '2026-10-15T18:00:00Z', { round: 3 }),
+    ];
+    expect(seasonProgress(ms)).toEqual({ total: 3, done: 1, current: 2 });
+    expect(seasonProgress([])).toEqual({ total: 0, done: 0, current: null });
+  });
+  it('says how far a team is from the playoff and relegation lines', () => {
+    const top = tableStatus(table, 1, rules)!;
+    expect([top.zone, top.playoffGap, top.safetyGap]).toEqual(['playoffs', 8, 10]);
+    const eighth = tableStatus(table, 8, rules)!;
+    expect([eighth.zone, eighth.playoffGap]).toEqual(['playoffs', 1]);
+    const ninth = tableStatus(table, 9, rules)!;
+    expect([ninth.zone, ninth.playoffGap, ninth.safetyGap]).toEqual(['middle', -1, 2]);
+    const last = tableStatus(table, 12, rules)!;
+    expect([last.zone, last.safetyGap, last.winPct]).toEqual(['relegation', -2, 0]);
+    expect(tableStatus(table, 99, rules)).toBeNull();
+  });
+  it('builds match days and weeks', () => {
+    const ms = [
+      match(1, 2, 80, 70, '2026-12-12T18:00:00Z'), match(3, 4, null, null, '2026-12-12T20:00:00Z'),
+      match(5, 6, null, null, '2026-12-13T18:00:00Z', { state: 'live' }), match(7, 8, null, null, '2026-12-20T18:00:00Z', { state: 'unscheduled' }),
+    ];
+    const days = matchDays(ms);
+    expect(days.get('2026-12-12')).toEqual({ total: 2, finished: 1, live: 0 });
+    expect(days.get('2026-12-13')).toEqual({ total: 1, finished: 0, live: 1 });
+    expect(days.has('2026-12-20')).toBe(false);
+    expect(weekOf('2026-12-11')).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(defaultDay(days, '2026-12-12')).toBe('2026-12-12');
+    expect(defaultDay(days, '2026-12-11')).toBe('2026-12-12');
+    expect(defaultDay(days, '2027-01-05')).toBe('2026-12-13');
+  });
+});
+
+describe('player charts', () => {
+  const st = { games: 10, minutes: '25:00', points: 30, rebounds: 4, assists: 0, steals: null, blocks: 3, turnovers: 1, valuation: 10,
+    fg2_made: 30, fg2_attempted: 60, fg3_made: 10, fg3_attempted: 40, fg3_pct: 25, ft_pct: 80, plus_minus: 2 };
+  it('scales radar values against top levels and caps them', () => {
+    expect(radarShares(st)).toEqual({ points: 1, rebounds: 0.5, assists: 0, steals: 0, blocks: 1, valuation: 0.5 });
+    expect(radarShares(null).points).toBe(0);
+  });
+  it('computes 2-point percentage', () => {
+    expect(fg2Pct(st)).toBe(50);
+    expect(fg2Pct({ ...st, fg2_attempted: 0 })).toBeNull();
+  });
+});
+
+describe('shortName', () => {
+  it('keeps name suffixes with the surname', () => {
+    expect(shortName('Kendrick Perry Jr.')).toBe('Perry Jr.');
+    expect(shortName('Ricky Rubio')).toBe('Rubio');
+    expect(shortName('Tavares')).toBe('Tavares');
   });
 });

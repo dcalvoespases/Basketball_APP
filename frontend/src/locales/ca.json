@@ -5,8 +5,9 @@
   },
   "tabs": {
     "standings": "Classificació",
-    "info": "General",
-    "news": "Notícies"
+    "news": "Notícies",
+    "today": "Avui",
+    "calendar": "Calendari"
   },
   "common": {
     "retry": "Torna-ho a provar",
@@ -48,13 +49,17 @@
     "streak": "Ratxa",
     "favorite": "Equip preferit",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} victòries, {{losses}} derrotes, diferència de punts {{pm}}",
-    "legend": "PJ partits jugats, G guanyats, P perduts, +/- punts a favor menys en contra",
+    "legend": "G guanyats, P perduts, +/- punts a favor menys en contra",
     "nextMatches": "Propers partits",
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rei",
     "zoneRelegation": "Descens",
     "copaNote": "Copa: amfitrió {{host}} més els {{n}} millors equips després de la jornada {{round}} (provisional fins aleshores).",
-    "homeAway": "Local {{h}} · Visitant {{a}}"
+    "homeAway": "Local {{h}} · Visitant {{a}}",
+    "subtitle": "Els {{playoffs}} primers van al playoff, els {{down}} últims baixen",
+    "table": "Taula",
+    "playoffLine": "línia de playoff",
+    "relegationLine": "línia de descens"
   },
   "info": {
     "title": "General",
@@ -81,7 +86,10 @@
     "leadersPoints": "Punts",
     "leadersRebounds": "Rebots",
     "leadersAssists": "Assistències",
-    "loadingLeaders": "Carregant totes les plantilles..."
+    "loadingLeaders": "Carregant totes les plantilles...",
+    "leadersPointsHint": "per partit",
+    "leadersReboundsHint": "per partit",
+    "leadersAssistsHint": "per partit"
   },
   "event": {
     "match_start": "Salt inicial",
@@ -110,7 +118,8 @@
     "reb": "REB",
     "ast": "AST",
     "injured": "Lesionat",
-    "open": "Obrir {{team}}"
+    "open": "Obrir {{team}}",
+    "streak": "Ratxa {{s}}"
   },
   "player": {
     "plusMinus": "+/- per partit",
@@ -152,7 +161,17 @@
     "games": "Partits",
     "age": "{{n}} anys",
     "tabStats": "Estadístiques",
-    "tabNews": "Notícies"
+    "tabNews": "Notícies",
+    "ppg": "Punts per partit",
+    "bestAt": "El millor: {{stat}}",
+    "radarHint": "Perfil de la temporada comparat amb el nivell top de l'ACB",
+    "radarBench": "Anell complet = nivell top ACB ({{pts}} pts, {{reb}} reb, {{ast}} ast per partit)",
+    "seasonHint": "Mitjanes per partit",
+    "shooting": "Tir",
+    "shootingHint": "Percentatge de tirs encistellats",
+    "attemptsLine": "{{two}} tirs de dos i {{three}} triples intentats per partit",
+    "pointsByGame": "Punts per partit",
+    "bestGame": "Millor: {{n}} contra {{opp}}"
   },
   "stat": {
     "pts": "PTS",
@@ -167,7 +186,8 @@
     "ft": "TL%",
     "gp": "PJ",
     "to": "PER",
-    "pm": "+/-"
+    "pm": "+/-",
+    "fg2": "T2%"
   },
   "settings": {
     "title": "Ajustos",
@@ -213,6 +233,45 @@
     "injury": "Lesions",
     "transfer": "Fitxatges",
     "general": "General",
-    "empty": "No hi ha notícies en aquesta categoria"
+    "empty": "No hi ha notícies en aquesta categoria",
+    "subtitle": "{{n}} notícies de tots els equips"
+  },
+  "today": {
+    "title": "Avui",
+    "gamesToday_one": "{{count}} partit",
+    "gamesToday_other": "{{count}} partits",
+    "nextDay": "Avui no hi ha partits. Propera jornada: {{day}}",
+    "latest": "El més recent"
+  },
+  "calendar": {
+    "title": "Calendari",
+    "final": "Final",
+    "prevWeek": "Setmana anterior",
+    "nextWeek": "Setmana següent",
+    "dayCount": "{{done}} de {{total}} jugats",
+    "noGames": "Cap partit aquest dia",
+    "restDay": "Dia de descans a la lliga",
+    "nextGameDay": "Anar al proper dia amb partits"
+  },
+  "insight": {
+    "inPlayoffs_one": "En llocs de playoff, {{count}} victòria per sobre del 9è",
+    "inPlayoffs_other": "En llocs de playoff, {{count}} victòries per sobre del 9è",
+    "inPlayoffsLevel": "En llocs de playoff, empatat a victòries amb el 9è",
+    "outPlayoffs_one": "Fora del playoff, a {{count}} victòria del 8è",
+    "outPlayoffs_other": "Fora del playoff, a {{count}} victòries del 8è",
+    "outPlayoffsLevel": "Fora del playoff, empatat a victòries amb el 8è",
+    "inRelegation_one": "En llocs de descens, a {{count}} victòria de la salvació",
+    "inRelegation_other": "En llocs de descens, a {{count}} victòries de la salvació",
+    "inRelegationLevel": "En llocs de descens, empatat a victòries amb la salvació",
+    "winShare": "Ha guanyat el {{pct}}% dels partits",
+    "wins": "guanyats",
+    "season": "Lliga regular",
+    "roundsOf": "{{done}} de {{total}} jornades",
+    "rounds": "jornades",
+    "copaIn_one": "El tall de la Copa del Rei és després de la jornada {{round}}: en falta {{count}}",
+    "copaIn_other": "El tall de la Copa del Rei és després de la jornada {{round}}: en falten {{count}}",
+    "seasonLeft_one": "Falta {{count}} jornada per al playoff",
+    "seasonLeft_other": "Falten {{count}} jornades per al playoff",
+    "pickTeam": "Tria un equip preferit a Configuració per seguir-lo aquí"
   }
 }

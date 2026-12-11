@@ -1,16 +1,18 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { Shot, Zone } from '@/api/types';
 import { FG_DOMAIN, FG_SWATCHES, mix, readableOn, VOL_SWATCHES, volumeColor, zoneColor } from '@/lib/colors';
 import { COURT_BOX, DIVIDERS, fromSvg, LINES, SHAPES, toSvg, VIEW, zoneAt, ZONE_LABEL } from '@/lib/court';
 import { useTheme } from '@/theme';
+import { FACES } from '@/theme/tokens';
 
 import { T } from './ui';
 
-const FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : undefined;
+const FONT = FACES.mono['600'];
+const FONT_LIGHT = FACES.mono['400'];
 
 export type CourtMode = 'fg' | 'volume';
 
@@ -89,13 +91,13 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: Pro
         <Path d={LINES.three} {...line} />
         <Path d={LINES.backboard} {...line} strokeWidth={90} strokeOpacity={0.85} />
         <Path d={LINES.rimStem} {...line} />
-        <Path d={LINES.rim} {...line} stroke={colors.accent} strokeOpacity={0.9} strokeWidth={70} />
+        <Path d={LINES.rim} {...line} stroke={colors.accentFill} strokeOpacity={1} strokeWidth={70} />
 
         {showShots && shots.map((s, i) => {
           const p = toSvg(s.x, s.y);
           return s.made
-            ? <Circle key={i} cx={p.x} cy={p.y} r={105} fill={colors.positive} stroke="#fff" strokeWidth={28} />
-            : <Circle key={i} cx={p.x} cy={p.y} r={95} fill="none" stroke={colors.negative} strokeWidth={45} />;
+            ? <Circle key={i} cx={p.x} cy={p.y} r={105} fill={colors.accentFill} stroke={colors.surface} strokeWidth={28} />
+            : <Circle key={i} cx={p.x} cy={p.y} r={95} fill="none" stroke={colors.textMuted} strokeWidth={45} />;
         })}
 
         {!showShots && zones.map((z) => {
@@ -107,8 +109,8 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: Pro
           const corner = z.zone.startsWith('corner');
           return (
             <G key={z.zone}>
-              <SvgText x={p.x} y={p.y + (corner ? 130 : 0)} fontSize={corner ? 400 : 560} fontFamily={FONT} fontWeight="700" textAnchor="middle" fill={ink}>{`${z.made}/${z.attempts}`}</SvgText>
-              {!corner && z.pct != null ? <SvgText x={p.x} y={p.y + 420} fontSize={380} fontFamily={FONT} fontWeight="500" textAnchor="middle" fill={ink} fillOpacity={0.85}>{`${Math.round(z.pct)}%`}</SvgText> : null}
+              <SvgText x={p.x} y={p.y + (corner ? 130 : 0)} fontSize={corner ? 400 : 560} fontFamily={FONT} textAnchor="middle" fill={ink}>{`${z.made}/${z.attempts}`}</SvgText>
+              {!corner && z.pct != null ? <SvgText x={p.x} y={p.y + 420} fontSize={380} fontFamily={FONT_LIGHT} textAnchor="middle" fill={ink} fillOpacity={0.85}>{`${Math.round(z.pct)}%`}</SvgText> : null}
             </G>
           );
         })}

@@ -7,7 +7,7 @@ A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa):
 ## Technologies
 
 - Backend (`backend/`): Python 3.12+, FastAPI, httpx, SQLite (standard library), asyncio background jobs, pytest.
-- Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (shot court), Big Shoulders Display + Instrument Sans fonts (bundled, no network), expo-notifications, Jest. One codebase for Android, iOS and web.
+- Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (gauges, radar, rings and the shot court), Unbounded + Archivo + Martian Mono fonts (bundled, no network), expo-notifications, Jest. One codebase for Android, iOS and web.
 - Data: acb.com public pages (Next.js payloads) and public RSS feeds. No private API and no keys.
 - Notifications: Expo push service (no secret needed).
 - Packaging: multi-stage Docker image, Docker Compose.
@@ -36,11 +36,11 @@ python -m pytest
 python -m uvicorn app.main:create_app --factory --reload --port 8000
 ```
 
-Open <http://localhost:8000/docs> for the interactive API. The first start syncs standings, calendar, teams, news and then, in the background and at one request every 2 seconds, the rosters, player pages and the box score and shots of every finished match (about 15 minutes for a full season so far; the app is usable from the first seconds). Data lives in `backend/data/acb.db` (git-ignored). Optional settings are environment variables, listed in `.env.example` (for example `ACB_OFFLINE=1` never touches the network).
+Open <http://localhost:8000/docs> for the interactive API. On Windows, if port 8000 is refused ("access forbidden" error), use another port such as 8011 in both the backend command and `EXPO_PUBLIC_API_URL`. The first start syncs standings, calendar, teams, news and then, in the background and at one request every 2 seconds, the rosters, player pages and the box score and shots of every finished match (about 15 minutes for a full season so far; the app is usable from the first seconds). Data lives in `backend/data/acb.db` (git-ignored). Optional settings are environment variables, listed in `.env.example` (for example `ACB_OFFLINE=1` never touches the network).
 
 Main endpoints: `/api/v1/health`, `standings`, `teams`, `teams/{id}`, `teams/{id}/calendar`, `teams/{id}/roster`, `teams/{id}/news`, `players/{id}`, `players/{id}/games`, `matches`, `matches/{id}`, `news`, `events`, `push/register`. Add `?lang=es|ca|en` to get generated labels in that language.
 
-Frontend (needs Node 20+; the backend above must be running). The app has two tabs (Standings, General) and a gear in the top bar of every screen that opens Settings. Standings colours the playoff, Copa del Rey and relegation places from `frontend/src/config/leagueRules.ts` (the sources of those rules are in that file; edit it if the rules change). The app speaks Catalan, Spanish and English (Settings tab, or the device language by default). Texts live in `frontend/src/locales/*.json`; a new language is one more JSON file plus one line in `frontend/src/i18n/languages.ts`.
+Frontend (needs Node 20+; the backend above must be running). The app has four tabs (Today, Calendar, Standings, News) and a gear in the top bar of every screen that opens Settings (theme: system, light or dark; language; favorite team). Black or white base with orange details; a good number is orange, red only warns. Standings colours the playoff, Copa del Rey and relegation places from `frontend/src/config/leagueRules.ts` (the sources of those rules are in that file; edit it if the rules change). The app speaks Catalan, Spanish and English (Settings tab, or the device language by default). Texts live in `frontend/src/locales/*.json`; a new language is one more JSON file plus one line in `frontend/src/i18n/languages.ts`.
 
 Bash:
 

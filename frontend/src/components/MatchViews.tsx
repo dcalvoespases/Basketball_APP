@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Match, TeamBrief } from '@/api/types';
 import { formatDate } from '@/lib/format';
@@ -8,9 +8,9 @@ import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
 import { TeamLink } from './TeamLink';
-import { Badge, Card, T, TeamLogo } from './ui';
+import { Card, LiveDot, T, TeamLogo } from './ui';
 
-/** Status text on the right of a match: time, live quarter or "Final". */
+/** Status of a match: time, live quarter or the final label. */
 export function useMatchStatus() {
   const { t } = useTranslation();
   const lang = useLang();
@@ -18,103 +18,65 @@ export function useMatchStatus() {
   return (m: Match) => {
     if (m.state === 'live') {
       const q = m.quarter ? t('info.quarter', { n: m.quarter }) : '';
-      return { label: `${q} ${m.time_left ?? ''}`.trim(), color: colors.negative, live: true };
+      return { label: `${q} ${m.time_left ?? ''}`.trim(), color: colors.live, live: true };
     }
-    if (m.state === 'finished') return { label: m.status_label, color: colors.textMuted, live: false };
+    if (m.state === 'finished') return { label: t('calendar.final'), color: colors.textMuted, live: false };
     if (m.state === 'unscheduled' || !m.time) return { label: t('common.tbc'), color: colors.textMuted, live: false };
-    return { label: `${formatDate(m.date, lang, { weekday: undefined, day: 'numeric', month: 'short' })} ${m.time}`, color: colors.text, live: false };
+    return { label: m.time, color: colors.text, live: false, date: formatDate(m.date, lang, { weekday: 'short', day: 'numeric', month: 'short' }) };
   };
 }
 
-/** One side of a match. Home is always the first line; `side` adds a small HOME / AWAY marker. A finished loser is dimmed. */
-function TeamLine({ team, score, bold, size = 26, side, dim }: { team: TeamBrief | null; score: number | null; bold: boolean; size?: number; side?: 'home' | 'away'; dim?: boolean }) {
+const winner = (m: Match): 'home' | 'away' | null =>
+  m.state !== 'finished' || m.home.score == null || m.away.score == null || m.home.score === m.away.score ? null : m.home.score > m.away.score ? 'home' : 'away';
+
+/** One side of a match: logo, name, home/away marker and score; a finished loser is dimmed. */
+function TeamLine({ team, score, win, dim, side, mine }: { team: TeamBrief | null; score: number | null; win: boolean; dim: boolean; side: 'home' | 'away'; mine: boolean }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 }}>
       <TeamLink team={team} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <TeamLogo uri={team?.logo} size={size} />
-        <T v={bold ? 'label' : 'body'} numberOfLines={1} muted={dim} style={{ flexShrink: 1, fontWeight: bold ? '800' : '500' }}>{team?.short_name ?? '—'}</T>
-        {side ? <T v="tiny" muted>{t(side === 'home' ? 'common.homeShort' : 'common.awayShort')}</T> : null}
+        <TeamLogo uri={team?.logo} size={24} />
+        <T v="label" numberOfLines={1} muted={dim} style={{ flexShrink: 1, fontWeight: win || mine ? '700' : '500' }}>{team?.short_name ?? '—'}</T>
+        <T v="tiny" muted>{t(side === 'home' ? 'common.homeShort' : 'common.awayShort')}</T>
       </TeamLink>
-      <T v="heading" num muted={dim} style={{ minWidth: 30, textAlign: 'right', fontWeight: bold ? '800' : '500' }}>{score ?? ''}</T>
+      <T v="heading" num muted={dim} color={win ? colors.accent : undefined} style={{ minWidth: 34, textAlign: 'right' }}>{score ?? ''}</T>
     </View>
   );
 }
 
-const wins = (m: Match, side: 'home' | 'away') =>
-  m.state === 'finished' && m[side].score != null && m.home.score !== m.away.score && (m[side].score! > m[side === 'home' ? 'away' : 'home'].score!);
-
-/** The two lines of a match, home first, with winner emphasis once finished. */
-function Sides({ m, size }: { m: Match; size?: number }) {
-  const done = m.state === 'finished' && m.home.score !== m.away.score;
-  return (
-    <>
-      <TeamLine team={m.home.team} score={m.home.score} bold={wins(m, 'home')} dim={done && !wins(m, 'home')} side="home" size={size} />
-      <TeamLine team={m.away.team} score={m.away.score} bold={wins(m, 'away')} dim={done && !wins(m, 'away')} side="away" size={size} />
-    </>
-  );
-}
-
-/** Card used in the horizontal "Live / today" strip. */
-export function MatchStripCard({ m }: { m: Match }) {
-  const status = useMatchStatus()(m);
+/** Rounded square on the left of a match card: kick-off time, the live quarter, or "Final". */
+function TimeTile({ m }: { m: Match }) {
+  const s = useMatchStatus()(m);
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <Card style={{ width: 244, gap: space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        {status.live ? <Badge text={t('info.live')} color="#fff" bg={colors.negative} /> : <T v="tiny" muted>{t('common.roundShort', { n: m.round })}</T>}
-        <T v="caption" num color={status.color}>{status.label}</T>
-      </View>
-      <Sides m={m} />
-    </Card>
-  );
-}
-
-/** Full-width row used in match lists grouped by round. */
-export function MatchRow({ m, highlightTeam }: { m: Match; highlightTeam?: number | null }) {
-  const status = useMatchStatus()(m);
-  const { t } = useTranslation();
-  const lang = useLang();
-  const { colors } = useTheme();
-  const mine = highlightTeam != null && (m.home.team?.id === highlightTeam || m.away.team?.id === highlightTeam);
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border,
-      backgroundColor: mine ? colors.surfaceAlt : undefined, paddingHorizontal: space.md, borderRadius: radius.sm }}>
-      <View style={{ flex: 1, gap: 6 }}>
-        <Sides m={m} />
-      </View>
-      <View style={{ width: 96, alignItems: 'flex-end', gap: 4 }}>
-        {status.live ? <Badge text={t('info.live')} color="#fff" bg={colors.negative} /> : null}
-        <T v="caption" num color={status.color} style={{ textAlign: 'right' }}>{status.label}</T>
-        {m.state === 'finished' && m.date ? <T v="tiny" muted num style={{ textAlign: 'right' }}>{formatDate(m.date, lang, { weekday: undefined, day: 'numeric', month: 'short' })}</T> : null}
-      </View>
+    <View style={[styles.tile, { backgroundColor: s.live ? colors.accentSoft : colors.surfaceAlt }]}>
+      {s.live ? <LiveDot label={t('info.live')} /> : null}
+      <T v={s.live ? 'tiny' : 'caption'} num color={s.color} style={{ textAlign: 'center' }} numberOfLines={2}>{s.label}</T>
     </View>
   );
 }
 
-/** Compact card for the "next matches" carousel: date and time on top, home team first. */
-export function UpcomingCard({ m }: { m: Match }) {
-  const { t } = useTranslation();
+/** A match as a card: time tile, then home and away with scores. The favorite team's games get an orange outline. */
+export function MatchCard({ m, highlightTeam, width, showDate }: { m: Match; highlightTeam?: number | null; width?: number; showDate?: boolean }) {
   const lang = useLang();
-  const { colors } = useTheme();
-  const live = m.state === 'live';
-  const renderTeam = (team: TeamBrief | null, side: 'home' | 'away') => (
-    <TeamLink team={team} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <TeamLogo uri={team?.logo} size={30} />
-      <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{team?.short_name ?? '—'}</T>
-      <T v="tiny" muted>{t(side === 'home' ? 'common.homeShort' : 'common.awayShort')}</T>
-    </TeamLink>
-  );
+  const { t } = useTranslation();
+  const w = winner(m);
+  const mine = (id?: number) => highlightTeam != null && id === highlightTeam;
+  const hero = mine(m.home.team?.id) || mine(m.away.team?.id);
   return (
-    <Card style={{ width: 188, gap: space.md, padding: space.lg }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{formatDate(m.date, lang)}</T>
-        {live ? <Badge text={t('info.live')} color="#fff" bg={colors.negative} /> : <T v="label" num color={colors.accent}>{m.time ?? ''}</T>}
+    <Card hero={hero} style={{ width, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <TimeTile m={m} />
+      <View style={{ flex: 1, gap: 2 }}>
+        {showDate && m.date ? <T v="tiny" muted>{formatDate(m.date, lang)} · {t('common.roundShort', { n: m.round })}</T> : null}
+        <TeamLine team={m.home.team} score={m.home.score} win={w === 'home'} dim={w === 'away'} side="home" mine={mine(m.home.team?.id)} />
+        <TeamLine team={m.away.team} score={m.away.score} win={w === 'away'} dim={w === 'home'} side="away" mine={mine(m.away.team?.id)} />
       </View>
-      {renderTeam(m.home.team, 'home')}
-      {renderTeam(m.away.team, 'away')}
-      <T v="tiny" muted>{t('common.round', { n: m.round })}</T>
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  tile: { width: 62, minHeight: 62, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 },
+});

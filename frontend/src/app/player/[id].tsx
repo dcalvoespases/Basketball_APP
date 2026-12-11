@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { usePlayer, usePlayerGames, usePlayerNews } from '@/api/hooks';
 import type { Player } from '@/api/types';
 import { Court, CourtLegend, type CourtMode } from '@/components/Court';
-import { PlayerStats } from '@/components/PlayerStats';
+import { PlayerStats, PointsChart, ShootingCard, ZoneBars } from '@/components/PlayerStats';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/motion';
@@ -93,9 +93,9 @@ export default function PlayerScreen() {
     <>
       <Stack.Screen options={{ title: p.name, headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View> }} />
       <Page refresh={refresh}>
-        <Card tint={p.team?.color} style={{ gap: space.md }}>
+        <Card style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            <View style={{ width: 104, height: 104, borderRadius: 52, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 3, borderColor: colors.accentFill }}>
+            <View style={{ width: 104, height: 104, borderRadius: 52, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: colors.accentFill }}>
               {p.photo ? <Image source={{ uri: p.photo_transparent ?? p.photo }} style={{ width: 104, height: 104 }} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={p.name} /> : null}
             </View>
             <View style={{ flex: 1, gap: space.sm }}>
@@ -107,7 +107,7 @@ export default function PlayerScreen() {
             </View>
           </View>
           <View style={{ gap: space.xs }}>
-            <T v="display" accessibilityRole="header" style={{ fontSize: 26 }}>{p.name}</T>
+            <T v="display" accessibilityRole="header" style={{ fontSize: 22, lineHeight: 27, textTransform: 'uppercase' }}>{p.name}</T>
             {p.team ? (
               <PressableScale accessibilityRole="link" onPress={() => router.push(`/team/${p.team!.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch }}>
                 <TeamLogo uri={p.team.logo} size={24} /><T v="label" muted>{p.team.name}</T>
@@ -121,9 +121,11 @@ export default function PlayerScreen() {
           { key: 'stats', label: t('player.tabStats') }, { key: 'news', label: t('player.tabNews') }]} /></View> : null}
 
         {showNews ? <View style={{ marginTop: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
-        <Section title={t('player.season')}>{avg ? <PlayerStats s={avg} /> : <EmptyState text={t('player.noStats')} />}</Section>
+        <Section title={t('player.season')} hint={t('player.seasonHint')}>{avg ? <PlayerStats s={avg} /> : <EmptyState text={t('player.noStats')} />}</Section>
+        {avg ? <Section title={t('player.shooting')} hint={t('player.shootingHint')}><ShootingCard s={avg} /></Section> : null}
+        {p.last5.length ? <View style={{ marginTop: space.md }}><PointsChart games={allGames && games.data ? games.data : p.last5} /></View> : null}
 
-        <Section title={`${t('player.zones')} · ${t('player.totalShots', { n: p.hot_zones.total_shots })}`}>
+        <Section title={t('player.zones')} hint={t('player.totalShots', { n: p.hot_zones.total_shots })}>
           {p.hot_zones.total_shots === 0 ? <EmptyState text={t('common.noData')} /> : (
             <Card style={{ gap: space.md }}>
               <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
@@ -136,10 +138,11 @@ export default function PlayerScreen() {
                 {selected ? (selected.attempts ? t('player.zoneDetail', { zone: selected.label, made: selected.made, att: selected.attempts, pct: selected.pct == null ? '—' : `${formatNumber(selected.pct, lang, 1)}%` })
                   : t('player.zoneEmpty', { zone: selected.label })) : t('player.zonesHint')}
               </T>
+              {!showShots ? <ZoneBars zones={p.hot_zones.zones} /> : null}
               {showShots && (
                 <View style={{ flexDirection: 'row', gap: space.lg, justifyContent: 'center' }}>
                   <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.positive }} /><T v="caption" muted>{t('player.made')}</T></View>
-                  <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.negative }} /><T v="caption" muted>{t('player.missed')}</T></View>
+                  <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.textMuted }} /><T v="caption" muted>{t('player.missed')}</T></View>
                 </View>
               )}
             </Card>

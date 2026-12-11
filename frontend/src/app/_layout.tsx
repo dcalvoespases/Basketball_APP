@@ -4,10 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import {
-  BigShouldersDisplay_500Medium, BigShouldersDisplay_600SemiBold, BigShouldersDisplay_700Bold, BigShouldersDisplay_800ExtraBold,
-} from '@expo-google-fonts/big-shoulders-display';
-import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
+import { Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold } from '@expo-google-fonts/archivo';
+import { MartianMono_400Regular, MartianMono_500Medium, MartianMono_600SemiBold } from '@expo-google-fonts/martian-mono';
+import { Unbounded_500Medium, Unbounded_600SemiBold, Unbounded_700Bold, Unbounded_800ExtraBold } from '@expo-google-fonts/unbounded';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -38,8 +37,9 @@ function Shell() {
   const { colors, scheme } = useTheme();
   const { t } = useTranslation();
   const [fontsReady, fontError] = useFonts({
-    BigShouldersDisplay_500Medium, BigShouldersDisplay_600SemiBold, BigShouldersDisplay_700Bold, BigShouldersDisplay_800ExtraBold,
-    InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold,
+    Unbounded_500Medium, Unbounded_600SemiBold, Unbounded_700Bold, Unbounded_800ExtraBold,
+    Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold,
+    MartianMono_400Regular, MartianMono_500Medium, MartianMono_600SemiBold,
   });
   const ready = fontsReady || !!fontError; // on a font error the system font is used instead of blocking the app
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
@@ -50,7 +50,7 @@ function Shell() {
       <Backdrop />
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{
-        headerStyle: { backgroundColor: 'transparent' }, headerTransparent: false, headerTintColor: colors.text, headerTitleStyle: { fontFamily: FACES.display['700'], fontSize: 22 },
+        headerStyle: { backgroundColor: 'transparent' }, headerTransparent: false, headerTintColor: colors.text, headerTitleStyle: { fontFamily: FACES.display['700'], fontSize: 16 },
         headerShadowVisible: false, contentStyle: { backgroundColor: 'transparent' }, headerBackTitle: t('common.close'),
         animation: 'slide_from_right', headerRight: () => <SettingsButton />,
       }}>

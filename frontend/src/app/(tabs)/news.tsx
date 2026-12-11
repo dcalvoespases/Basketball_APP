@@ -1,41 +1,32 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useNews } from '@/api/hooks';
-import { NewsHero, NewsRow } from '@/components/NewsViews';
+import { NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { Chip, EmptyState, ErrorState, OfflineNotice, SkeletonRows } from '@/components/ui';
-import { space } from '@/theme/tokens';
+import { EmptyState, ErrorState, OfflineNotice, SkeletonRows, TextTabs } from '@/components/ui';
 
 const CATS = ['all', 'injury', 'transfer', 'general'] as const;
+type Cat = (typeof CATS)[number];
 
-/** News about every team, newest first, with the latest story shown large. */
+/** News about every team, newest first, as a quiet text-first feed. */
 export default function NewsScreen() {
   const { t } = useTranslation();
-  const [cat, setCat] = useState<(typeof CATS)[number]>('all');
+  const [cat, setCat] = useState<Cat>('all');
   const news = useNews();
   const refresh = useRefresh([news.refetch]);
   const items = useMemo(() => (news.data ?? []).filter((n) => cat === 'all' || n.category === cat), [news.data, cat]);
-  const first = items.find((n) => n.image) ?? items[0]; // lead with a story that has a photo
-  const rest = items.filter((n) => n !== first);
 
   return (
     <View style={{ flex: 1 }}>
-      <TabHeader title={t('news.title')} refresh={refresh} />
+      <TabHeader title={t('news.title')} subtitle={t('news.subtitle', { n: news.data?.length ?? 0 })} refresh={refresh} />
       <Page refresh={refresh}>
-        <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.lg }}>
-          {CATS.map((c) => <Chip key={c} label={t(`news.${c}`)} active={cat === c} onPress={() => setCat(c)} />)}
-        </ScrollView>
+        <TextTabs<Cat> value={cat} onChange={setCat} options={CATS.map((c) => ({ key: c, label: t(`news.${c}`) }))} />
         {news.isPending ? <SkeletonRows n={5} height={92} />
           : !news.data ? <ErrorState onRetry={() => news.refetch()} />
-          : !first ? <EmptyState text={t('news.empty')} />
-          : (
-            <View>
-              <NewsHero n={first} />
-              <View style={{ marginTop: space.sm }}>{rest.map((n) => <NewsRow key={n.id} n={n} />)}</View>
-            </View>
-          )}
+          : !items.length ? <EmptyState text={t('news.empty')} />
+          : <View>{items.map((n) => <NewsRow key={n.id} n={n} />)}</View>}
         <OfflineNotice offline={news.isError && !!news.data} />
       </Page>
     </View>

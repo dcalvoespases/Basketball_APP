@@ -1,51 +1,60 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAllRosters, useTeams } from '@/api/hooks';
 import { leaders, type LeaderStat } from '@/lib/matches';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, shortName } from '@/lib/format';
 import { useLang } from '@/state/prefs';
-import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
-import { TeamLink } from './TeamLink';
-import { Avatar, Card, Section, SkeletonRows, T, TeamLogo } from './ui';
+import { StageBar } from './Charts';
+import { PressableScale } from './motion';
+import { Avatar, Card, SkeletonRows, T, TeamLogo } from './ui';
 
-const STATS: { key: LeaderStat; label: string }[] = [
-  { key: 'points', label: 'info.leadersPoints' }, { key: 'rebounds', label: 'info.leadersRebounds' }, { key: 'assists', label: 'info.leadersAssists' },
+const STATS: { key: LeaderStat; label: string; hint: string }[] = [
+  { key: 'points', label: 'info.leadersPoints', hint: 'info.leadersPointsHint' },
+  { key: 'rebounds', label: 'info.leadersRebounds', hint: 'info.leadersReboundsHint' },
+  { key: 'assists', label: 'info.leadersAssists', hint: 'info.leadersAssistsHint' },
 ];
 
+/** Top five of the league per stat as stage bars: the leader in orange, the bar length relative to the leader. */
 export function LeadersView() {
   const { t } = useTranslation();
   const lang = useLang();
   const router = useRouter();
-  const { colors } = useTheme();
   const teams = useTeams();
   const ids = useMemo(() => (teams.data ?? []).map((x) => x.id), [teams.data]);
   const rosters = useAllRosters(ids, ids.length > 0);
   const byId = useMemo(() => new Map((teams.data ?? []).map((x) => [x.id, x])), [teams.data]);
   const loaded = useMemo(() => ids.map((teamId, i) => ({ teamId, players: rosters[i]?.data ?? [] })), [ids, rosters]);
-  if (!ids.length || rosters.some((r) => r.isPending)) return <View><T v="caption" muted style={{ textAlign: 'center', marginTop: space.lg }}>{t('info.loadingLeaders')}</T><SkeletonRows n={5} /></View>;
+  if (!ids.length || rosters.some((r) => r.isPending)) return <View><T v="caption" muted style={{ textAlign: 'center' }}>{t('info.loadingLeaders')}</T><SkeletonRows n={5} /></View>;
   return (
-    <View>
-      {STATS.map((s) => (
-        <Section key={s.key} title={t(s.label)}>
-          <Card style={{ padding: 0 }}>
-            {leaders(loaded, s.key).map((l, i) => (
-              <Card flat key={l.player.id} onPress={() => router.push(`/player/${l.player.id}`)} label={l.player.name}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 0, borderRadius: 0, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border, minHeight: 56, backgroundColor: i === 0 ? colors.accentSoft : colors.surface }}>
-                <T v="label" muted num style={{ width: 18 }}>{i + 1}</T>
-                <Avatar uri={l.player.photo} name={l.player.name} size={38} />
-                <T v="label" numberOfLines={1} style={{ flex: 1 }}>{l.player.name}</T>
-                <TeamLink team={byId.get(l.teamId)}><TeamLogo uri={byId.get(l.teamId)?.logo} size={24} /></TeamLink>
-                <T v="title" num color={colors.accent} style={{ minWidth: 48, textAlign: 'right' }}>{formatNumber(l.value, lang, 1)}</T>
-              </Card>
+    <View style={{ gap: space.md }}>
+      {STATS.map((s) => {
+        const top = leaders(loaded, s.key);
+        const max = top[0]?.value ?? 0;
+        return (
+          <Card key={s.key} style={{ gap: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.xs }}>
+              <T v="title">{t(s.label)}</T>
+              <T v="caption" muted>{t(s.hint)}</T>
+            </View>
+            {top.map((l, i) => (
+              <PressableScale key={l.player.id} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={l.player.name} onPress={() => router.push(`/player/${l.player.id}`)}>
+                <StageBar label={shortName(l.player.name)} value={l.value} max={max} display={formatNumber(l.value, lang, 1)} highlight={i === 0}
+                  left={(
+                    <View>
+                      <Avatar uri={l.player.photo} name={l.player.name} size={30} />
+                      <View style={{ position: 'absolute', right: -4, bottom: -2 }}><TeamLogo uri={byId.get(l.teamId)?.logo} size={14} /></View>
+                    </View>
+                  )} />
+              </PressableScale>
             ))}
           </Card>
-        </Section>
-      ))}
+        );
+      })}
     </View>
   );
 }

@@ -47,21 +47,21 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const away = e.is_home ? e.opponent : me;
   const homeScore = e.score ? (e.is_home ? e.score.team : e.score.opponent) : null;
   const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
-  const tint = e.result === 'W' ? colors.positiveBg : e.result === 'L' ? colors.negativeBg : colors.surface;
-  const resColor = e.result === 'W' ? colors.positive : colors.negative;
+  const resColor = e.result === 'W' ? colors.onAccent : colors.textMuted;
+  const resBg = e.result === 'W' ? colors.accentFill : colors.surfaceAlt;
   return (
     <View style={{ height: ROW_H, paddingVertical: 4 }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: tint, paddingHorizontal: space.md }}
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: space.md }}
         accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}>
         <View style={{ width: 62 }}>
           <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined })}</T>
           <T v="label" num numberOfLines={1}>{formatDate(e.date, lang, { weekday: undefined })}</T>
-          <T v="caption" num color={colors.accent}>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
+          <T v="caption" num muted>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
         </View>
         <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} me={me} /><TeamLine team={away} score={awayScore} me={me} /></View>
         <View style={{ alignItems: 'center', gap: 4, width: 30 }}>
-          <Badge text={e.is_home ? t('common.homeShort') : t('common.awayShort')} color={colors.text} bg={colors.surfaceAlt} />
-          {e.result ? <T v="label" color={resColor} style={{ fontWeight: '800' }}>{e.result === 'W' ? t('common.win') : t('common.loss')}</T> : null}
+          {e.result ? <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: resBg, alignItems: 'center', justifyContent: 'center' }}><T v="label" color={resColor}>{e.result === 'W' ? t('common.win') : t('common.loss')}</T></View> : null}
+          <T v="tiny" muted>{e.is_home ? t('common.homeShort') : t('common.awayShort')}</T>
         </View>
       </View>
     </View>

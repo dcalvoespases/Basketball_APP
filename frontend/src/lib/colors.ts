@@ -13,9 +13,10 @@ export function signed(value: number | null | undefined): string {
   return value > 0 ? `+${n}` : n;
 }
 
-// Sequential, colour-blind safe ramps (lightness falls monotonically, so order reads even without hue).
-const FG_RAMP = ['#FFF3C4', '#FDC66A', '#F58A3B', '#D8432A', '#8E1B1B'];
-const VOL_RAMP = ['#E4EEFB', '#B6D0F2', '#7DA8E3', '#4577C4', '#1F4A94'];
+// Sequential ramps whose lightness falls monotonically, so the order reads even without hue:
+// shooting % in ACB orange (pale peach to burnt orange), volume in a neutral grey.
+const FG_RAMP = ['#FFF1E6', '#FFC79E', '#FF8A3D', '#D9480F', '#6B2007'];
+const VOL_RAMP = ['#EDEBE8', '#C9C5BF', '#97918A', '#5C5752', '#262321'];
 export const FG_DOMAIN = { low: 20, high: 70 };
 
 const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
@@ -43,7 +44,7 @@ export const VOL_SWATCHES = [0, 0.25, 0.5, 0.75, 1].map((t) => ramp(VOL_RAMP, t)
 export function readableOn(bg: string): string {
   const [r, g, b] = hex(bg).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.3 ? '#1B1F27' : '#FFFFFF';
+  return lum > 0.3 ? '#0A0A0A' : '#FFFFFF';
 }
 
 /** Blend colour a towards b (t=0 gives a, t=1 gives b); both #rrggbb. */

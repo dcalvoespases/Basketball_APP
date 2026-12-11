@@ -5,8 +5,9 @@
   },
   "tabs": {
     "standings": "Clasificación",
-    "info": "General",
-    "news": "Noticias"
+    "news": "Noticias",
+    "today": "Hoy",
+    "calendar": "Calendario"
   },
   "common": {
     "retry": "Reintentar",
@@ -48,13 +49,17 @@
     "streak": "Racha",
     "favorite": "Equipo favorito",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} victorias, {{losses}} derrotas, diferencia de puntos {{pm}}",
-    "legend": "PJ partidos jugados, G ganados, P perdidos, +/- puntos a favor menos en contra",
+    "legend": "G ganados, P perdidos, +/- puntos a favor menos en contra",
     "nextMatches": "Próximos partidos",
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rey",
     "zoneRelegation": "Descenso",
     "copaNote": "Copa: anfitrión {{host}} más los {{n}} mejores equipos tras la jornada {{round}} (provisional hasta entonces).",
-    "homeAway": "Local {{h}} · Visitante {{a}}"
+    "homeAway": "Local {{h}} · Visitante {{a}}",
+    "subtitle": "Los {{playoffs}} primeros van al playoff, los {{down}} últimos descienden",
+    "table": "Tabla",
+    "playoffLine": "línea de playoff",
+    "relegationLine": "línea de descenso"
   },
   "info": {
     "title": "General",
@@ -81,7 +86,10 @@
     "leadersPoints": "Puntos",
     "leadersRebounds": "Rebotes",
     "leadersAssists": "Asistencias",
-    "loadingLeaders": "Cargando todas las plantillas..."
+    "loadingLeaders": "Cargando todas las plantillas...",
+    "leadersPointsHint": "por partido",
+    "leadersReboundsHint": "por partido",
+    "leadersAssistsHint": "por partido"
   },
   "event": {
     "match_start": "Salto inicial",
@@ -110,7 +118,8 @@
     "reb": "REB",
     "ast": "AST",
     "injured": "Lesionado",
-    "open": "Abrir {{team}}"
+    "open": "Abrir {{team}}",
+    "streak": "Racha {{s}}"
   },
   "player": {
     "plusMinus": "+/- por partido",
@@ -152,7 +161,17 @@
     "games": "Partidos",
     "age": "{{n}} años",
     "tabStats": "Estadísticas",
-    "tabNews": "Noticias"
+    "tabNews": "Noticias",
+    "ppg": "Puntos por partido",
+    "bestAt": "Lo mejor: {{stat}}",
+    "radarHint": "Perfil de la temporada comparado con el nivel top de la ACB",
+    "radarBench": "Anillo completo = nivel top ACB ({{pts}} pts, {{reb}} reb, {{ast}} ast por partido)",
+    "seasonHint": "Promedios por partido",
+    "shooting": "Tiro",
+    "shootingHint": "Porcentaje de tiros anotados",
+    "attemptsLine": "{{two}} tiros de dos y {{three}} triples intentados por partido",
+    "pointsByGame": "Puntos por partido",
+    "bestGame": "Mejor: {{n}} contra {{opp}}"
   },
   "stat": {
     "pts": "PTS",
@@ -167,7 +186,8 @@
     "ft": "TL%",
     "gp": "PJ",
     "to": "PER",
-    "pm": "+/-"
+    "pm": "+/-",
+    "fg2": "T2%"
   },
   "settings": {
     "title": "Ajustes",
@@ -213,6 +233,45 @@
     "injury": "Lesiones",
     "transfer": "Fichajes",
     "general": "General",
-    "empty": "No hay noticias en esta categoría"
+    "empty": "No hay noticias en esta categoría",
+    "subtitle": "{{n}} noticias de todos los equipos"
+  },
+  "today": {
+    "title": "Hoy",
+    "gamesToday_one": "{{count}} partido",
+    "gamesToday_other": "{{count}} partidos",
+    "nextDay": "Hoy no hay partidos. Próxima jornada: {{day}}",
+    "latest": "Lo último"
+  },
+  "calendar": {
+    "title": "Calendario",
+    "final": "Final",
+    "prevWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "dayCount": "{{done}} de {{total}} jugados",
+    "noGames": "Sin partidos este día",
+    "restDay": "Día de descanso en la liga",
+    "nextGameDay": "Ir al próximo día con partidos"
+  },
+  "insight": {
+    "inPlayoffs_one": "En puestos de playoff, {{count}} victoria por encima del 9.º",
+    "inPlayoffs_other": "En puestos de playoff, {{count}} victorias por encima del 9.º",
+    "inPlayoffsLevel": "En puestos de playoff, empatado a victorias con el 9.º",
+    "outPlayoffs_one": "Fuera del playoff, a {{count}} victoria del 8.º",
+    "outPlayoffs_other": "Fuera del playoff, a {{count}} victorias del 8.º",
+    "outPlayoffsLevel": "Fuera del playoff, empatado a victorias con el 8.º",
+    "inRelegation_one": "En puestos de descenso, a {{count}} victoria de la salvación",
+    "inRelegation_other": "En puestos de descenso, a {{count}} victorias de la salvación",
+    "inRelegationLevel": "En puestos de descenso, empatado a victorias con la salvación",
+    "winShare": "Ha ganado el {{pct}}% de los partidos",
+    "wins": "ganados",
+    "season": "Liga regular",
+    "roundsOf": "{{done}} de {{total}} jornadas",
+    "rounds": "jornadas",
+    "copaIn_one": "El corte de la Copa del Rey es tras la jornada {{round}}: falta {{count}} jornada",
+    "copaIn_other": "El corte de la Copa del Rey es tras la jornada {{round}}: faltan {{count}} jornadas",
+    "seasonLeft_one": "Falta {{count}} jornada para el playoff",
+    "seasonLeft_other": "Faltan {{count}} jornadas para el playoff",
+    "pickTeam": "Elige un equipo favorito en Ajustes para seguirlo aquí"
   }
 }

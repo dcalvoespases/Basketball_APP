@@ -5,8 +5,9 @@
   },
   "tabs": {
     "standings": "Standings",
-    "info": "General",
-    "news": "News"
+    "news": "News",
+    "today": "Today",
+    "calendar": "Calendar"
   },
   "common": {
     "retry": "Try again",
@@ -48,13 +49,17 @@
     "streak": "Streak",
     "favorite": "Favorite team",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} wins, {{losses}} losses, point difference {{pm}}",
-    "legend": "GP games played, W wins, L losses, +/- points scored minus conceded",
+    "legend": "W wins, L losses, +/- points scored minus conceded",
     "nextMatches": "Next matches",
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rey",
     "zoneRelegation": "Relegation",
     "copaNote": "Copa: host {{host}} plus the {{n}} best teams after round {{round}} (provisional until then).",
-    "homeAway": "Home {{h}} · Away {{a}}"
+    "homeAway": "Home {{h}} · Away {{a}}",
+    "subtitle": "Top {{playoffs}} reach the playoffs, bottom {{down}} go down",
+    "table": "Table",
+    "playoffLine": "playoff line",
+    "relegationLine": "relegation line"
   },
   "info": {
     "title": "General",
@@ -81,7 +86,10 @@
     "leadersPoints": "Points",
     "leadersRebounds": "Rebounds",
     "leadersAssists": "Assists",
-    "loadingLeaders": "Loading all rosters..."
+    "loadingLeaders": "Loading all rosters...",
+    "leadersPointsHint": "per game",
+    "leadersReboundsHint": "per game",
+    "leadersAssistsHint": "per game"
   },
   "event": {
     "match_start": "Tip-off",
@@ -110,7 +118,8 @@
     "reb": "REB",
     "ast": "AST",
     "injured": "Injured",
-    "open": "Open {{team}}"
+    "open": "Open {{team}}",
+    "streak": "Streak {{s}}"
   },
   "player": {
     "plusMinus": "+/- per game",
@@ -152,7 +161,17 @@
     "games": "Games",
     "age": "{{n}} years",
     "tabStats": "Stats",
-    "tabNews": "News"
+    "tabNews": "News",
+    "ppg": "Points per game",
+    "bestAt": "Strongest at {{stat}}",
+    "radarHint": "Season profile compared with top ACB levels",
+    "radarBench": "Full ring = top ACB level ({{pts}} pts, {{reb}} reb, {{ast}} ast per game)",
+    "seasonHint": "Averages per game",
+    "shooting": "Shooting",
+    "shootingHint": "Share of shots made",
+    "attemptsLine": "{{two}} two-point and {{three}} three-point attempts per game",
+    "pointsByGame": "Points by game",
+    "bestGame": "Best: {{n}} vs {{opp}}"
   },
   "stat": {
     "pts": "PTS",
@@ -167,7 +186,8 @@
     "ft": "FT%",
     "gp": "GP",
     "to": "TO",
-    "pm": "+/-"
+    "pm": "+/-",
+    "fg2": "2P%"
   },
   "settings": {
     "title": "Settings",
@@ -213,6 +233,45 @@
     "injury": "Injuries",
     "transfer": "Transfers",
     "general": "General",
-    "empty": "No news in this category"
+    "empty": "No news in this category",
+    "subtitle": "{{n}} stories from every team"
+  },
+  "today": {
+    "title": "Today",
+    "gamesToday_one": "{{count}} game",
+    "gamesToday_other": "{{count}} games",
+    "nextDay": "No games today. Next game day: {{day}}",
+    "latest": "Latest"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "final": "Final",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "dayCount": "{{done}} of {{total}} played",
+    "noGames": "No games this day",
+    "restDay": "Rest day in the league",
+    "nextGameDay": "Go to the next game day"
+  },
+  "insight": {
+    "inPlayoffs_one": "In the playoff places, {{count}} win clear of 9th",
+    "inPlayoffs_other": "In the playoff places, {{count}} wins clear of 9th",
+    "inPlayoffsLevel": "In the playoff places, level on wins with 9th",
+    "outPlayoffs_one": "Outside the playoffs, {{count}} win behind 8th",
+    "outPlayoffs_other": "Outside the playoffs, {{count}} wins behind 8th",
+    "outPlayoffsLevel": "Outside the playoffs, level on wins with 8th",
+    "inRelegation_one": "In the relegation places, {{count}} win from safety",
+    "inRelegation_other": "In the relegation places, {{count}} wins from safety",
+    "inRelegationLevel": "In the relegation places, level on wins with safety",
+    "winShare": "Won {{pct}}% of games",
+    "wins": "won",
+    "season": "Regular season",
+    "roundsOf": "{{done}} of {{total}} rounds",
+    "rounds": "rounds",
+    "copaIn_one": "The Copa del Rey line is drawn after round {{round}}: {{count}} round to go",
+    "copaIn_other": "The Copa del Rey line is drawn after round {{round}}: {{count}} rounds to go",
+    "seasonLeft_one": "{{count}} round left before the playoffs",
+    "seasonLeft_other": "{{count}} rounds left before the playoffs",
+    "pickTeam": "Pick a favorite team in Settings to follow it here"
   }
 }

@@ -51,12 +51,15 @@ export function RefreshButton({ refresh }: { refresh: RefreshControlProps }) {
 }
 
 /** Title bar used by the three tab screens (they have no native header). */
-export function TabHeader({ title, refresh }: { title: string; refresh?: RefreshControlProps }) {
+export function TabHeader({ title, subtitle, refresh }: { title: string; subtitle?: string; refresh?: RefreshControlProps }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: insets.top + space.sm, paddingBottom: space.xs }}>
       <View style={{ width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingLeft: space.lg, paddingRight: space.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="display" accessibilityRole="header">{title}</T>
+        <View style={{ flexShrink: 1 }}>
+          <T v="display" accessibilityRole="header" numberOfLines={1} style={{ textTransform: 'uppercase' }}>{title}</T>
+          {subtitle ? <T v="caption" muted numberOfLines={2}>{subtitle}</T> : null}
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           {refresh ? <RefreshButton refresh={refresh} /> : null}
           <SettingsButton />
@@ -112,11 +115,10 @@ export function Pullable({ refresh, children }: { refresh?: RefreshControlProps;
 }
 
 export function Page({ children, refresh }: { children: ReactNode; refresh?: RefreshControlProps }) {
-  const { colors } = useTheme();
   return (
     <Pullable refresh={refresh}>
       <ScrollView style={{ flex: 1 }} {...bouncy} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: 120, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.lg, paddingBottom: 130, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </Pullable>

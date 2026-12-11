@@ -55,3 +55,9 @@ export function ageFromBirth(raw: string | null | undefined, now: number = Date.
   if (today.getUTCMonth() + 1 < Number(m[2]) || (today.getUTCMonth() + 1 === Number(m[2]) && today.getUTCDate() < Number(m[1]))) age -= 1;
   return age;
 }
+
+/** Surname for a tight row, keeping suffixes with it: "Kendrick Perry Jr." -> "Perry Jr.". */
+export function shortName(name: string): string {
+  const w = name.trim().split(/\s+/);
+  return /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length - 1] ?? '') && w.length > 2 ? w.slice(-2).join(' ') : w[w.length - 1] ?? name;
+}
