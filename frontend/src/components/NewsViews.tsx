@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { ApiEvent, NewsItem } from '@/api/types';
 import { timeAgo } from '@/lib/format';
@@ -11,31 +11,31 @@ import { radius, space } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 import { TeamLink } from './TeamLink';
+import { PressableScale } from './motion';
 import { Card, openLink, T, TeamLogo } from './ui';
 
+/** A story as a line of print on the page: no box, just a rule under it. */
 export function NewsRow({ n }: { n: NewsItem }) {
   const lang = useLang();
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const badgeColor = n.category === 'injury' ? colors.negative : n.category === 'transfer' ? colors.accent : colors.textMuted;
+  const catColor = n.category === 'injury' ? colors.negative : colors.text;
   return (
-    <Card onPress={() => openLink(n.link)} label={`${n.title}. ${n.source}`} style={{ flexDirection: 'row', gap: space.md, padding: space.md }}>
+    <PressableScale accessibilityRole="link" accessibilityLabel={`${n.title}. ${n.source}`} onPress={() => openLink(n.link)}
+      style={{ flexDirection: 'row', gap: space.md, paddingVertical: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.rule }}>
       <View style={{ flex: 1, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T v="tiny" color={badgeColor}>{n.category_label.toUpperCase()}</T>
-          <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{n.source} · {timeAgo(n.published_at, lang)}</T>
-        </View>
-        <T v="heading" numberOfLines={3} style={{ fontSize: 15, lineHeight: 21 }}>{n.title}</T>
+        <T v="caption" muted numberOfLines={1}><T v="caption" color={catColor} style={{ fontWeight: '700' }}>{n.category_label}</T>  {n.source} · {timeAgo(n.published_at, lang)}</T>
+        <T v="title" numberOfLines={4} style={{ fontSize: 22, lineHeight: 25 }}>{n.title}</T>
         {n.teams.length > 0 && (
-          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-            {n.teams.slice(0, 3).map((tm) => <TeamLink key={tm.id} team={tm}><TeamLogo uri={tm.logo} size={20} /></TeamLink>)}
+          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center', marginTop: 2 }}>
+            {n.teams.slice(0, 3).map((tm) => <TeamLink key={tm.id} team={tm}><TeamLogo uri={tm.logo} size={22} /></TeamLink>)}
             <Icon name="external" size={14} color={colors.textMuted} />
             <T v="caption" muted>{t('common.openSource')}</T>
           </View>
         )}
       </View>
-      {n.image ? <Image source={{ uri: n.image }} style={{ width: 84, height: 84, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt }} contentFit="cover" transition={150} accessibilityLabel="" /> : null}
-    </Card>
+      {n.image ? <Image source={{ uri: n.image }} style={{ width: 88, height: 88, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt }} contentFit="cover" transition={150} accessibilityLabel="" /> : null}
+    </PressableScale>
   );
 }
 
@@ -45,13 +45,12 @@ export function NewsHero({ n }: { n: NewsItem }) {
   const { colors } = useTheme();
   if (!n.image) return <NewsRow n={n} />;
   return (
-    <Card onPress={() => openLink(n.link)} label={`${n.title}. ${n.source}`} flat style={{ padding: 0, height: 260, justifyContent: 'flex-end' }}>
+    <Card onPress={() => openLink(n.link)} label={`${n.title}. ${n.source}`} flat style={{ padding: 0, height: 340, justifyContent: 'flex-end' }}>
       <Image source={{ uri: n.image }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.surfaceAlt }} contentFit="cover" transition={250} accessibilityLabel="" />
-      <LinearGradient colors={['transparent', 'rgba(8,10,16,0.88)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 170 }} />
+      <LinearGradient colors={['transparent', 'rgba(10,9,8,0.92)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 240 }} />
       <View style={{ padding: space.lg, gap: 6 }}>
-        <T v="tiny" color="#FFB27A">{n.category_label.toUpperCase()} · {n.source.toUpperCase()}</T>
-        <T v="title" color="#fff" numberOfLines={3}>{n.title}</T>
-        <T v="caption" color="rgba(255,255,255,0.75)">{timeAgo(n.published_at, lang)}</T>
+        <T v="caption" color="#F2EDE4" style={{ fontWeight: '700' }}>{n.category_label}  ·  {n.source}  ·  {timeAgo(n.published_at, lang)}</T>
+        <T v="display" color="#fff" numberOfLines={4} style={{ fontSize: 34, lineHeight: 36 }}>{n.title}</T>
       </View>
     </Card>
   );
@@ -62,20 +61,23 @@ const EVENT_ICON: Record<string, IconName> = { match_start: 'ball', quarter_end:
 export function EventRow({ e }: { e: ApiEvent }) {
   const lang = useLang();
   const { colors } = useTheme();
-  const color = e.type === 'injury' ? colors.negative : e.type === 'trade' || e.type === 'top_player' ? colors.accent : colors.text;
+  const color = e.type === 'injury' ? colors.negative : colors.text;
   const link = typeof e.data.link === 'string' ? e.data.link : null;
+  const row = { flexDirection: 'row', gap: space.md, alignItems: 'center', paddingVertical: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.rule } as const;
   const body = (
-    <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', }}>
+    <>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={EVENT_ICON[e.type] ?? 'ball'} size={18} color={color} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="label" numberOfLines={2}>{e.title}</T>
-        <T v="body" muted numberOfLines={2} style={{ fontSize: 14 }}>{e.body}</T>
+        <T v="heading" numberOfLines={2}>{e.title}</T>
+        <T v="body" muted numberOfLines={2} style={{ fontSize: 14, lineHeight: 20 }}>{e.body}</T>
         <T v="caption" muted>{e.data.source ? `${e.data.source} · ` : ''}{timeAgo(e.created_at, lang)}</T>
       </View>
-      {e.team ? <TeamLink team={e.team}><TeamLogo uri={e.team.logo} size={28} /></TeamLink> : null}
-    </View>
+      {e.team ? <TeamLink team={e.team}><TeamLogo uri={e.team.logo} size={30} /></TeamLink> : null}
+    </>
   );
-  return link ? <Card onPress={() => openLink(link)} label={`${e.title}. ${e.body}`}>{body}</Card> : <Card>{body}</Card>;
+  return link
+    ? <PressableScale accessibilityRole="link" accessibilityLabel={`${e.title}. ${e.body}`} onPress={() => openLink(link)} style={row}>{body}</PressableScale>
+    : <View style={row}>{body}</View>;
 }

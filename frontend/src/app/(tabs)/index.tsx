@@ -20,36 +20,34 @@ import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space, touch } from '@/theme/tokens';
 
-const NUM = 23;
-
 function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone; form: ('W' | 'L')[]; favorite: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const pm = signed(s.plus_minus);
-  const bar = zone?.relegation ? colors.negative : zone?.playoffs ? colors.positive : 'transparent';
+  const posColor = zone?.relegation ? colors.negative : zone?.playoffs ? colors.text : colors.textMuted;
   return (
     <PressableScale scaleTo={0.99} onPress={onPress} accessibilityRole="button"
       accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
       style={[styles.row, { backgroundColor: favorite ? colors.accentSoft : undefined }]}>
       <View style={[styles.pos, zone?.copa && { backgroundColor: colors.accentFill }]}>
-        <T v="label" num style={{ fontWeight: '700' }} color={zone?.copa ? colors.onAccent : bar === 'transparent' ? colors.textMuted : bar}>{s.position}</T>
+        <T v="title" num color={zone?.copa ? colors.onAccent : posColor}>{s.position}</T>
       </View>
-      <TeamLogo uri={s.team.logo} size={36} />
+      <TeamLogo uri={s.team.logo} size={38} />
       <View style={{ flex: 1, gap: 3 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
-          {favorite && <Icon name="star" size={13} color={colors.accent} filled />}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <T v="heading" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
+          {favorite && <Icon name="star" size={13} color={colors.text} filled />}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <FormDots form={form} />
           {s.streak.type && s.streak.count ? <T v="tiny" muted num>{s.streak.type}{s.streak.count}</T> : null}
         </View>
-        <T v="tiny" muted num numberOfLines={1}>{`${t('common.homeShort')} ${s.home.wins}-${s.home.losses}  ·  ${t('common.awayShort')} ${s.away.wins}-${s.away.losses}`}</T>
+        <T v="tiny" muted num numberOfLines={1}>{`${s.played} ${t('standings.played')} · ${t('common.homeShort')} ${s.home.wins}-${s.home.losses} · ${t('common.awayShort')} ${s.away.wins}-${s.away.losses}`}</T>
       </View>
-      <T v="label" num muted style={styles.num}>{s.played}</T>
-      <T v="heading" num style={styles.num}>{s.wins}</T>
-      <T v="label" num muted style={styles.num}>{s.losses}</T>
-      <T v="label" num color={plusMinusColor(s.plus_minus, colors)} style={styles.pm}>{pm}</T>
+      <View style={styles.rec}>
+        <T v="title" num style={{ fontSize: 30, lineHeight: 32 }}>{s.wins}<T v="title" num muted style={{ fontSize: 30, lineHeight: 32 }}>–{s.losses}</T></T>
+        <T v="label" num color={plusMinusColor(s.plus_minus, colors)}>{pm}</T>
+      </View>
     </PressableScale>
   );
 }
@@ -110,12 +108,8 @@ export default function StandingsScreen() {
             <View>
               <Card style={{ padding: 0, paddingBottom: space.sm, overflow: 'hidden' }}>
                 <View style={styles.head}>
-                  <T v="tiny" muted style={{ width: 24 + 8 }}>{t('standings.position')}</T>
-                  <T v="tiny" muted style={{ flex: 1, marginLeft: 36 + 8 }}>{t('standings.team')}</T>
-                  <T v="tiny" muted style={styles.num}>{t('standings.played')}</T>
-                  <T v="tiny" muted style={styles.num}>{t('standings.wins')}</T>
-                  <T v="tiny" muted style={styles.num}>{t('standings.losses')}</T>
-                  <T v="tiny" muted style={styles.pm}>{t('standings.plusMinus')}</T>
+                  <T v="caption" muted style={{ flex: 1, marginLeft: 36 + 38 + space.sm * 2 }}>{t('standings.team')}</T>
+                  <T v="caption" muted style={styles.rec}>{`${t('standings.wins')}–${t('standings.losses')}  ${t('standings.plusMinus')}`}</T>
                 </View>
                 {standings.data.map((s, i) => (
                   <Animated.View key={s.team.id} entering={enter(i)}>
@@ -136,7 +130,6 @@ export default function StandingsScreen() {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, minHeight: touch + 24 },
-  pos: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  num: { width: NUM, textAlign: 'center' },
-  pm: { width: 38, textAlign: 'right' },
+  pos: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  rec: { width: 72, alignItems: 'flex-end' },
 });

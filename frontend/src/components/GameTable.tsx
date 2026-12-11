@@ -21,8 +21,8 @@ export function GameTable({ games }: { games: GameRow[] }) {
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: space.sm }}>
-        <T v="tiny" muted style={{ flex: 1 }}>{t('player.cols.opp').toUpperCase()}</T>
-        {head(t('player.cols.result').toUpperCase(), W.res)}{head(t('stat.min'), W.min)}{head(t('stat.pts'), W.num)}
+        <T v="tiny" muted style={{ flex: 1 }}>{t('player.cols.opp')}</T>
+        {head(t('player.cols.result'), W.res)}{head(t('stat.min'), W.min)}{head(t('stat.pts'), W.num)}
         {head(t('stat.reb'), W.num)}{head(t('stat.ast'), W.num)}{head(t('stat.pm'), W.pm)}
       </View>
       {games.map((g) => (

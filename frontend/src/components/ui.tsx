@@ -9,7 +9,7 @@ import { TODO_MARKER } from '@/api/types';
 import { mix } from '@/lib/colors';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
-import { elevation, radius, space, tabular, touch, type } from '@/theme/tokens';
+import { elevation, FACES, radius, space, tabular, touch, type } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './motion';
@@ -20,7 +20,14 @@ export function T({ v = 'body', muted, color, num, style, ...rest }: TextProps &
   v?: Variant; muted?: boolean; color?: string; num?: boolean;
 }) {
   const { colors } = useTheme();
-  return <Text maxFontSizeMultiplier={1.3} {...rest} style={[type[v] as TextStyle, { color: color ?? (muted ? colors.textMuted : colors.text) }, num && tabular, style]} />;
+  const { face, ...base } = type[v];
+  const flat = StyleSheet.flatten([base, style]) as TextStyle;
+  const w = String(flat.fontWeight ?? '400');
+  const table: Record<string, string> = FACES[face];
+  const weights = Object.keys(table).map(Number);
+  const want = Number(w === 'bold' ? 700 : w === 'normal' ? 400 : w);
+  const pick = weights.reduce((best, c) => (Math.abs(c - want) < Math.abs(best - want) || (Math.abs(c - want) === Math.abs(best - want) && c > best) ? c : best), weights[0]);
+  return <Text maxFontSizeMultiplier={1.3} {...rest} style={[flat, { fontFamily: table[String(pick)], fontWeight: undefined, color: color ?? (muted ? colors.textMuted : colors.text) }, num && tabular]} />;
 }
 
 /** Renders backend text, or the "TO DO: SEARCH INFORMATION" marker muted and italic. */
@@ -250,7 +257,7 @@ export function StatTile({ label, value, filled, big }: { label: string; value: 
     <View style={{ flex: 1, borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: filled ? colors.accentFill : colors.border, backgroundColor: colors.surface }}>
       {filled ? <LinearGradient colors={[colors.accentFill, colors.accentFill]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} /> : null}
       <View style={{ paddingVertical: big ? space.lg : space.md, alignItems: 'center', gap: 2 }}>
-        <T num color={fg} style={{ fontSize: big ? 40 : 22, fontWeight: big ? '300' : '600', lineHeight: big ? 44 : 26, letterSpacing: big ? -1.2 : -0.3 }}>{value}</T>
+        <T v="numeral" num color={fg} style={{ fontSize: big ? 58 : 30, lineHeight: big ? 58 : 30 }}>{value}</T>
         <T v={big ? 'label' : 'tiny'} color={filled ? colors.onAccent : colors.textMuted}>{label}</T>
       </View>
     </View>

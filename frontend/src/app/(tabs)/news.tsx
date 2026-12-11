@@ -31,9 +31,9 @@ export default function NewsScreen() {
           : !news.data ? <ErrorState onRetry={() => news.refetch()} />
           : !first ? <EmptyState text={t('news.empty')} />
           : (
-            <View style={{ gap: space.md }}>
+            <View>
               <NewsHero n={first} />
-              {rest.map((n) => <NewsRow key={n.id} n={n} />)}
+              <View style={{ marginTop: space.sm }}>{rest.map((n) => <NewsRow key={n.id} n={n} />)}</View>
             </View>
           )}
         <OfflineNotice offline={news.isError && !!news.data} />

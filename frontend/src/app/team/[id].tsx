@@ -50,7 +50,7 @@ export default function TeamScreen() {
                   {d.standing ? (
                     <>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                        <T v="numeral" num style={{ fontSize: 32, lineHeight: 36 }}>{d.standing.wins}-{d.standing.losses}</T>
+                        <T v="numeral" num style={{ fontSize: 58, lineHeight: 58 }}>{d.standing.wins}-{d.standing.losses}</T>
                         <Pill strong text={`#${d.standing.position}`} />
                       </View>
                       <View style={{ flexDirection: 'row', gap: space.sm }}>

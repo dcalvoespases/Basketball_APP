@@ -61,7 +61,7 @@ export function MatchStripCard({ m }: { m: Match }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <Card style={{ width: 210, gap: space.sm }}>
+    <Card style={{ width: 244, gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         {status.live ? <Badge text={t('info.live')} color="#fff" bg={colors.negative} /> : <T v="tiny" muted>{t('common.roundShort', { n: m.round })}</T>}
         <T v="caption" num color={status.color}>{status.label}</T>
@@ -114,7 +114,7 @@ export function UpcomingCard({ m }: { m: Match }) {
       </View>
       {renderTeam(m.home.team, 'home')}
       {renderTeam(m.away.team, 'away')}
-      <T v="tiny" muted>{t('common.round', { n: m.round }).toUpperCase()}</T>
+      <T v="tiny" muted>{t('common.round', { n: m.round })}</T>
     </Card>
   );
 }

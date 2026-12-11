@@ -19,7 +19,7 @@ function Side({ team, standing, side }: { team: TeamBrief | null; standing?: Sta
       <TeamLogo uri={team?.logo} size={52} />
       <T v="label" numberOfLines={1} style={{ textAlign: 'center' }}>{team?.short_name}</T>
       {standing ? <T v="caption" muted num>#{standing.position} · {standing.wins}-{standing.losses}</T> : null}
-      <Badge text={t(side === 'home' ? 'common.home' : 'common.away').toUpperCase()} color={colors.text} bg={colors.surfaceAlt} />
+      <Badge text={t(side === 'home' ? 'common.home' : 'common.away')} color={colors.text} bg={colors.surfaceAlt} />
     </TeamLink>
   );
 }
@@ -36,7 +36,7 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
   return (
     <Card style={{ gap: space.md, borderColor: colors.accent }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <T v="tiny" color={colors.accent}>{t('info.nextMatch').toUpperCase()}</T>
+        <T v="tiny" color={colors.accent}>{t('info.nextMatch')}</T>
         <T v="caption" muted num>{t('common.roundShort', { n: next.round })}{next.date ? ` · ${formatDate(next.date, lang)}` : ''}{next.time ? ` · ${next.time}` : ''}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>

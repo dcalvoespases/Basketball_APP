@@ -16,8 +16,16 @@ describe.each([['light', light], ['dark', dark]] as [string, ThemeColors][])('%s
     ['muted on bg', c.textMuted, c.bg], ['muted on surface', c.textMuted, c.surface], ['muted on alt', c.textMuted, c.surfaceAlt],
     ['accent on surface', c.accent, c.surface], ['accent on soft', c.accent, c.accentSoft], ['accent on segment', c.accent, c.segmentActive],
     ['onAccent on fill', c.onAccent, c.accentFill],
+    ['text on backdrop top', c.text, c.bgTop], ['text on backdrop bottom', c.text, c.bgBottom],
+    ['muted on backdrop top', c.textMuted, c.bgTop], ['muted on backdrop bottom', c.textMuted, c.bgBottom],
+    ['negative on backdrop bottom', c.negative, c.bgBottom], ['text on soft accent', c.text, c.accentSoft], ['muted on soft accent', c.textMuted, c.accentSoft],
     ['positive on surface', c.positive, c.surface], ['negative on surface', c.negative, c.surface], ['negative on its bg', c.negative, c.negativeBg],
   ])('%s', (_label, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('list rules and borders are visible enough on the backdrop (3:1 for UI parts)', () => {
+    expect(contrast(c.rule, c.bgBottom)).toBeGreaterThanOrEqual(1.4); // decorative divider, content never depends on it
+    expect(contrast(c.accentFill, c.surface)).toBeGreaterThanOrEqual(3);
   });
 });

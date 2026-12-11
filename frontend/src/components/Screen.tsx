@@ -115,7 +115,7 @@ export function Page({ children, refresh }: { children: ReactNode; refresh?: Ref
   const { colors } = useTheme();
   return (
     <Pullable refresh={refresh}>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} {...bouncy} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
+      <ScrollView style={{ flex: 1 }} {...bouncy} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
         contentContainerStyle={{ padding: space.lg, paddingBottom: 120, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>

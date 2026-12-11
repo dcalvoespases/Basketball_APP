@@ -120,7 +120,7 @@ export default function PlayerScreen() {
         {hasNews ? <View style={{ marginTop: space.lg }}><Segmented<'stats' | 'news'> value={tab} onChange={setTab} options={[
           { key: 'stats', label: t('player.tabStats') }, { key: 'news', label: t('player.tabNews') }]} /></View> : null}
 
-        {showNews ? <View style={{ marginTop: space.lg, gap: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
+        {showNews ? <View style={{ marginTop: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
         <Section title={t('player.season')}>{avg ? <PlayerStats s={avg} /> : <EmptyState text={t('player.noStats')} />}</Section>
 
         <Section title={`${t('player.zones')} · ${t('player.totalShots', { n: p.hot_zones.total_shots })}`}>

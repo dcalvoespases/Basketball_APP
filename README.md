@@ -7,7 +7,7 @@ A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa):
 ## Technologies
 
 - Backend (`backend/`): Python 3.12+, FastAPI, httpx, SQLite (standard library), asyncio background jobs, pytest.
-- Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (shot court), expo-notifications, Jest. One codebase for Android, iOS and web.
+- Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (shot court), Big Shoulders Display + Instrument Sans fonts (bundled, no network), expo-notifications, Jest. One codebase for Android, iOS and web.
 - Data: acb.com public pages (Next.js payloads) and public RSS feeds. No private API and no keys.
 - Notifications: Expo push service (no secret needed).
 - Packaging: multi-stage Docker image, Docker Compose.

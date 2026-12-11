@@ -27,6 +27,9 @@ export type ThemeColors = {
   court: string;
   heroFrom: string; // gradient of the highlighted cards
   heroTo: string;
+  rule: string; // hairline between list rows
+  bgTop: string; // page backdrop gradient
+  bgBottom: string;
 };
 
 export const light: ThemeColors = {
@@ -52,6 +55,9 @@ export const light: ThemeColors = {
   court: '#EADFCB',
   heroFrom: '#EBE3D5',
   heroTo: '#FFFFFF',
+  rule: '#BFB5A0',
+  bgTop: '#F7F2E8',
+  bgBottom: '#EAE2D2',
 };
 
 export const dark: ThemeColors = {
@@ -77,6 +83,9 @@ export const dark: ThemeColors = {
   court: '#26231F',
   heroFrom: '#2A2622',
   heroTo: '#181716',
+  rule: '#3A3631',
+  bgTop: '#131211',
+  bgBottom: '#0A0909',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
@@ -91,20 +100,21 @@ export const elevation = {
   none: undefined,
 } as const;
 
-import { Platform } from 'react-native';
-
-/** Serif for headings gives the calm, editorial feel; numbers and body stay in the system sans for clean digits. */
-export const serif = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, "Times New Roman", serif' });
+/** Two voices: a condensed scoreboard face for titles and numbers, a warm grotesque for everything you read. */
+export const FACES = {
+  display: { '500': 'BigShouldersDisplay_500Medium', '600': 'BigShouldersDisplay_600SemiBold', '700': 'BigShouldersDisplay_700Bold', '800': 'BigShouldersDisplay_800ExtraBold' },
+  sans: { '400': 'InstrumentSans_400Regular', '500': 'InstrumentSans_500Medium', '600': 'InstrumentSans_600SemiBold', '700': 'InstrumentSans_700Bold' },
+} as const;
 
 export const type = {
-  display: { fontFamily: serif, fontSize: 36, fontWeight: '500', letterSpacing: -0.8 },
-  title: { fontFamily: serif, fontSize: 21, fontWeight: '600', letterSpacing: -0.3 },
-  heading: { fontSize: 16, fontWeight: '700', letterSpacing: -0.1 },
-  body: { fontSize: 15, fontWeight: '400' },
-  label: { fontSize: 13, fontWeight: '600' },
-  caption: { fontSize: 12, fontWeight: '500' },
-  tiny: { fontSize: 10, fontWeight: '600', letterSpacing: 1 },
-  numeral: { fontSize: 38, fontWeight: '300', letterSpacing: -1.2 },
+  display: { face: 'display', fontSize: 48, lineHeight: 50, fontWeight: '800', letterSpacing: -0.5 },
+  title: { face: 'display', fontSize: 27, lineHeight: 29, fontWeight: '700', letterSpacing: 0 },
+  heading: { face: 'sans', fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  body: { face: 'sans', fontSize: 15, lineHeight: 22, fontWeight: '400' },
+  label: { face: 'sans', fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  caption: { face: 'sans', fontSize: 12, lineHeight: 17, fontWeight: '500' },
+  tiny: { face: 'sans', fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 0.2 },
+  numeral: { face: 'display', fontSize: 48, lineHeight: 48, fontWeight: '700', letterSpacing: -0.5 },
 } as const;
 
 // Tabular numerals keep stat columns aligned.

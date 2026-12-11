@@ -54,7 +54,7 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: tint, paddingHorizontal: space.md }}
         accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}>
         <View style={{ width: 62 }}>
-          <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined }).toUpperCase()}</T>
+          <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined })}</T>
           <T v="label" num numberOfLines={1}>{formatDate(e.date, lang, { weekday: undefined })}</T>
           <T v="caption" num color={colors.accent}>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>
         </View>
@@ -123,7 +123,7 @@ function RosterRow({ p, onPress, last }: { p: RosterPlayer; onPress: () => void;
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T v="caption" muted num>#{p.number ?? '–'}</T>
           <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{p.position.label ?? ''}</T>
-          {p.status?.state === 'injured' ? <Badge text={t('team.injured').toUpperCase()} color={colors.negative} bg={colors.negativeBg} /> : null}
+          {p.status?.state === 'injured' ? <Badge text={t('team.injured')} color={colors.negative} bg={colors.negativeBg} /> : null}
         </View>
       </View>
       {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
@@ -162,7 +162,7 @@ export function TeamNewsTab({ teamId }: { teamId: number }) {
   if (!news.data.length) return <Page refresh={refresh}><EmptyState text={t('team.noNews')} /></Page>;
   return (
     <Pullable refresh={refresh}><FlatList {...bouncy} data={news.data} keyExtractor={(n) => String(n.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
-      contentContainerStyle={{ padding: space.lg, gap: space.sm, paddingBottom: space.xxl }}
+      contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 120 }}
       ListFooterComponent={<OfflineNotice offline={news.isError} />}
       renderItem={({ item }) => <NewsRow n={item} />} /></Pullable>
   );

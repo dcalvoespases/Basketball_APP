@@ -93,7 +93,7 @@ export default function InfoScreen() {
             {events.isPending || news.isPending ? <SkeletonRows n={5} height={92} />
               : failed ? <ErrorState onRetry={() => { events.refetch(); news.refetch(); }} />
               : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
-              : <View style={{ gap: space.sm }}>{feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} /> : <EventRow key={i.key} e={i.event} />)}</View>}
+              : <View style={{ gap: 0 }}>{feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} /> : <EventRow key={i.key} e={i.event} />)}</View>}
             <OfflineNotice offline={events.isError || news.isError} />
           </>
         )}
