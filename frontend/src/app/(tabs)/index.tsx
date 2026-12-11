@@ -1,158 +1,141 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { useAllMatches, useEvents, useLiveMatches, useNews, useStandings } from '@/api/hooks';
-import type { Match, Standing } from '@/api/types';
-import { FormStrip, RollingNumber, SegmentBar, TickRing } from '@/components/Charts';
+import { useAllMatches, useStandings } from '@/api/hooks';
+import type { Standing } from '@/api/types';
+import { FormStrip } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
-import { MatchCard } from '@/components/MatchViews';
-import { PressableScale } from '@/components/motion';
-import { NextMatchCard } from '@/components/NextMatch';
-import { EventRow, NewsRow } from '@/components/NewsViews';
+import { LeadersView } from '@/components/Leaders';
+import { enter, PressableScale } from '@/components/motion';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { useStatusLine } from '@/components/useStatusLine';
-import { Card, OfflineNotice, Section, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Card, ErrorState, OfflineNotice, Segmented, StandingsSkeleton, T, TeamLogo } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
-import { buildFeed } from '@/lib/feed';
-import { formatDate, formatNumber, madridToday } from '@/lib/format';
-import { matchDays, seasonProgress, tableStatus } from '@/lib/insights';
-import { liveOrToday, teamForm } from '@/lib/matches';
-import { useLang, usePrefs } from '@/state/prefs';
+import { plusMinusColor, signed } from '@/lib/colors';
+import { teamForm } from '@/lib/matches';
+import { standingZones, type RowZone } from '@/lib/zones';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { space, touch } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 
-/** One hero number for your team: its win share as a ring of ticks, the record inside, what it means beside it. */
-function TeamHero({ teamId, standings, matches }: { teamId: number; standings: Standing[]; matches: Match[] }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const router = useRouter();
+type Mode = 'table' | 'leaders';
+
+function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone; form: ('W' | 'L')[]; favorite: boolean; onPress: () => void }) {
   const { colors } = useTheme();
-  const line = useStatusLine();
-  const s = tableStatus(standings, teamId);
-  const row = standings.find((r) => r.team.id === teamId);
-  if (!s || !row) return null;
+  const { t } = useTranslation();
+  const pm = signed(s.plus_minus);
+  const bar = zone?.relegation ? colors.negative : zone?.playoffs ? colors.accentFill : 'transparent';
   return (
-    <Card onPress={() => router.push(`/team/${teamId}`)} label={row.team.name} style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-      <TickRing value={s.winPct} size={136} label={t('insight.winShare', { pct: formatNumber(s.winPct * 100, lang) })}>
-        <RollingNumber v="title" num value={s.winPct * 100} format={(n) => `${formatNumber(n, lang)}%`} style={{ fontSize: 22, lineHeight: 26 }} />
-        <T v="tiny" muted>{t('insight.wins')}</T>
-      </TickRing>
-      <View style={{ flex: 1, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <TeamLogo uri={row.team.logo} size={26} />
-          <T v="label" numberOfLines={1} style={{ flex: 1 }}>{row.team.short_name}</T>
+    <PressableScale scaleTo={0.99} onPress={onPress} accessibilityRole="button"
+      accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
+      style={[styles.row, favorite && { backgroundColor: colors.accentSoft }]}>
+      <View style={[styles.zoneBar, { backgroundColor: bar }]} />
+      <T v="label" num muted={!zone?.playoffs} style={{ width: 24, textAlign: 'right' }}>{s.position}</T>
+      <TeamLogo uri={s.team.logo} size={30} />
+      <View style={{ flex: 1, gap: 5 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
+          {zone?.copa ? <View style={[styles.copa, { borderColor: colors.accent }]}><T v="tiny" color={colors.accent} style={{ fontSize: 9, lineHeight: 11 }}>C</T></View> : null}
+          {favorite ? <Icon name="star" size={12} color={colors.accent} filled /> : null}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-          <T v="display" num>{s.wins}-{s.losses}</T>
-          <T v="label" color={colors.accent}>#{s.position}</T>
-        </View>
-        <T v="caption">{line(s)}</T>
-        <FormStrip form={teamForm(matches, teamId)} />
+        <FormStrip form={form} size={7} />
       </View>
-    </Card>
+      <T v="label" num style={{ width: 52, textAlign: 'right' }}>{s.wins}-{s.losses}</T>
+      <T v="caption" num color={plusMinusColor(s.plus_minus, colors)} style={{ width: 46, textAlign: 'right' }}>{pm}</T>
+    </PressableScale>
   );
 }
 
-/** How far the regular season has gone: rounds played on a tick ring (hero) or a thin bar (when your team is the hero). */
-function SeasonCard({ matches, hero }: { matches: Match[]; hero: boolean }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const p = seasonProgress(matches);
-  if (!p.total) return null;
-  const toCopa = LEAGUE_RULES.copa.cutRound - p.done;
-  const line = toCopa > 0 ? t('insight.copaIn', { count: toCopa, round: LEAGUE_RULES.copa.cutRound }) : t('insight.seasonLeft', { count: p.total - p.done });
-  if (!hero) {
-    return (
-      <Card style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <T v="label">{t('insight.season')}</T>
-          <T v="caption" num muted>{t('insight.roundsOf', { done: p.done, total: p.total })}</T>
-        </View>
-        <SegmentBar parts={[{ value: p.done, color: colors.accentFill }, { value: p.total - p.done, color: colors.track }]} />
-        <T v="caption" muted>{line}</T>
-      </Card>
-    );
-  }
+/** Thin labelled divider inside the table: where the playoff places end and the relegation places begin. */
+function Cut({ label, color }: { label: string; color: string }) {
   return (
-    <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-      <TickRing value={p.done / p.total} ticks={p.total * 2} size={136} label={t('insight.roundsOf', { done: p.done, total: p.total })}>
-        <T v="title" num style={{ fontSize: 22, lineHeight: 26 }}>{p.done}/{p.total}</T>
-        <T v="tiny" muted>{t('insight.rounds')}</T>
-      </TickRing>
-      <View style={{ flex: 1, gap: 6 }}>
-        <T v="label">{t('insight.season')}</T>
-        <T v="caption">{line}</T>
-        <T v="caption" muted>{t('insight.pickTeam')}</T>
-      </View>
-    </Card>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: 4 }} accessibilityRole="text">
+      <View style={{ flex: 1, height: 1, backgroundColor: color, opacity: 0.6 }} />
+      <T v="tiny" color={color}>{label}</T>
+      <View style={{ width: 16, height: 1, backgroundColor: color, opacity: 0.6 }} />
+    </View>
   );
 }
 
-export default function TodayScreen() {
+function Legend() {
   const { t } = useTranslation();
-  const lang = useLang();
+  const { colors } = useTheme();
+  const item = (swatch: React.ReactNode, label: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{swatch}<T v="caption" muted>{label}</T></View>
+  );
+  return (
+    <View style={{ marginTop: space.md, gap: space.sm, paddingHorizontal: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
+        {item(<View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: colors.accentFill }} />, `${t('standings.zonePlayoffs')} (1-${LEAGUE_RULES.playoffs.places})`)}
+        {item(<View style={[styles.copa, { borderColor: colors.accent }]}><T v="tiny" color={colors.accent} style={{ fontSize: 9, lineHeight: 11 }}>C</T></View>, t('standings.zoneCopa'))}
+        {item(<View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: colors.negative }} />, t('standings.zoneRelegation'))}
+        {item(<FormStrip form={['W', 'L']} size={7} />, t('standings.form'))}
+      </View>
+      <T v="caption" muted>{t('standings.copaNote', { host: LEAGUE_RULES.copa.hostName, n: LEAGUE_RULES.copa.places - 1, round: LEAGUE_RULES.copa.cutRound })}</T>
+      <T v="caption" muted>{t('standings.legend')}</T>
+    </View>
+  );
+}
+
+export default function StandingsScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useTheme();
   const { prefs } = usePrefs();
-  const matches = useAllMatches();
-  const live = useLiveMatches();
-  const events = useEvents();
-  const news = useNews();
+  const [mode, setMode] = useState<Mode>('table');
   const standings = useStandings();
-  const refresh = useRefresh([matches.refetch, live.refetch, events.refetch, news.refetch, standings.refetch]);
-
-  const today = madridToday();
-  const strip = useMemo(() => {
-    const liveNow = live.data ?? [];
-    const ids = new Set(liveNow.map((m) => m.id));
-    return [...liveNow, ...liveOrToday(matches.data ?? [], today).filter((m) => !ids.has(m.id))];
-  }, [matches.data, live.data, today]);
-  const nextDay = useMemo(() => [...matchDays(matches.data ?? []).keys()].sort().find((d) => d > today), [matches.data, today]);
-  const feed = useMemo(() => buildFeed(events.data?.events ?? [], news.data ?? [], 'all').slice(0, 8), [events.data, news.data]);
-  const fav = prefs.favoriteTeamId;
-  const ready = matches.data && standings.data;
+  const matches = useAllMatches();
+  const refresh = useRefresh([standings.refetch, matches.refetch]);
+  const forms = useMemo(() => {
+    const m = new Map<number, ('W' | 'L')[]>();
+    if (matches.data && standings.data) for (const s of standings.data) m.set(s.team.id, teamForm(matches.data, s.team.id));
+    return m;
+  }, [matches.data, standings.data]);
+  const zones = useMemo(() => standingZones(standings.data ?? []), [standings.data]);
+  const n = standings.data?.length ?? 0;
 
   return (
     <View style={{ flex: 1 }}>
-      <TabHeader title={t('today.title')} subtitle={formatDate(today, lang, { weekday: 'long', day: 'numeric', month: 'long' })} refresh={refresh} />
+      <TabHeader title={t('standings.title')} subtitle={t('standings.subtitle', { playoffs: LEAGUE_RULES.playoffs.places, down: LEAGUE_RULES.relegation.places })} refresh={refresh} />
       <Page refresh={refresh}>
-        {!ready ? <Skeleton height={168} radiusPx={22} /> : (
-          <View style={{ gap: space.md }}>
-            {fav ? <TeamHero teamId={fav} standings={standings.data} matches={matches.data} /> : null}
-            <SeasonCard matches={matches.data} hero={!fav} />
-          </View>
-        )}
-
-        <Section title={t('info.liveToday')} hint={strip.length ? t('today.gamesToday', { count: strip.length }) : undefined}>
-          {strip.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xs }} style={{ marginHorizontal: -space.xs }}>
-              {strip.map((m) => <MatchCard key={m.id} m={m} width={284} highlightTeam={fav} />)}
-            </ScrollView>
-          ) : (
-            <PressableScale accessibilityRole="button" onPress={() => router.push('/calendar')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 12, paddingHorizontal: space.lg, borderRadius: 22, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' }}>
-              <Icon name="calendar" size={18} color={colors.textMuted} />
-              <T muted style={{ flex: 1 }}>{nextDay ? t('today.nextDay', { day: formatDate(nextDay, lang, { weekday: 'long', day: 'numeric', month: 'long' }) }) : t('info.noLive')}</T>
-              <Icon name="chevron" size={18} color={colors.accent} />
-            </PressableScale>
+        <Segmented<Mode> value={mode} onChange={setMode} options={[{ key: 'table', label: t('standings.table') }, { key: 'leaders', label: t('info.leaders') }]} />
+        <View style={{ height: space.lg }} />
+        {mode === 'leaders' ? <LeadersView />
+          : standings.isPending ? <StandingsSkeleton />
+          : !standings.data ? <ErrorState onRetry={() => standings.refetch()} />
+          : (
+            <>
+              <Card style={{ padding: 0, paddingVertical: space.sm }}>
+                <View style={styles.head}>
+                  <T v="tiny" muted style={{ flex: 1, marginLeft: 24 + 30 + space.sm * 2 + 4 }}>{t('standings.team')}</T>
+                  <T v="tiny" muted style={{ width: 52, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')}`}</T>
+                  <T v="tiny" muted style={{ width: 46, textAlign: 'right' }}>{t('standings.plusMinus')}</T>
+                </View>
+                {standings.data.map((s, i) => (
+                  <Fragment key={s.team.id}>
+                    {i === n - LEAGUE_RULES.relegation.places ? <Cut label={t('standings.relegationLine')} color={colors.negative} /> : null}
+                    <Animated.View entering={enter(i)}>
+                      <Row s={s} zone={zones.get(s.team.id)} form={forms.get(s.team.id) ?? []} favorite={s.team.id === prefs.favoriteTeamId}
+                        onPress={() => router.push(`/team/${s.team.id}`)} />
+                    </Animated.View>
+                    {i === LEAGUE_RULES.playoffs.places - 1 ? <Cut label={t('standings.playoffLine')} color={colors.accent} /> : null}
+                  </Fragment>
+                ))}
+              </Card>
+              <Legend />
+              <OfflineNotice offline={standings.isError} />
+            </>
           )}
-        </Section>
-
-        {fav && ready ? (
-          <View style={{ marginTop: space.xl }}><NextMatchCard teamId={fav} matches={matches.data} standings={standings.data} /></View>
-        ) : null}
-
-        <Section title={t('today.latest')} right={(
-          <PressableScale accessibilityRole="link" onPress={() => router.push('/news')} style={{ minHeight: touch, justifyContent: 'center' }}>
-            <T v="label" color={colors.accent}>{t('common.viewAll')}</T>
-          </PressableScale>
-        )}>
-          {feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}
-        </Section>
-        <OfflineNotice offline={matches.isError || news.isError} />
       </Page>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: space.md, minHeight: 56 },
+  zoneBar: { width: 3, height: 28, borderRadius: 2, marginRight: 2 },
+  copa: { width: 15, height: 15, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+});

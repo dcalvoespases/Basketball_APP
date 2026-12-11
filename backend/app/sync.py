@@ -198,6 +198,9 @@ async def sync_player(ctx: Ctx, player_id: int) -> None:
         f"{BASE}/es/liga/jugadores/player-{player_id}?editionId={ctx.settings.edition_id}", ttl=60)
     data = parsers.parse_player_page(html)
     with session(ctx.db_path) as conn:
+        # the team roster page leaves some positions/numbers blank; the player page has them
+        if data["player"]["id"] == player_id:
+            upsert_player_basic(conn, data["player"], data["team_id"], overwrite_team=False)
         conn.execute(
             "UPDATE players SET bio_json=?, stats_json=?, stats_synced_at=? WHERE id=?",
             (json.dumps(data["bio"], ensure_ascii=False),
@@ -205,12 +208,14 @@ async def sync_player(ctx: Ctx, player_id: int) -> None:
 
 
 async def sync_players(ctx: Ctx, max_age_seconds: float | None = None) -> int:
-    """Refresh player pages, never-synced first then oldest. Returns how many were fetched."""
+    """Refresh player pages (current rosters plus anyone who played this season, e.g. players who left),
+    never-synced first then oldest. Returns how many were fetched."""
     age = max_age_seconds if max_age_seconds is not None else ctx.settings.players_seconds
     cutoff = _iso(_now() - timedelta(seconds=age))
     with session(ctx.db_path) as conn:
         ids = [r["id"] for r in conn.execute(
-            "SELECT id FROM players WHERE team_id IS NOT NULL AND (stats_synced_at IS NULL OR stats_synced_at < ?)"
+            "SELECT id FROM players WHERE (team_id IS NOT NULL OR id IN (SELECT player_id FROM player_games))"
+            " AND (stats_synced_at IS NULL OR stats_synced_at < ?)"
             " ORDER BY stats_synced_at IS NOT NULL, stats_synced_at", (cutoff,))]
     n = 0
     for pid in ids:
@@ -285,7 +290,8 @@ async def sync_match(ctx: Ctx, match_id: int) -> None:
         was_final = conn.execute("SELECT status FROM matches WHERE id=?", (match_id,)).fetchone()
         stored = store_match_details(conn, parsed)
         evs = events.compute_match_events(parsed["header"], parsed["players"], _team_names(conn))
-        events.store_match_events(conn, match_id, evs)
+        start = conn.execute("SELECT start_utc FROM matches WHERE id=?", (match_id,)).fetchone()
+        events.store_match_events(conn, match_id, evs, start["start_utc"] if start else None)
     if parsed["header"]["status"] == "FINALIZED" and not (was_final and was_final["status"] == "FINALIZED"):
         ctx.league_dirty.set()  # standings changed
     if not stored and parsed["header"]["status"] == "FINALIZED":

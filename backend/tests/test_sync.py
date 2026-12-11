@@ -109,3 +109,20 @@ def test_teams_loop_survives_an_unexpected_error(monkeypatch, settings):
         return alive
 
     assert asyncio.run(run()) and len(calls) >= 2
+
+
+def test_player_page_fills_position_missing_from_roster(seeded):
+    with session(seeded.db_path) as conn:
+        conn.execute("UPDATE players SET position_raw=NULL WHERE id=20201774")
+    asyncio.run(sync.sync_player(seeded, 20201774))
+    with session(seeded.db_path) as conn:
+        assert conn.execute("SELECT position_raw FROM players WHERE id=20201774").fetchone()[0] == "Escolta"
+
+
+def test_players_who_left_a_roster_still_get_their_page_synced(seeded):
+    with session(seeded.db_path) as conn:
+        pid = conn.execute("SELECT player_id FROM player_games LIMIT 1").fetchone()[0]
+        conn.execute("UPDATE players SET team_id=NULL, stats_synced_at=NULL WHERE id=?", (pid,))
+    seeded.fetcher.requested.clear()
+    asyncio.run(sync.sync_players(seeded))
+    assert any(f"player-{pid}?" in u for u in seeded.fetcher.requested)
