@@ -236,6 +236,13 @@ export function openLink(url: string) {
   Linking.openURL(url).catch(() => undefined);
 }
 
+/** "H"/"A" (localized) in the home or away colour, used wherever a game is marked as home or away. */
+export function HomeAway({ home }: { home: boolean }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  return <Badge text={t(home ? 'common.homeShort' : 'common.awayShort')} color={home ? colors.home : colors.away} bg={home ? colors.homeBg : colors.awayBg} />;
+}
+
 export function Badge({ text, color, bg }: { text: string; color: string; bg: string }) {
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
@@ -282,12 +289,12 @@ export function InfoChip({ text }: { text: string }) {
 }
 
 /** Number with a caption in a small tile, like the stat tiles under each chart. */
-export function StatTile({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+export function StatTile({ label, value, accent, color }: { label: string; value: string; accent?: boolean; color?: string }) {
   const { colors } = useTheme();
   return (
     <View style={{ flex: 1, minWidth: 88, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, paddingVertical: space.sm + 2, paddingHorizontal: space.md, gap: 2 }}>
       <T v="tiny" muted>{label}</T>
-      <T v="heading" num color={accent ? colors.accent : colors.text}>{value}</T>
+      <T v="heading" num color={color ?? (accent ? colors.accent : colors.text)}>{value}</T>
     </View>
   );
 }

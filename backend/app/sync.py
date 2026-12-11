@@ -289,8 +289,19 @@ async def fetch_match(ctx: Ctx, match_id: int) -> dict:
     return parsers.parse_match_page(html)
 
 
+async def sync_boxscore(ctx: Ctx, match_id: int, header: dict) -> None:
+    """Full box score (live screen): refreshed on every poll while live, fetched once when final."""
+    html = await ctx.fetcher.get(f"{LIVE}/es/partidos/match-{match_id}/estadisticas", ttl=5)
+    teams = parsers.parse_statistics_page(html)
+    sides = {"home": teams.get(header["home_team_id"]), "away": teams.get(header["away_team_id"])}
+    if not all(sides.values()):
+        raise SchemaError(f"statistics teams {list(teams)} do not match match {match_id}")
+    with session(ctx.db_path) as conn:
+        conn.execute("UPDATE matches SET boxscore_json=? WHERE id=?", (json.dumps(sides), match_id))
+
+
 async def sync_match(ctx: Ctx, match_id: int) -> None:
-    """Fetch one match center page, store state, details (if final) and events."""
+    """Fetch one match center page, store state, details (if final), the full box score and events."""
     parsed = await fetch_match(ctx, match_id)
     if parsed["header"]["match_id"] != match_id:
         raise SchemaError(f"match page id mismatch {parsed['header']['match_id']} != {match_id}")
@@ -300,10 +311,24 @@ async def sync_match(ctx: Ctx, match_id: int) -> None:
         evs = events.compute_match_events(parsed["header"], parsed["players"], _team_names(conn))
         start = conn.execute("SELECT start_utc FROM matches WHERE id=?", (match_id,)).fetchone()
         events.store_match_events(conn, match_id, evs, start["start_utc"] if start else None)
+    state = events.match_state(parsed["header"]["status"])
+    if state == "live" or (state == "finished" and not _has_boxscore(ctx, match_id)):
+        try:
+            await sync_boxscore(ctx, match_id, parsed["header"])
+        except OfflineError:
+            raise
+        except Exception as e:  # the score is already stored; the box score is a bonus
+            log.warning("box score of match %s failed: %s", match_id, e)
     if parsed["header"]["status"] == "FINALIZED" and not (was_final and was_final["status"] == "FINALIZED"):
         ctx.league_dirty.set()  # standings changed
     if not stored and parsed["header"]["status"] == "FINALIZED":
         log.warning("match %s is final but has no box score/shots yet", match_id)
+
+
+def _has_boxscore(ctx: Ctx, match_id: int) -> bool:
+    with session(ctx.db_path) as conn:
+        r = conn.execute("SELECT boxscore_json FROM matches WHERE id=?", (match_id,)).fetchone()
+    return bool(r and r["boxscore_json"])
 
 
 async def backfill_matches(ctx: Ctx) -> int:

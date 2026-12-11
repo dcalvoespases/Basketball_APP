@@ -124,7 +124,13 @@
     "ast": "AST",
     "injured": "Lesionado",
     "open": "Abrir {{team}}",
-    "streak": "Racha {{s}}"
+    "streak": "Racha {{s}}",
+    "games": "Partidos",
+    "noPlayed": "Aún no ha jugado ningún partido",
+    "injuredList": "Lesionados",
+    "leftList": "Han salido",
+    "leftTo": "Ahora en {{team}}",
+    "leftUnknown": "Ha dejado el club"
   },
   "player": {
     "plusMinus": "+/- por partido",
@@ -166,12 +172,9 @@
     "age": "{{n}} años",
     "tabStats": "Estadísticas",
     "tabNews": "Noticias",
-    "seasonHint": "Por partido; anotados/intentados en los tiros",
-    "shooting": "Tiro",
+    "seasonHint": "Por partido",
     "pointsByGame": "Puntos por partido",
-    "bestGame": "Mejor: {{n}} contra {{opp}}",
-    "groupMain": "Principales",
-    "groupOther": "Otros"
+    "bestGame": "Mejor: {{n}} contra {{opp}}"
   },
   "stat": {
     "pts": "PTS",
@@ -301,23 +304,37 @@
     "min": "Minutos",
     "gp": "Partidos",
     "pm": "+/-",
-    "fg": "% tiros de campo",
     "fg2": "% tiros de 2",
     "fg3": "% triples",
-    "ft": "% tiros libres",
-    "fg2ma": "Tiros de 2",
-    "fg3ma": "Triples",
-    "ftma": "Tiros libres",
-    "oreb": "Reb. ofensivos",
-    "to": "Pérdidas",
-    "fouls": "Faltas",
-    "foulsDrawn": "Faltas recibidas",
-    "fgma": "Tiros de campo"
+    "ft": "% tiros libres"
   },
   "time": {
     "now": "ahora",
     "minutes": "hace {{n}} min",
     "hours": "hace {{n}} h",
     "days": "hace {{n}} d"
+  },
+  "live": {
+    "open": "Abrir partido en directo",
+    "onCourt": "En pista",
+    "bench": "Banquillo",
+    "players": "Jugadores",
+    "notPlaying": "No juegan",
+    "teamStats": "Estadísticas de equipo",
+    "pending": "La estadística completa aparece aquí durante el primer minuto de partido.",
+    "fg": "Tiros de campo",
+    "fg2": "Tiros de 2",
+    "fg3": "Triples",
+    "ft": "Tiros libres",
+    "reb": "Rebotes",
+    "stl": "Robos",
+    "blk": "Tapones",
+    "fouls": "Faltas",
+    "to": "Pérdidas",
+    "pts": "PTS",
+    "injured": "lesionado"
+  },
+  "update": {
+    "tap": "Actualización lista. Toca aquí para actualizar"
   }
 }

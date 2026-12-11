@@ -28,6 +28,12 @@ export type ThemeColors = {
   negative: string;
   positiveBg: string;
   negativeBg: string;
+  plus: string; // a +/- above zero (green)
+  minus: string; // a +/- below zero (red)
+  home: string; // home games
+  homeBg: string;
+  away: string; // away games
+  awayBg: string;
   live: string;
   logoPlate: string;
   skeleton: string;
@@ -59,6 +65,12 @@ export const light: ThemeColors = {
   negative: '#B42318', // red is kept for warnings: injuries, relegation
   positiveBg: '#FFEDE0',
   negativeBg: '#FDE7E5',
+  plus: '#15803D',
+  minus: '#C0262D',
+  home: '#1D5FC9',
+  homeBg: '#E3EDFD',
+  away: '#7A4BD6',
+  awayBg: '#EFE8FC',
   live: '#C93208',
   logoPlate: '#FFFFFF',
   skeleton: '#E9E9E5',
@@ -90,6 +102,12 @@ export const dark: ThemeColors = {
   negative: '#FF6B5E',
   positiveBg: '#2A1709',
   negativeBg: '#2E1412',
+  plus: '#4ADE80',
+  minus: '#FF6B6B',
+  home: '#7FB0FF',
+  homeBg: '#14233D',
+  away: '#B99BFF',
+  awayBg: '#241A3A',
   live: '#FF4D1F',
   logoPlate: '#F5F5F2',
   skeleton: '#1F1F1F',

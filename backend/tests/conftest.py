@@ -21,6 +21,7 @@ class FakeFetcher(Fetcher):
     """Serves saved fixtures instead of the network (matched by URL substring)."""
 
     ROUTES = {
+        "/estadisticas": "statistics.html",  # before "/partidos/", which also matches its URL
         "clasificacion": "standings.html", "calendario": "calendar.html", "/equipos?": "teams.html",
         "/equipos/real-madrid-9": "team.html", "/jugadores/": "player.html", "/partidos/": "match.html",
         "feeds.as.com": "feed_as.xml", "mundodeportivo": "feed_other.xml", "noticias-recientes": "sitemap_acb.xml",

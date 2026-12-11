@@ -3,52 +3,35 @@ import { View } from 'react-native';
 
 import type { GameRow, Stats, Zone } from '@/api/types';
 import { formatDate, formatNumber } from '@/lib/format';
-import { fg2Pct, fgPct } from '@/lib/stats';
+import { plusMinusColor, signed } from '@/lib/colors';
+import { fg2Pct } from '@/lib/stats';
+import { useTheme } from '@/theme';
 import { useLang } from '@/state/prefs';
 import { space } from '@/theme/tokens';
 
 import { StageBar, TrackBars } from './Charts';
 import { Card, StatTile, T } from './ui';
 
-type Tile = [label: string, value: string, accent?: boolean];
+type Tile = [label: string, value: string, accent?: boolean, color?: string];
 
-function Group({ title, tiles, cols = 3 }: { title: string; tiles: Tile[]; cols?: 2 | 3 }) {
-  return (
-    <View style={{ gap: space.sm }}>
-      <T v="label" muted>{title}</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {tiles.map(([l, v, a]) => <View key={l} style={{ flexBasis: cols === 3 ? '30%' : '45%', flexGrow: 1 }}><StatTile label={l} value={v} accent={a} /></View>)}
-      </View>
-    </View>
-  );
-}
-
-/** Every season stat as its own number, per game; a stat the player never recorded shows 0.0. */
+/** Season averages, one number per stat (a stat never recorded shows 0.0), then the three shooting percentages. */
 export function PlayerStats({ s }: { s: Stats }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const { colors } = useTheme();
   const n1 = (v: number | null | undefined) => formatNumber(v ?? 0, lang, 1);
   const pct = (v: number | null | undefined) => `${n1(v)}%`;
-  const ma = (m: number | null | undefined, a: number | null | undefined) => `${n1(m)}/${n1(a)}`;
   const pm = s.plus_minus ?? 0;
-  const fgm = (s.fg2_made ?? 0) + (s.fg3_made ?? 0), fga = (s.fg2_attempted ?? 0) + (s.fg3_attempted ?? 0);
+  const tiles: Tile[] = [
+    [t('statLong.pts'), n1(s.points), true], [t('statLong.reb'), n1(s.rebounds)], [t('statLong.ast'), n1(s.assists)],
+    [t('statLong.stl'), n1(s.steals)], [t('statLong.blk'), n1(s.blocks)], [t('statLong.val'), n1(s.valuation)],
+    [t('statLong.min'), s.minutes ?? '0:00'], [t('statLong.gp'), String(s.games ?? 0)],
+    [t('statLong.pm'), signed(pm, lang), false, plusMinusColor(pm, colors)],
+    [t('statLong.fg2'), pct(s.fg2_pct ?? fg2Pct(s))], [t('statLong.fg3'), pct(s.fg3_pct)], [t('statLong.ft'), pct(s.ft_pct)],
+  ];
   return (
-    <Card style={{ gap: space.lg }}>
-      <Group title={t('player.groupMain')} tiles={[
-        [t('statLong.pts'), n1(s.points), true], [t('statLong.reb'), n1(s.rebounds)], [t('statLong.ast'), n1(s.assists)],
-        [t('statLong.stl'), n1(s.steals)], [t('statLong.blk'), n1(s.blocks)], [t('statLong.val'), n1(s.valuation)],
-        [t('statLong.min'), s.minutes ?? '0:00'], [t('statLong.gp'), String(s.games ?? 0)], [t('statLong.pm'), `${pm > 0 ? '+' : ''}${n1(pm)}`],
-      ]} />
-      <Group title={t('player.shooting')} cols={2} tiles={[
-        [t('statLong.fgma'), ma(fgm, fga)], [t('statLong.fg'), pct(fgPct(s))],
-        [t('statLong.fg2ma'), ma(s.fg2_made, s.fg2_attempted)], [t('statLong.fg2'), pct(s.fg2_pct ?? fg2Pct(s))],
-        [t('statLong.fg3ma'), ma(s.fg3_made, s.fg3_attempted)], [t('statLong.fg3'), pct(s.fg3_pct)],
-        [t('statLong.ftma'), ma(s.ft_made, s.ft_attempted)], [t('statLong.ft'), pct(s.ft_pct)],
-      ]} />
-      <Group title={t('player.groupOther')} cols={2} tiles={[
-        [t('statLong.oreb'), n1(s.offensive_rebounds)], [t('statLong.to'), n1(s.turnovers)],
-        [t('statLong.fouls'), n1(s.fouls)], [t('statLong.foulsDrawn'), n1(s.fouls_received)],
-      ]} />
+    <Card style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      {tiles.map(([l, v, a, c]) => <View key={l} style={{ flexBasis: '30%', flexGrow: 1 }}><StatTile label={l} value={v} accent={a} color={c} /></View>)}
     </Card>
   );
 }
@@ -65,11 +48,11 @@ export function PointsChart({ games }: { games: GameRow[] }) {
     <Card style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <T v="label">{t('player.pointsByGame')}</T>
-        {top ? <T v="caption" muted>{t('player.bestGame', { n: top.points ?? 0, opp: top.opponent?.abbr ?? '' })}</T> : null}
+        {top ? <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{t('player.bestGame', { n: top.points ?? 0, opp: top.opponent?.short_name ?? '' })}</T> : null}
       </View>
       <TrackBars max={max} bars={list.map((g) => ({
-        key: String(g.match_id), value: g.points, highlight: g === top,
-        label: g.opponent?.abbr ?? formatDate(g.date, lang, { weekday: undefined, month: undefined }),
+        key: String(g.match_id), value: g.points, highlight: g === top, logo: g.opponent?.logo,
+        label: g.opponent?.short_name ?? formatDate(g.date, lang, { weekday: undefined, month: undefined }),
       }))} />
     </Card>
   );

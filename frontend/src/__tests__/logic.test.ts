@@ -23,8 +23,8 @@ const match = (home: number, away: number, hs: number | null, as: number | null,
 
 describe('colors', () => {
   it('colors plus/minus by sign', () => {
-    expect(plusMinusColor(5, light)).toBe(light.positive);
-    expect(plusMinusColor(-1, dark)).toBe(dark.negative);
+    expect(plusMinusColor(5, light)).toBe(light.plus); // green
+    expect(plusMinusColor(-1, dark)).toBe(dark.minus); // red
     expect(plusMinusColor(0, light)).toBe(light.textMuted);
     expect(plusMinusColor(null, light)).toBe(light.textMuted);
   });

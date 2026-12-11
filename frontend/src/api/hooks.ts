@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
 import type {
-  ApiEvent, CalendarEntry, GameRow, Match, NewsItem, Player, RosterPlayer, Standing, TeamBrief, TeamDetail,
+  ApiEvent, CalendarEntry, FormerPlayer, GameRow, Match, MatchDetail, NewsItem, Player, RosterPlayer, Standing, TeamBrief, TeamDetail,
 } from './types';
 import { liveEnded, withLive } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
@@ -40,6 +40,16 @@ export function useLiveMatches() {
 
 /** All matches with live scores kept fresh: the live list polls every 20 s and replaces the same games;
  *  when a game leaves the live list (it just ended) the full list is reloaded at once for its final score. */
+/** One match with the full box score; refreshed every 15 s while it is live. */
+export function useMatch(id: number) {
+  const lang = useLang();
+  return useQuery({
+    queryKey: ['match', id, lang], queryFn: () => api<MatchDetail>(`/matches/${id}`, { lang }),
+    staleTime: 10_000, ...opts,
+    refetchInterval: (q) => (q.state.data?.state === 'live' ? 15_000 : false),
+  });
+}
+
 export function useMatchesWithLive() {
   const all = useAllMatches();
   const live = useLiveMatches();
@@ -97,6 +107,14 @@ export function useCalendar(id: number) {
     staleTime: 2 * MIN, ...opts,
     // poll like the live list only while one of this team's games is on
     refetchInterval: (q) => (q.state.data?.some((e) => e.state === 'live') ? 20_000 : false),
+  });
+}
+
+export function useFormerPlayers(id: number) {
+  const lang = useLang();
+  return useQuery({
+    queryKey: ['team', id, 'former', lang], queryFn: () => api<FormerPlayer[]>(`/teams/${id}/former`, { lang }),
+    staleTime: 10 * MIN, ...opts,
   });
 }
 

@@ -30,7 +30,7 @@ function PlusMinus({ p }: { p: Player }) {
   return (
     <View>
       <T v="display" num color={plusMinusColor(v, colors)} style={{ fontSize: 40, lineHeight: 44 }}>{signed(v, lang)}</T>
-      <T v="caption" muted>{t('player.plusMinus')}{p.plus_minus.total != null ? ` · ${t('player.plusMinusTotal', { n: signed(p.plus_minus.total) })}` : ''}</T>
+      <T v="caption" muted>{t('player.plusMinus')}{p.plus_minus.total != null ? <>{' · '}<T v="caption" color={plusMinusColor(p.plus_minus.total, colors)}>{t('player.plusMinusTotal', { n: signed(p.plus_minus.total) })}</T></> : null}</T>
     </View>
   );
 }

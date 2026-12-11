@@ -145,6 +145,14 @@ npx eas-cli@latest build --platform android --profile apk
 
 The build runs on Expo's servers (about 10-20 minutes) and ends with a link and a QR code. Open it on the phone, download the APK and install it (allow "install unknown apps" for the browser). In the app, open Settings, choose a favorite team and allow notifications. **New version of the app:** run the same build command again and install the new APK over the old one (the data in the backend is untouched).
 
+4. **Quick updates without a new APK (EAS Update).** Screen and text changes reach installed phones over the air. Run this in `frontend/`:
+
+```powershell
+npx eas-cli@latest update --channel preview --environment preview --message "what changed"
+```
+
+The next time the app is opened (or brought back to the front) it downloads the update and shows **"Tap this to update"**; tapping restarts it on the new version. An update reaches only APKs built after this was set up, with the same `version` in `app.json`. A change to native parts (a new Expo module, permissions, the icon) still needs a new build: raise `version` in `app.json` and run step 3 again.
+
 ### Local (development PC)
 
 Docker Compose on the development PC (Docker Desktop), not exposed to the Internet; to use it from a phone, install Tailscale on the PC and the phone (no router ports opened).

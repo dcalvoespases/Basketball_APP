@@ -21,6 +21,7 @@ import { SettingsButton } from '@/components/SettingsButton';
 import { PrefsProvider } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { Backdrop } from '@/components/Backdrop';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { FACES } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -57,8 +58,10 @@ function Shell() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="team/[id]" options={{ title: '' }} />
         <Stack.Screen name="player/[id]" options={{ title: '' }} />
+        <Stack.Screen name="match/[id]" options={{ title: '' }} />
         <Stack.Screen name="settings" options={{ title: t('settings.title'), presentation: 'modal', headerRight: () => null }} />
       </Stack>
+      <UpdateBanner />
     </View>
     </ThemeProvider>
   );

@@ -23,6 +23,22 @@ export type Match = {
   away: { team: TeamBrief | null; score: number | null };
 };
 
+export type BoxTotals = {
+  points: number; rebounds: number; off_rebounds: number; assists: number; steals: number; blocks: number;
+  turnovers: number; fouls: number; plus_minus: number | null; rating: number | null;
+  fg: [number, number]; fg2: [number, number]; fg3: [number, number]; ft: [number, number];
+};
+export type BoxPlayer = {
+  player_id: number; name: string | null; number: string | null; photo: string | null; minutes: string | null;
+  points: number; rebounds: number; assists: number; fouls: number; started: boolean; on_court: boolean;
+};
+export type BoxSide = {
+  totals: BoxTotals; coach: string | null; on_court: BoxPlayer[]; bench: BoxPlayer[];
+  not_playing: { player_id: number; name: string | null; number: string | null; photo: string | null; status: PlayerStatus | null }[];
+};
+/** One match with its full box score (null until the server has fetched it). */
+export type MatchDetail = Match & { boxscore: { home: BoxSide; away: BoxSide } | null };
+
 export type TeamDetail = TeamBrief & {
   founded: number | null; web_url: string | null;
   stadium: { name: string | null; address: string | null; capacity: number | null; photo: string | null };
@@ -55,6 +71,11 @@ export type Position = { code: string | null; label: string | null; raw: string 
 export type RosterPlayer = {
   id: number; name: string; number: string | null; photo: string | null; photo_transparent: string | null;
   position: Position; averages: Stats | null; status: PlayerStatus | null;
+};
+
+export type FormerPlayer = RosterPlayer & {
+  games: number; last_game: string | null;
+  reason: { type: 'team' | 'news' | 'unknown'; team: TeamBrief | null; headline: string | null; link: string | null };
 };
 
 export type Zone = { zone: string; attempts: number; made: number; pct: number | null; label: string };

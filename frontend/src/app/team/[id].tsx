@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/motion';
 import { RefreshButton } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
-import { CalendarTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
+import { CalendarTab, GamesTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
 import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
 import { tableStatus } from '@/lib/insights';
 import { formatNumber } from '@/lib/format';
@@ -20,7 +20,7 @@ import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space, touch } from '@/theme/tokens';
 
-type Tab = 'calendar' | 'roster' | 'news';
+type Tab = 'calendar' | 'games' | 'roster' | 'news';
 
 export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -80,12 +80,14 @@ export default function TeamScreen() {
               {d.stadium.name ? <T v="caption" muted numberOfLines={1}>{d.stadium.name}{d.stadium.capacity ? ` · ${t('team.capacity', { n: formatNumber(d.stadium.capacity, lang) })}` : ''}</T> : null}
             </Card>
             <Segmented<Tab> value={tab} onChange={setTab} options={[
-              { key: 'calendar', label: t('team.calendar') }, { key: 'roster', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
+              { key: 'calendar', label: t('team.calendar') }, { key: 'games', label: t('team.games') },
+              { key: 'roster', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
           </View>
         )}
       {d && (
         <View style={{ flex: 1 }}>
           {tab === 'calendar' && <CalendarTab team={d} />}
+          {tab === 'games' && <GamesTab team={d} />}
           {tab === 'roster' && <RosterTab teamId={teamId} />}
           {tab === 'news' && <TeamNewsTab teamId={teamId} />}
         </View>

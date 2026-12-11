@@ -272,6 +272,42 @@ def parse_match_page(html: str) -> dict:
     return {"header": header, "players": players, "shots": shots}
 
 
+def _box(d: dict) -> dict:
+    """One player's or one team's totals from a live.acb.com statistics block."""
+    g = lambda k: _int(d.get(k)) or 0  # noqa: E731
+    return {
+        "points": g("points"), "rebounds": g("totalRebounds"), "off_rebounds": g("offRebounds"),
+        "assists": g("assists"), "steals": g("steals"), "blocks": g("blocks"), "turnovers": g("turnovers"),
+        "fouls": g("personalFouls"), "plus_minus": _int(d.get("plusMinus")), "rating": _int(d.get("rating")),
+        "fg2": [g("twoPointersMade"), g("twoPointersAttempted")],
+        "fg3": [g("threePointersMade"), g("threePointersAttempted")],
+        "ft": [g("freeThrowsMade"), g("freeThrowsAttempted")],
+        "fg": [g("twoPointersMade") + g("threePointersMade"), g("twoPointersAttempted") + g("threePointersAttempted")],
+    }
+
+
+def parse_statistics_page(html: str) -> dict:
+    """Full box score of one match (live or final): team totals and every dressed player, with who is on
+    court and who started. Keyed by team id."""
+    s = Page(html).get("initialStatistics", lambda v: isinstance(v, dict) and "teamBoxscores" in v)
+    _need(s is not None, "initialStatistics not found")
+    out = {}
+    for tb in s["teamBoxscores"]:
+        full = next((p["stats"] for p in tb.get("statsByPeriods") or [] if p.get("quarter") == 0), None)
+        _need(full is not None and "total" in full, "statistics totals")
+        players = []
+        for p in full.get("players") or []:
+            pl = p.get("player") or {}
+            players.append({
+                "player_id": pl.get("id"), "name": pl.get("nickname") or pl.get("firstInitialAndLastName"),
+                "number": pl.get("shirtNumber"), "photo": pl.get("headshotImageUrl"),
+                "on_court": bool(p.get("onCourt")), "started": bool(p.get("isStarted")),
+                "minutes": p.get("playTime"), **_box(p),
+            })
+        out[tb["team"]["id"]] = {"totals": _box(full["total"]), "players": players, "coach": tb.get("headCoach")}
+    return out
+
+
 def aggregate_player_shots(shots: list[dict]) -> dict[int, dict]:
     """Per-player FG/2P/3P totals and per-quarter splits from the raw shots of one match."""
     out: dict[int, dict] = {}

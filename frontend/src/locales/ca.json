@@ -124,7 +124,13 @@
     "ast": "AST",
     "injured": "Lesionat",
     "open": "Obrir {{team}}",
-    "streak": "Ratxa {{s}}"
+    "streak": "Ratxa {{s}}",
+    "games": "Partits",
+    "noPlayed": "Encara no ha jugat cap partit",
+    "injuredList": "Lesionats",
+    "leftList": "Han marxat",
+    "leftTo": "Ara a {{team}}",
+    "leftUnknown": "Ha deixat el club"
   },
   "player": {
     "plusMinus": "+/- per partit",
@@ -166,12 +172,9 @@
     "age": "{{n}} anys",
     "tabStats": "Estadístiques",
     "tabNews": "Notícies",
-    "seasonHint": "Per partit; encistellats/intentats en els tirs",
-    "shooting": "Tir",
+    "seasonHint": "Per partit",
     "pointsByGame": "Punts per partit",
-    "bestGame": "Millor: {{n}} contra {{opp}}",
-    "groupMain": "Principals",
-    "groupOther": "Altres"
+    "bestGame": "Millor: {{n}} contra {{opp}}"
   },
   "stat": {
     "pts": "PTS",
@@ -301,23 +304,37 @@
     "min": "Minuts",
     "gp": "Partits",
     "pm": "+/-",
-    "fg": "% tirs de camp",
     "fg2": "% tirs de 2",
     "fg3": "% triples",
-    "ft": "% tirs lliures",
-    "fg2ma": "Tirs de 2",
-    "fg3ma": "Triples",
-    "ftma": "Tirs lliures",
-    "oreb": "Reb. ofensius",
-    "to": "Pèrdues",
-    "fouls": "Faltes",
-    "foulsDrawn": "Faltes rebudes",
-    "fgma": "Tirs de camp"
+    "ft": "% tirs lliures"
   },
   "time": {
     "now": "ara",
     "minutes": "fa {{n}} min",
     "hours": "fa {{n}} h",
     "days": "fa {{n}} d"
+  },
+  "live": {
+    "open": "Obrir partit en directe",
+    "onCourt": "A pista",
+    "bench": "Banqueta",
+    "players": "Jugadors",
+    "notPlaying": "No juguen",
+    "teamStats": "Estadístiques d'equip",
+    "pending": "L'estadística completa apareix aquí durant el primer minut de partit.",
+    "fg": "Tirs de camp",
+    "fg2": "Tirs de 2",
+    "fg3": "Triples",
+    "ft": "Tirs lliures",
+    "reb": "Rebots",
+    "stl": "Robatoris",
+    "blk": "Taps",
+    "fouls": "Faltes",
+    "to": "Pèrdues",
+    "pts": "PTS",
+    "injured": "lesionat"
+  },
+  "update": {
+    "tap": "Actualització a punt. Toca aquí per actualitzar"
   }
 }

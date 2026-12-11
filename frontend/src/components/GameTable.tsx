@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
 import { TeamLink } from './TeamLink';
-import { Badge, T, TeamLogo } from './ui';
+import { HomeAway, T, TeamLogo } from './ui';
 
 const W = { res: 58, min: 46, num: 26, pm: 36 };
 
@@ -32,7 +32,7 @@ export function GameTable({ games }: { games: GameRow[] }) {
             <View style={{ flex: 1, gap: 2 }}>
               <T v="label" numberOfLines={1}>{g.is_home ? t('common.vs') : '@'} {g.opponent?.abbr}</T>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Badge text={g.is_home ? t('common.homeShort') : t('common.awayShort')} color={colors.text} bg={colors.surfaceAlt} />
+                <HomeAway home={g.is_home} />
                 <T v="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>{formatDate(g.date, lang, { weekday: undefined })}</T>
               </View>
             </View>

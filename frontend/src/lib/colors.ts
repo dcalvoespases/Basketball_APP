@@ -4,7 +4,7 @@ import type { ThemeColors } from '@/theme/tokens';
 /** Color of a plus/minus value: green above zero, red below, neutral at zero or missing. */
 export function plusMinusColor(value: number | null | undefined, c: ThemeColors): string {
   if (value == null || value === 0) return c.textMuted;
-  return value > 0 ? c.positive : c.negative;
+  return value > 0 ? c.plus : c.minus;
 }
 
 /** "+12", "-3", "0"; one decimal (in the language's format) when the number has a fractional part. */

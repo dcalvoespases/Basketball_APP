@@ -217,3 +217,43 @@ def test_app_key_guards_the_api_but_not_health(seeded):
         assert c.get("/api/v1/standings").status_code == 401
         assert c.get("/api/v1/standings", headers={"X-App-Key": "wrong"}).status_code == 401
         assert c.get("/api/v1/standings", headers={"X-App-Key": "s3cret-test-key"}).status_code == 200
+
+
+def test_match_detail_has_full_boxscore_grouped_for_the_live_screen(client, seeded):
+    with session(seeded.db_path) as conn:  # pretend the game is live: five home players on court
+        data = json.loads(conn.execute("SELECT boxscore_json FROM matches WHERE id=105375").fetchone()[0])
+        for p in data["home"]["players"][:5]:
+            p["on_court"] = True
+        conn.execute("UPDATE matches SET boxscore_json=? WHERE id=105375", (json.dumps(data),))
+    b = client.get("/api/v1/matches/105375").json()["boxscore"]
+    home, away = b["home"], b["away"]
+    assert home["totals"]["points"] == 107 and away["totals"]["points"] == 92
+    fg = home["totals"]["fg"]
+    assert fg == [home["totals"]["fg2"][0] + home["totals"]["fg3"][0], home["totals"]["fg2"][1] + home["totals"]["fg3"][1]]
+    assert len(home["on_court"]) == 5 and len(home["on_court"]) + len(home["bench"]) == 12
+    assert away["on_court"] == [] and len(away["bench"]) == 12
+    dressed = {p["player_id"] for p in home["on_court"] + home["bench"]}
+    assert all(p["player_id"] not in dressed and p["status"]["state"] for p in home["not_playing"])
+
+
+def test_former_players_of_this_season_with_the_reason_they_left(client, seeded):
+    with session(seeded.db_path) as conn:
+        pid = conn.execute("SELECT player_id FROM player_games WHERE team_id=4475 LIMIT 1").fetchone()[0]
+        other = conn.execute("SELECT player_id FROM player_games WHERE team_id=4475 AND player_id!=? LIMIT 1",
+                             (pid,)).fetchone()[0]
+        conn.execute("UPDATE players SET team_id=4476 WHERE id=?", (pid,))   # moved to Real Madrid
+        conn.execute("UPDATE players SET team_id=NULL WHERE id=?", (other,))  # left the league
+        conn.execute("UPDATE players SET team_id=4475 WHERE id IN (SELECT player_id FROM player_games"
+                     " WHERE team_id=4475 AND player_id NOT IN (?,?))", (pid, other))
+    rows = {r["id"]: r for r in client.get("/api/v1/teams/4475/former").json()}
+    assert set(rows) == {pid, other}
+    assert rows[pid]["reason"]["type"] == "team" and rows[pid]["reason"]["team"]["id"] == 4476
+    assert rows[other]["reason"]["type"] in ("news", "unknown") and rows[pid]["games"] == 1
+
+
+def test_season_start_switches_in_august():
+    from datetime import datetime, timezone
+    from app.api import season_start
+    assert season_start(datetime(2026, 12, 11, tzinfo=timezone.utc)) == "2026-08-01T00:00:00Z"
+    assert season_start(datetime(2027, 5, 1, tzinfo=timezone.utc)) == "2026-08-01T00:00:00Z"
+    assert season_start(datetime(2027, 9, 1, tzinfo=timezone.utc)) == "2027-08-01T00:00:00Z"

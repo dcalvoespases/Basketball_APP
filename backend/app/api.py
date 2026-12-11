@@ -252,6 +252,36 @@ def _player_compact(r, lang, status=None) -> dict:
     }
 
 
+def season_start(now: datetime | None = None) -> str:
+    """The ACB season runs from autumn to June: games on or after 1 August belong to the current one."""
+    now = now or datetime.now(timezone.utc)
+    year = now.year if now.month >= 8 else now.year - 1
+    return f"{year}-08-01T00:00:00Z"
+
+
+@router.get("/teams/{team_id}/former")
+def team_former(team_id: int, lang: str = Lang, conn=Conn):
+    """Players who played for the team this season and are no longer on its roster, with why they left."""
+    _team_row(conn, team_id)
+    tm = _teams_by_id(conn)
+    rows = conn.execute(
+        "SELECT p.*, COUNT(*) AS games, MAX(m.start_utc) AS last_game FROM player_games g"
+        " JOIN players p ON p.id=g.player_id JOIN matches m ON m.id=g.match_id"
+        " WHERE g.team_id=? AND m.start_utc>=? AND (p.team_id IS NULL OR p.team_id!=?)"
+        " GROUP BY p.id ORDER BY last_game DESC", (team_id, season_start(), team_id)).fetchall()
+    out = []
+    for r in rows:
+        if r["team_id"] is not None and r["team_id"] in tm:
+            reason = {"type": "team", "team": tm[r["team_id"]], "headline": None, "link": None}
+        else:
+            n = conn.execute("SELECT title, link FROM news WHERE player_id=? AND category='transfer'"
+                             " ORDER BY published_at DESC LIMIT 1", (r["id"],)).fetchone()
+            reason = ({"type": "news", "team": None, "headline": n["title"], "link": n["link"]} if n
+                      else {"type": "unknown", "team": None, "headline": None, "link": None})
+        out.append({**_player_compact(r, lang), "games": r["games"], "last_game": r["last_game"], "reason": reason})
+    return out
+
+
 @router.get("/teams/{team_id}/roster")
 def team_roster(team_id: int, request: Request, lang: str = Lang, conn=Conn):
     _team_row(conn, team_id)
@@ -402,7 +432,7 @@ def matches(status: str | None = Query(None, description="upcoming|scheduled|liv
 
 
 @router.get("/matches/{match_id}")
-def match_detail(match_id: int, lang: str = Lang, conn=Conn):
+def match_detail(match_id: int, request: Request, lang: str = Lang, conn=Conn):
     m = conn.execute("SELECT * FROM matches WHERE id=?", (match_id,)).fetchone()
     if not m:
         raise HTTPException(404, "match not found")
@@ -423,6 +453,34 @@ def match_detail(match_id: int, lang: str = Lang, conn=Conn):
         })
     out["box_score"] = box
     out["top_scorers"] = {s: (box[s][0] if box[s] else None) for s in ("home", "away")}
+    out["boxscore"] = _live_boxscore(conn, m, lang, request.app.state.settings.injury_window_days)
+    return out
+
+
+def _live_boxscore(conn, m, lang: str, window_days: int) -> dict | None:
+    """Live screen: team totals, then per team who is on court, the rest of the dressed players, and the
+    roster players not dressed for the game (with their injury status)."""
+    data = _json(m["boxscore_json"], None)
+    if not data:
+        return None
+    out = {}
+    for side, tid in (("home", m["home_id"]), ("away", m["away_id"])):
+        d = data[side]
+        keep = ("player_id", "name", "number", "photo", "minutes", "points", "rebounds", "assists", "fouls",
+                "started", "on_court")
+        players = [{k: p.get(k) for k in keep} for p in d["players"]]
+        dressed = {p["player_id"] for p in players}
+        rest = conn.execute("SELECT id, name, number, photo FROM players WHERE team_id=?"
+                            " ORDER BY CAST(number AS INTEGER), name", (tid,)).fetchall()
+        rest = [r for r in rest if r["id"] not in dressed]
+        st = injury_status(conn, [r["id"] for r in rest], lang, window_days)
+        out[side] = {
+            "totals": d["totals"], "coach": d.get("coach"),
+            "on_court": [p for p in players if p["on_court"]],
+            "bench": [p for p in players if not p["on_court"]],
+            "not_playing": [{"player_id": r["id"], "name": r["name"], "number": r["number"], "photo": r["photo"],
+                             "status": st[r["id"]]} for r in rest],
+        }
     return out
 
 

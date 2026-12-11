@@ -124,7 +124,13 @@
     "ast": "AST",
     "injured": "Injured",
     "open": "Open {{team}}",
-    "streak": "Streak {{s}}"
+    "streak": "Streak {{s}}",
+    "games": "Games",
+    "noPlayed": "No games played yet",
+    "injuredList": "Injured",
+    "leftList": "Left",
+    "leftTo": "Now at {{team}}",
+    "leftUnknown": "Left the club"
   },
   "player": {
     "plusMinus": "+/- per game",
@@ -166,12 +172,9 @@
     "age": "{{n}} years",
     "tabStats": "Stats",
     "tabNews": "News",
-    "seasonHint": "Per game; made/attempted for shots",
-    "shooting": "Shooting",
+    "seasonHint": "Per game",
     "pointsByGame": "Points by game",
-    "bestGame": "Best: {{n}} vs {{opp}}",
-    "groupMain": "Main",
-    "groupOther": "Other"
+    "bestGame": "Best: {{n}} vs {{opp}}"
   },
   "stat": {
     "pts": "PTS",
@@ -301,23 +304,37 @@
     "min": "Minutes",
     "gp": "Games",
     "pm": "+/-",
-    "fg": "Field goal %",
     "fg2": "2-point %",
     "fg3": "3-point %",
-    "ft": "Free throw %",
-    "fg2ma": "2-pointers",
-    "fg3ma": "3-pointers",
-    "ftma": "Free throws",
-    "oreb": "Off. rebounds",
-    "to": "Turnovers",
-    "fouls": "Fouls",
-    "foulsDrawn": "Fouls drawn",
-    "fgma": "Field goals"
+    "ft": "Free throw %"
   },
   "time": {
     "now": "now",
     "minutes": "{{n}} min ago",
     "hours": "{{n}} h ago",
     "days": "{{n}} d ago"
+  },
+  "live": {
+    "open": "Open live game",
+    "onCourt": "On court",
+    "bench": "Bench",
+    "players": "Players",
+    "notPlaying": "Not playing",
+    "teamStats": "Team stats",
+    "pending": "The full box score appears here within a minute of tip-off.",
+    "fg": "Field goals",
+    "fg2": "2-pointers",
+    "fg3": "3-pointers",
+    "ft": "Free throws",
+    "reb": "Rebounds",
+    "stl": "Steals",
+    "blk": "Blocks",
+    "fouls": "Fouls",
+    "to": "Turnovers",
+    "pts": "PTS",
+    "injured": "injured"
+  },
+  "update": {
+    "tap": "Update ready. Tap this to update"
   }
 }

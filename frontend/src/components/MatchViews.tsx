@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,7 +9,7 @@ import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
 import { TeamLink } from './TeamLink';
-import { Card, LiveDot, T, TeamLogo } from './ui';
+import { Card, HomeAway, LiveDot, T, TeamLogo } from './ui';
 
 /** Status of a match: time, live quarter or the final label. */
 export function useMatchStatus() {
@@ -31,14 +32,13 @@ const winner = (m: Match): 'home' | 'away' | null =>
 
 /** One side of a match: logo, name, home/away marker and score; a finished loser is dimmed. */
 function TeamLine({ team, score, win, dim, side, mine }: { team: TeamBrief | null; score: number | null; win: boolean; dim: boolean; side: 'home' | 'away'; mine: boolean }) {
-  const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 }}>
       <TeamLink team={team} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <TeamLogo uri={team?.logo} size={24} />
         <T v="label" numberOfLines={1} muted={dim} style={{ flexShrink: 1, fontWeight: win || mine ? '700' : '500' }}>{team?.short_name ?? '—'}</T>
-        <T v="tiny" muted>{t(side === 'home' ? 'common.homeShort' : 'common.awayShort')}</T>
+        <HomeAway home={side === 'home'} />
       </TeamLink>
       <T v="heading" num muted={dim} color={win ? colors.accent : undefined} style={{ minWidth: 34, textAlign: 'right' }}>{score ?? ''}</T>
     </View>
@@ -67,7 +67,9 @@ export function MatchCard({ m, highlightTeam, width, showDate }: { m: Match; hig
   const mine = (id?: number) => highlightTeam != null && id === highlightTeam;
   const hero = mine(m.home.team?.id) || mine(m.away.team?.id);
   return (
-    <Card hero={hero} style={{ width, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+    <Card hero={hero} style={{ width, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}
+      onPress={m.state === 'live' ? () => router.push(`/match/${m.id}`) : undefined}
+      label={m.state === 'live' ? `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}` : undefined}>
       <TimeTile m={m} />
       <View style={{ flex: 1, gap: 2 }}>
         {showDate && m.date ? <T v="tiny" muted>{formatDate(m.date, lang)} · {t('common.roundShort', { n: m.round })}</T> : null}
