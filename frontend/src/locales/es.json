@@ -97,7 +97,12 @@
     "match_end": "Final",
     "top_player": "Jugador destacado",
     "injury": "Lesión",
-    "trade": "Fichaje"
+    "trade": "Fichaje",
+    "team_news": "Noticias del equipo",
+    "coach": "Cambio de entrenador",
+    "round_done": "Jornada terminada",
+    "new_leader": "Nuevo líder",
+    "copa_set": "Copa del Rey"
   },
   "team": {
     "calendar": "Calendario",
@@ -197,14 +202,18 @@
     "favoriteHint": "Define la tarjeta de próximo partido y las notificaciones",
     "pickTeam": "Elige un equipo",
     "notifications": "Notificaciones",
-    "notifLocalNote": "Estos interruptores se guardan en este dispositivo. El servidor envía todos los tipos de notificación de tu equipo favorito; los tipos que desactives se ocultan mientras la app está abierta.",
     "notif": {
       "match_start": "Inicio de partido",
       "quarter_end": "Final de cuarto",
       "match_end": "Resultado final",
       "top_player": "Jugador destacado",
       "trade": "Fichajes",
-      "injury": "Lesiones"
+      "injury": "Lesiones de mi equipo",
+      "team_news": "Noticias del equipo",
+      "injury_all": "Lesiones de todos los equipos",
+      "round_done": "Resumen de jornada y nuevo líder",
+      "copa_set": "Clasificados para la Copa del Rey",
+      "coach": "Cambios de entrenador"
     },
     "push": {
       "registered": "Las notificaciones están activas en este dispositivo",
@@ -220,7 +229,19 @@
     "version": "Versión {{v}}",
     "sources": "Fuentes de datos",
     "sourcesText": "Clasificación, calendario, plantillas, estadísticas y tiros proceden de páginas públicas de acb.com (Liga Endesa). Las noticias proceden de feeds públicos de medios deportivos españoles; cada noticia muestra su fuente y abre el artículo original.",
-    "disclaimer": "Es una app personal no oficial. Los datos se leen de páginas públicas solo para uso personal y no está afiliada ni respaldada por la ACB ni por ningún club. Los nombres y escudos pertenecen a sus propietarios."
+    "disclaimer": "Es una app personal no oficial. Los datos se leen de páginas públicas solo para uso personal y no está afiliada ni respaldada por la ACB ni por ningún club. Los nombres y escudos pertenecen a sus propietarios.",
+    "notifHint": {
+      "injury_all": "Cualquier noticia de lesión de un equipo ACB",
+      "round_done": "Al acabar cada jornada: quién lidera y dónde está la línea de playoff",
+      "copa_set": "Una vez por temporada, tras la jornada 17",
+      "coach": "Un entrenador es destituido, dimite o llega a un club ACB"
+    },
+    "notifGroup": {
+      "team": "Equipo favorito",
+      "injuries": "Lesiones",
+      "league": "Novedades importantes de la ACB"
+    },
+    "notifServerNote": "Los avisos se filtran en el servidor: los que desactives nunca llegan al móvil. Los del equipo favorito necesitan un equipo favorito."
   },
   "news": {
     "title": "Noticias",

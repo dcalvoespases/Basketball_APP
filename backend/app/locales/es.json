@@ -6,7 +6,12 @@
     "match_end": {"title": "Final del partido", "body": "{home} {home_score} - {away_score} {away}"},
     "top_player": {"title": "Máximo anotador: {team}", "body": "{player} lidera con {points} puntos"},
     "injury": {"title": "Novedades de lesiones", "body": "{headline}"},
-    "trade": {"title": "Novedades de fichajes", "body": "{headline}"}
+    "trade": {"title": "Novedades de fichajes", "body": "{headline}"},
+    "team_news": {"title": "{team}", "body": "{headline}"},
+    "coach": {"title": "Cambio de entrenador", "body": "{headline}"},
+    "round_done": {"title": "Jornada {round} terminada", "body": "{leader} lidera con {record}. Línea de playoff: {eighth} ({eighth_record})"},
+    "new_leader": {"title": "Nuevo líder: {leader}", "body": "Tras la jornada {round}, {leader} manda con {record}. Línea de playoff: {eighth} ({eighth_record})"},
+    "copa_set": {"title": "Clasificados para la Copa del Rey", "body": "{teams}"}
   },
   "status": {
     "scheduled": "Programado",

@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import type { EventType } from '@/api/types';
+import type { NotifType } from '@/api/types';
 import i18n, { deviceLanguage } from '@/i18n';
-import { registerForPush, setPushPrefs, unregisterPush, type PushResult } from '@/lib/push';
+import { enabledTypes, registerForPush, unregisterPush, wantsPush, type PushResult } from '@/lib/push';
 import { LANG_CODES, type LangCode } from '@/i18n/languages';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -11,12 +11,15 @@ export type Prefs = {
   language: 'auto' | LangCode;
   theme: ThemeMode;
   favoriteTeamId: number | null;
-  notif: Record<EventType, boolean>;
+  notif: Record<NotifType, boolean>;
 };
 
 export const DEFAULT_PREFS: Prefs = {
   language: 'auto', theme: 'system', favoriteTeamId: null,
-  notif: { match_start: true, quarter_end: true, match_end: true, top_player: true, trade: true, injury: true },
+  notif: {
+    match_start: true, quarter_end: true, match_end: true, top_player: true, trade: true, team_news: true,
+    injury: true, injury_all: false, round_done: true, copa_set: true, coach: true,
+  },
 };
 
 const KEY = 'prefs.v1';
@@ -42,26 +45,28 @@ const PrefsContext = createContext<Ctx | null>(null);
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [ready, setReady] = useState(false);
-  const [pushState, setPushState] = useState<{ fav: number; result: PushResult } | null>(null);
+  const [pushState, setPushState] = useState<{ key: string; result: PushResult } | null>(null);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then((raw) => setPrefs(parsePrefs(raw))).finally(() => setReady(true));
   }, []);
 
-  useEffect(() => setPushPrefs(prefs), [prefs]);
-
   const lang = prefs.language === 'auto' ? deviceLanguage() : prefs.language;
   useEffect(() => { if (i18n.language !== lang) i18n.changeLanguage(lang); }, [lang]);
 
-  // Register the Expo push token whenever the favorite team (or language, used for the texts) changes.
+  // Register the Expo push token with the switched-on types whenever they, the favorite team or the language
+  // (used for the texts) change. Nothing left to receive -> unregister.
   const fav = prefs.favoriteTeamId;
+  const types = enabledTypes(prefs.notif).join(',');
+  const pushKey = `${fav}|${types}|${lang}`;
   useEffect(() => {
     if (!ready) return;
-    if (fav == null) { unregisterPush(); return; }
-    registerForPush(fav, lang).then((result) => setPushState({ fav, result }));
-  }, [ready, fav, lang]);
+    const list = types ? types.split(',') as NotifType[] : [];
+    if (!wantsPush(fav, list)) { unregisterPush(); return; }
+    registerForPush(fav, lang, list).then((result) => setPushState({ key: `${fav}|${types}|${lang}`, result }));
+  }, [ready, fav, types, lang]);
 
-  const push = pushState && pushState.fav === fav ? pushState.result : null;
+  const push = pushState && pushState.key === pushKey ? pushState.result : null;
 
   const update = useCallback((patch: Partial<Prefs>) => {
     setPrefs((cur) => {

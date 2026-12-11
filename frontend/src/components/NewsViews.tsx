@@ -62,14 +62,17 @@ export function NewsRow({ n, compact }: { n: NewsItem; compact?: boolean }) {
   );
 }
 
-const EVENT_ICON: Record<string, IconName> = { match_start: 'ball', quarter_end: 'clock', match_end: 'check', top_player: 'star', injury: 'plus', trade: 'trade' };
+const EVENT_ICON: Record<string, IconName> = {
+  match_start: 'ball', quarter_end: 'clock', match_end: 'check', top_player: 'star', injury: 'plus', trade: 'trade',
+  team_news: 'news', coach: 'trade', round_done: 'bars', new_leader: 'bars', copa_set: 'star',
+};
 
 /** Something the backend noticed (a final score, a top performer...), in the same quiet feed style. */
 export function EventRow({ e }: { e: ApiEvent }) {
   const lang = useLang();
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const color = e.type === 'injury' ? colors.negative : e.type === 'top_player' || e.type === 'match_end' ? colors.accent : colors.text;
+  const color = e.type === 'injury' ? colors.negative : ['top_player', 'match_end', 'new_leader', 'copa_set'].includes(e.type) ? colors.accent : colors.text;
   const link = typeof e.data.link === 'string' ? e.data.link : null;
   const body = (
     <>

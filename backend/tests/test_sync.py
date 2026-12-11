@@ -126,3 +126,19 @@ def test_players_who_left_a_roster_still_get_their_page_synced(seeded):
     seeded.fetcher.requested.clear()
     asyncio.run(sync.sync_players(seeded))
     assert any(f"player-{pid}?" in u for u in seeded.fetcher.requested)
+
+
+def test_news_make_team_updates_and_coach_changes(seeded):
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
+    item = lambda n, title: {"title": title, "text": title, "link": f"https://example.test/x/{n}",  # noqa: E731
+                             "source": "AS", "image": None, "published_at": "2026-12-11T11:00:00Z"}
+    with session(seeded.db_path) as conn:
+        conn.execute("DELETE FROM events")
+        sync.ingest_news(conn, [item(1, "El Real Madrid presenta su nueva equipación"),
+                                item(2, "El Real Madrid destituye a su entrenador tras la derrota"),
+                                item(3, "La NBA cambia el formato del All-Star")], now)
+        evs = {r["type"]: r for r in conn.execute("SELECT type, team_id, notified, data_json FROM events")}
+    assert set(evs) == {"team_news", "coach"}
+    assert evs["team_news"]["team_id"] == 4476 and evs["team_news"]["notified"] == 0
+    assert '"team": "Real Madrid"' in evs["coach"]["data_json"]

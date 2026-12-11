@@ -72,8 +72,8 @@ CREATE INDEX IF NOT EXISTS ix_events_team ON events(team_id, id);
 CREATE INDEX IF NOT EXISTS ix_events_match ON events(match_id, id);
 CREATE INDEX IF NOT EXISTS ix_events_pending ON events(notified, id);
 CREATE TABLE IF NOT EXISTS push_registrations (
-  token TEXT PRIMARY KEY, favorite_team_id INTEGER NOT NULL, lang TEXT NOT NULL DEFAULT 'en',
-  created_at TEXT, updated_at TEXT
+  token TEXT PRIMARY KEY, favorite_team_id INTEGER, lang TEXT NOT NULL DEFAULT 'en',
+  types_json TEXT, created_at TEXT, updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_push_team ON push_registrations(favorite_team_id);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -90,9 +90,26 @@ def connect(path: Path | str) -> sqlite3.Connection:
     return conn
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Databases made before per-device notification types: favorite team becomes optional, types added."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(push_registrations)")}
+    if cols and "types_json" not in cols:
+        conn.executescript("""
+            ALTER TABLE push_registrations RENAME TO push_registrations_old;
+            CREATE TABLE push_registrations (
+              token TEXT PRIMARY KEY, favorite_team_id INTEGER, lang TEXT NOT NULL DEFAULT 'en',
+              types_json TEXT, created_at TEXT, updated_at TEXT);
+            INSERT INTO push_registrations(token,favorite_team_id,lang,created_at,updated_at)
+              SELECT token,favorite_team_id,lang,created_at,updated_at FROM push_registrations_old;
+            DROP TABLE push_registrations_old;
+            CREATE INDEX IF NOT EXISTS ix_push_team ON push_registrations(favorite_team_id);
+        """)
+
+
 def init_db(path: Path | str) -> None:
     conn = connect(path)
     try:
+        _migrate(conn)
         conn.executescript(SCHEMA)
         conn.commit()
     finally:

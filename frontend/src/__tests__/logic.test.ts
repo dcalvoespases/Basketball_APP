@@ -6,6 +6,7 @@ import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
 import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
+import { enabledTypes, notificationTarget, wantsPush } from '@/lib/push';
 import { groupByRound, headToHead, leaders, liveEnded, liveOrToday, nextMatchOf, teamForm, withLive } from '@/lib/matches';
 import { addDays, defaultDay, matchDays, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
 import { fg2Pct, fgPct } from '@/lib/stats';
@@ -177,6 +178,25 @@ describe('config', () => {
     const p = parsePrefs('{"language":"ca","theme":"dark","favoriteTeamId":4476,"notif":{"injury":false}}');
     expect([p.language, p.theme, p.favoriteTeamId, p.notif.injury, p.notif.trade]).toEqual(['ca', 'dark', 4476, false, true]);
     expect(parsePrefs('{"language":"xx","theme":"neon"}')).toEqual(DEFAULT_PREFS);
+  });
+});
+
+describe('push', () => {
+  it('sends only switched-on types and needs a favorite team only for team alerts', () => {
+    const types = enabledTypes({ ...DEFAULT_PREFS.notif, quarter_end: false });
+    expect(types).not.toContain('quarter_end');
+    expect(types).not.toContain('injury_all'); // off by default: only the favorite team's injuries
+    expect(types).toContain('round_done');
+    expect(wantsPush(null, ['match_end', 'injury'])).toBe(false);
+    expect(wantsPush(null, ['match_end', 'copa_set'])).toBe(true);
+    expect(wantsPush(7, ['match_end'])).toBe(true);
+    expect(wantsPush(7, [])).toBe(false);
+  });
+  it('opens the right screen for a tapped notification', () => {
+    expect(notificationTarget({ type: 'new_leader', team_id: 3 })).toBe('/');
+    expect(notificationTarget({ type: 'match_end', match_id: 9, team_id: null })).toBe('/today');
+    expect(notificationTarget({ type: 'team_news', match_id: null, team_id: 3 })).toBe('/team/3');
+    expect(notificationTarget(undefined)).toBeNull();
   });
 });
 

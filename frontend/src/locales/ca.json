@@ -97,7 +97,12 @@
     "match_end": "Final",
     "top_player": "Jugador destacat",
     "injury": "Lesió",
-    "trade": "Fitxatge"
+    "trade": "Fitxatge",
+    "team_news": "Notícies de l'equip",
+    "coach": "Canvi d'entrenador",
+    "round_done": "Jornada acabada",
+    "new_leader": "Nou líder",
+    "copa_set": "Copa del Rei"
   },
   "team": {
     "calendar": "Calendari",
@@ -197,14 +202,18 @@
     "favoriteHint": "Defineix la targeta de proper partit i les notificacions",
     "pickTeam": "Tria un equip",
     "notifications": "Notificacions",
-    "notifLocalNote": "Aquests interruptors es desen en aquest dispositiu. El servidor envia tots els tipus de notificació del teu equip preferit; els tipus que desactivis s'amaguen mentre l'app és oberta.",
     "notif": {
       "match_start": "Inici de partit",
       "quarter_end": "Final de quart",
       "match_end": "Resultat final",
       "top_player": "Jugador destacat",
       "trade": "Fitxatges",
-      "injury": "Lesions"
+      "injury": "Lesions del meu equip",
+      "team_news": "Notícies de l'equip",
+      "injury_all": "Lesions de tots els equips",
+      "round_done": "Resum de jornada i nou líder",
+      "copa_set": "Classificats per a la Copa del Rei",
+      "coach": "Canvis d'entrenador"
     },
     "push": {
       "registered": "Les notificacions estan actives en aquest dispositiu",
@@ -220,7 +229,19 @@
     "version": "Versió {{v}}",
     "sources": "Fonts de dades",
     "sourcesText": "Classificació, calendari, plantilles, estadístiques i tirs provenen de pàgines públiques d'acb.com (Lliga Endesa). Les notícies provenen de feeds públics de mitjans esportius espanyols; cada notícia mostra la font i obre l'article original.",
-    "disclaimer": "És una app personal no oficial. Les dades es llegeixen de pàgines públiques només per a ús personal i no està afiliada ni avalada per l'ACB ni per cap club. Els noms i escuts pertanyen als seus propietaris."
+    "disclaimer": "És una app personal no oficial. Les dades es llegeixen de pàgines públiques només per a ús personal i no està afiliada ni avalada per l'ACB ni per cap club. Els noms i escuts pertanyen als seus propietaris.",
+    "notifHint": {
+      "injury_all": "Qualsevol notícia de lesió d'un equip ACB",
+      "round_done": "En acabar cada jornada: qui lidera i on és la línia de playoff",
+      "copa_set": "Un cop per temporada, després de la jornada 17",
+      "coach": "Un entrenador és destituït, dimiteix o arriba a un club ACB"
+    },
+    "notifGroup": {
+      "team": "Equip preferit",
+      "injuries": "Lesions",
+      "league": "Novetats importants de l'ACB"
+    },
+    "notifServerNote": "Els avisos es filtren al servidor: els que desactivis mai arriben al mòbil. Els de l'equip preferit necessiten un equip preferit."
   },
   "news": {
     "title": "Notícies",

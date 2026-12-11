@@ -195,3 +195,12 @@ def test_large_json_is_gzipped(client):
     assert r.headers.get("content-encoding") == "gzip" or len(r.content) < 1024  # tiny fixtures stay uncompressed
     big = client.get("/api/v1/health", headers={"Accept-Encoding": "identity"})
     assert "content-encoding" not in big.headers
+
+
+def test_push_register_accepts_types_and_no_favorite(client, seeded):
+    tok = "ExponentPushToken[typestoken12]"
+    assert client.post("/api/v1/push/register", json={"expo_push_token": tok, "types": ["round_done", "coach"]}).status_code == 200
+    assert client.post("/api/v1/push/register", json={"expo_push_token": tok, "types": ["spam"]}).status_code == 422
+    with session(seeded.db_path) as conn:
+        row = conn.execute("SELECT favorite_team_id, types_json FROM push_registrations").fetchone()
+    assert row["favorite_team_id"] is None and row["types_json"] == '["coach", "round_done"]'

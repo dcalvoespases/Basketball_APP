@@ -6,7 +6,12 @@
     "match_end": {"title": "Final del partit", "body": "{home} {home_score} - {away_score} {away}"},
     "top_player": {"title": "Màxim anotador: {team}", "body": "{player} lidera amb {points} punts"},
     "injury": {"title": "Novetats de lesions", "body": "{headline}"},
-    "trade": {"title": "Novetats de fitxatges", "body": "{headline}"}
+    "trade": {"title": "Novetats de fitxatges", "body": "{headline}"},
+    "team_news": {"title": "{team}", "body": "{headline}"},
+    "coach": {"title": "Canvi d'entrenador", "body": "{headline}"},
+    "round_done": {"title": "Jornada {round} acabada", "body": "{leader} lidera amb {record}. Línia de playoff: {eighth} ({eighth_record})"},
+    "new_leader": {"title": "Nou líder: {leader}", "body": "Després de la jornada {round}, {leader} mana amb {record}. Línia de playoff: {eighth} ({eighth_record})"},
+    "copa_set": {"title": "Classificats per a la Copa del Rei", "body": "{teams}"}
   },
   "status": {
     "scheduled": "Programat",

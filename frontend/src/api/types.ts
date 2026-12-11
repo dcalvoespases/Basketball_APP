@@ -84,7 +84,11 @@ export type NewsItem = {
   player: { id: number; name: string; photo: string | null } | null;
 };
 
-export type EventType = 'match_start' | 'quarter_end' | 'match_end' | 'top_player' | 'injury' | 'trade';
+export type EventType = 'match_start' | 'quarter_end' | 'match_end' | 'top_player' | 'injury' | 'trade'
+  | 'team_news' | 'coach' | 'round_done' | 'new_leader' | 'copa_set';
+/** Notification switches; the server filters pushes with them ("injury_all": every team's injuries). */
+export type NotifType = 'match_start' | 'quarter_end' | 'match_end' | 'top_player' | 'trade' | 'team_news'
+  | 'injury' | 'injury_all' | 'round_done' | 'copa_set' | 'coach';
 
 export type ApiEvent = {
   id: number; type: EventType; created_at: string; match_id: number | null; team: TeamBrief | null;

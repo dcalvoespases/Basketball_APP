@@ -6,7 +6,12 @@
     "match_end": {"title": "Final score", "body": "{home} {home_score} - {away_score} {away}"},
     "top_player": {"title": "Top scorer: {team}", "body": "{player} leads with {points} points"},
     "injury": {"title": "Injury news", "body": "{headline}"},
-    "trade": {"title": "Transfer news", "body": "{headline}"}
+    "trade": {"title": "Transfer news", "body": "{headline}"},
+    "team_news": {"title": "{team}", "body": "{headline}"},
+    "coach": {"title": "Coach change", "body": "{headline}"},
+    "round_done": {"title": "Round {round} finished", "body": "{leader} leads at {record}. Playoff line: {eighth} ({eighth_record})"},
+    "new_leader": {"title": "New leader: {leader}", "body": "After round {round}, {leader} is top at {record}. Playoff line: {eighth} ({eighth_record})"},
+    "copa_set": {"title": "Copa del Rey line-up decided", "body": "{teams}"}
   },
   "status": {
     "scheduled": "Scheduled",

@@ -83,6 +83,14 @@ def upsert_team(conn, t: dict) -> None:
         " updated_at=excluded.updated_at", {**t, "now": _iso(_now())})
 
 
+async def check_league_events(ctx: Ctx) -> None:
+    """Round summaries, new leader and Copa del Rey line-up (needs fresh standings and calendar)."""
+    with session(ctx.db_path) as conn:
+        made = events.league_round_events(conn)
+    if made:
+        log.info("league events: %s", made)
+
+
 async def sync_standings(ctx: Ctx) -> None:
     html = await ctx.fetcher.get(f"{BASE}/es/liga/clasificacion?editionId={ctx.settings.edition_id}", ttl=60)
     rows = parsers.parse_standings(html)
@@ -342,7 +350,7 @@ def _relevant(item: dict, teams_found: list[int]) -> bool:
 
 
 def ingest_news(conn, items: list[dict], now: datetime | None = None) -> int:
-    """Classify, dedupe by link and store news; create injury/transfer events for new items.
+    """Classify, dedupe by link and store news; create injury/transfer/coach/team-news events for new items.
     Only the title, date, source, link and image are stored (never article text)."""
     now = now or _now()
     teams = [dict(r) for r in conn.execute("SELECT id, club_id, name, short_name FROM teams")]
@@ -367,16 +375,25 @@ def ingest_news(conn, items: list[dict], now: datetime | None = None) -> int:
         conn.executemany("INSERT OR IGNORE INTO news_teams(news_id, team_id) VALUES (?,?)",
                          [(nid, t) for t in tids])
         added += 1
+        age = now - datetime.fromisoformat(published.replace("Z", "+00:00"))
+        silent = age > timedelta(hours=6)
+        stamp = published if silent else None
+        pname = next((p["name"] for p in players if p["id"] == pid), None)
+        data = {"headline": it["title"], "link": it["link"], "source": it["source"],
+                "published_at": published, "player": pname, "details": events.TODO}
+        names = {t["id"]: t["name"] for t in teams}
         if category in ("injury", "transfer"):
-            age = now - datetime.fromisoformat(published.replace("Z", "+00:00"))
-            silent = age > timedelta(hours=6)
-            pname = next((p["name"] for p in players if p["id"] == pid), None)
-            data = {"headline": it["title"], "link": it["link"], "source": it["source"],
-                    "published_at": published, "player": pname, "details": events.TODO}
             etype = "injury" if category == "injury" else "trade"
             for tid in tids or [None]:
                 events.insert_event(conn, f"news:{nid}:{tid or 0}", etype, team_id=tid, player_id=pid,
-                                    data=data, notified=silent, created_at=published if silent else None)
+                                    data=data, notified=silent, created_at=stamp)
+        elif tids and classify.is_coach_change(it["title"]):
+            events.insert_event(conn, f"coach:{nid}", "coach", team_id=tids[0],
+                                data={**data, "team": names.get(tids[0])}, notified=silent, created_at=stamp)
+        elif tids:  # any other story about a team: an update for that team's fans
+            for tid in tids:
+                events.insert_event(conn, f"news:{nid}:{tid}", "team_news", team_id=tid, player_id=pid,
+                                    data={**data, "team": names.get(tid)}, notified=silent, created_at=stamp)
     return added
 
 

@@ -2,7 +2,7 @@
 
 ## What the app is
 
-A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa): standings, calendar and results, teams and rosters, player pages with shot hot zones and last games, news, and live notifications (match start, end of quarter, final score, top scorer, injuries and transfers) for a favorite team. The backend reads the public acb.com pages and a few news feeds, stores everything in SQLite and serves a stable JSON API under `/api/v1`. Texts it generates (labels, notifications) are available in English, Spanish and Catalan.
+A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa): standings, calendar and results, teams and rosters, player pages with shot hot zones and last games, news, and push notifications in three groups: favorite-team updates (match start, end of quarter, final score, top scorer, transfers, team news), injuries (your team's, or every team's) and major ACB updates (round summaries and new leader, the Copa del Rey line-up, coach changes). The backend reads the public acb.com pages and a few news feeds, stores everything in SQLite and serves a stable JSON API under `/api/v1`. Texts it generates (labels, notifications) are available in English, Spanish and Catalan.
 
 ## Technologies
 
@@ -66,7 +66,7 @@ npx expo start --web
 
 API address: set `EXPO_PUBLIC_API_URL` in `frontend/.env` (no `/api/v1`, no trailing slash). If it is not set, the web app in development uses `http://localhost:8000`, a phone running the dev server uses the same computer that serves the bundle on port 8000, and the exported web build uses its own origin. The value is read when Metro starts or the build runs, so restart after changing it, and do not set it when exporting the build for the backend to serve.
 
-On a real phone with Expo Go: put the phone and the PC on the same Wi-Fi (or use Tailscale on both), start the backend listening on all interfaces (`python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000`), set `EXPO_PUBLIC_API_URL=http://<PC LAN IP or Tailscale name>:8000`, run `npx expo start` and scan the QR code. Push notifications need a physical device and a development build (Expo Go on Android has no remote push); on web and simulators the app simply skips registration. The per-type notification switches are stored on the device and hide notifications of a type you switched off while the app is open; the backend currently sends every type for the favorite team.
+On a real phone with Expo Go: put the phone and the PC on the same Wi-Fi (or use Tailscale on both), start the backend listening on all interfaces (`python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000`), set `EXPO_PUBLIC_API_URL=http://<PC LAN IP or Tailscale name>:8000`, run `npx expo start` and scan the QR code. Push notifications need a physical device and a development build (Expo Go on Android has no remote push); on web and simulators the app simply skips registration. The notification switches in Settings are sent to the backend with the device's push token, and the backend only sends the types that are on. League-wide alerts work without a favorite team.
 
 Production web build (hashed file names, output in `frontend/dist`):
 

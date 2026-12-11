@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 from app import events, sync
 from app.db import session
@@ -113,3 +114,56 @@ def test_match_first_seen_finished_is_dated_at_match_time_without_half_time_repe
     assert rows["match_start:1"] == "2026-10-04T16:00:00Z"
     assert rows["quarter_end:1:2"] == "2026-10-04T17:00:00Z"
     assert rows["match_end:1"] == "2026-10-04T18:00:00Z"
+
+
+def _league_db(conn, statuses):
+    """Two rounds of two games; statuses for (r1g1, r1g2, r2g1, r2g2); standings with A leading."""
+    conn.execute("DELETE FROM matches")
+    conn.execute("DELETE FROM standings")
+    for tid, name in ((1, "A"), (2, "B"), (3, "Valencia Basket"), (4, "D")):
+        conn.execute("INSERT OR REPLACE INTO teams(id, name, short_name) VALUES (?,?,?)", (tid, name, name))
+    games = [(11, 1, "2026-10-03T16:00:00Z"), (12, 1, "2026-10-04T16:00:00Z"),
+             (21, 2, "2026-10-10T16:00:00Z"), (22, 2, "2026-10-11T16:00:00Z")]
+    for (mid, rnd, start), st in zip(games, statuses):
+        conn.execute("INSERT INTO matches(id, round, home_id, away_id, start_utc, status) VALUES (?,?,1,2,?,?)",
+                     (mid, rnd, start, st))
+    set_table(conn, [1, 2, 3, 4])
+
+
+def set_table(conn, order):
+    conn.execute("DELETE FROM standings")
+    for pos, tid in enumerate(order, 1):
+        conn.execute("INSERT INTO standings(team_id, position, played, wins, losses) VALUES (?,?,2,?,?)",
+                     (tid, pos, 2 - min(pos - 1, 2), min(pos - 1, 2)))
+
+
+def test_round_summary_new_leader_and_copa_after_the_cut(ctx, monkeypatch):
+    from datetime import datetime, timezone
+    now = datetime(2026, 10, 11, 20, 0, tzinfo=timezone.utc)
+    monkeypatch.setitem(events.COPA, "cut_round", 2)
+    monkeypatch.setitem(events.COPA, "places", 2)
+    with session(ctx.db_path) as conn:
+        _league_db(conn, ["FINALIZED", "FINALIZED", "FINALIZED", "SCHEDULED"])
+        assert events.league_round_events(conn, now) == []          # first run: only records round 1
+        assert events.league_round_events(conn, now) == []          # round 2 not finished yet
+        conn.execute("UPDATE matches SET status='FINALIZED' WHERE id=22")
+        set_table(conn, [2, 1, 3, 4])                               # B overtakes A
+        assert events.league_round_events(conn, now) == ["new_leader", "copa_set"]
+        assert events.league_round_events(conn, now) == []          # once only
+        rows = {r["key"]: r for r in conn.execute("SELECT * FROM events")}
+    assert json.loads(rows["round:2"]["data_json"])["leader"] == "B" and rows["round:2"]["notified"] == 0
+    assert json.loads(rows["copa:2"]["data_json"])["teams"] == "Valencia Basket, B"   # host + best other
+
+
+def test_rounds_that_ended_long_ago_are_recorded_silently_and_postponed_games_ignored(ctx):
+    from datetime import datetime, timezone
+    with session(ctx.db_path) as conn:
+        _league_db(conn, ["FINALIZED", "FINALIZED", "FINALIZED", "SCHEDULED"])
+        conn.execute("UPDATE matches SET start_utc='2026-11-30T16:00:00Z' WHERE id=22")  # moved weeks later
+        events.league_round_events(conn, datetime(2026, 10, 11, 20, tzinfo=timezone.utc))  # records round 2 at once
+        assert events.completed_rounds(conn).keys() == {1, 2}
+        conn.execute("DELETE FROM meta WHERE key LIKE 'league.%'")
+        conn.execute("INSERT INTO meta VALUES ('league.last_round', '1')")
+        events.league_round_events(conn, datetime(2026, 10, 20, tzinfo=timezone.utc))      # 9 days later
+        row = conn.execute("SELECT notified, created_at FROM events WHERE key='round:2'").fetchone()
+    assert row["notified"] == 1 and row["created_at"] == "2026-10-10T18:00:00Z"

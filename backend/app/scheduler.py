@@ -26,6 +26,7 @@ async def league_loop(ctx: Ctx):
     while True:
         await run_job(ctx, "standings", sync.sync_standings)
         await run_job(ctx, "calendar", sync.sync_calendar)
+        await run_job(ctx, "league_events", sync.check_league_events)
         ctx.league_dirty.clear()
         try:
             await asyncio.wait_for(ctx.league_dirty.wait(), timeout=ctx.settings.league_seconds)

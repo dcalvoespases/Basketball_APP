@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTeams } from '@/api/hooks';
 import { API_BASE_URL } from '@/api/client';
-import type { EventType } from '@/api/types';
+import type { NotifType } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { Page } from '@/components/Screen';
 import { PressableScale } from '@/components/motion';
@@ -16,7 +16,11 @@ import { usePrefs, type ThemeMode } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space, touch } from '@/theme/tokens';
 
-const NOTIF: EventType[] = ['match_start', 'quarter_end', 'match_end', 'top_player', 'trade', 'injury'];
+const NOTIF_GROUPS: { key: 'team' | 'injuries' | 'league'; types: NotifType[] }[] = [
+  { key: 'team', types: ['match_start', 'quarter_end', 'match_end', 'top_player', 'trade', 'team_news'] },
+  { key: 'injuries', types: ['injury', 'injury_all'] },
+  { key: 'league', types: ['round_done', 'copa_set', 'coach'] },
+];
 
 function PickRow({ id, name, logo, selected, onPick }: { id: number | null; name: string; logo?: string | null; selected: boolean; onPick: (id: number | null) => void }) {
   const { colors } = useTheme();
@@ -84,20 +88,35 @@ export default function SettingsScreen() {
         </Section>
 
         <Section title={t('settings.notifications')}>
-          <Card style={{ padding: 0 }}>
-            {NOTIF.map((k, i) => (
-              <View key={k} style={{ flexDirection: 'row', alignItems: 'center', minHeight: touch + 4, paddingHorizontal: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
-                <T style={{ flex: 1 }}>{t(`settings.notif.${k}`)}</T>
-                <Switch value={prefs.notif[k]} onValueChange={(v) => update({ notif: { ...prefs.notif, [k]: v } })}
-                  accessibilityLabel={t(`settings.notif.${k}`)} trackColor={{ true: colors.accent, false: colors.surfaceAlt }}
-                  thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+          <View style={{ gap: space.md }}>
+            {NOTIF_GROUPS.map((g) => (
+              <View key={g.key} style={{ gap: space.xs }}>
+                <T v="label" muted style={{ paddingHorizontal: space.xs }}>{t(`settings.notifGroup.${g.key}`)}</T>
+                <Card style={{ padding: 0 }}>
+                  {g.types.map((k, i) => (
+                    <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 4, paddingHorizontal: space.md, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+                      <View style={{ flex: 1 }}>
+                        <T>{t(`settings.notif.${k}`)}</T>
+                        {k === 'injury_all' || g.key === 'league' ? <T v="caption" muted>{t(`settings.notifHint.${k}`)}</T> : null}
+                      </View>
+                      <Switch value={prefs.notif[k]} onValueChange={(v) => update({ notif: { ...prefs.notif, [k]: v } })}
+                        accessibilityLabel={t(`settings.notif.${k}`)} trackColor={{ true: colors.accent, false: colors.surfaceAlt }}
+                        thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+                    </View>
+                  ))}
+                </Card>
+                {g.key === 'team' && prefs.favoriteTeamId == null ? (
+                  <T v="caption" muted style={{ paddingHorizontal: space.xs }}>{t('settings.push.needTeam')}</T>
+                ) : null}
               </View>
             ))}
-          </Card>
-          <T v="caption" muted style={{ marginTop: space.sm, paddingHorizontal: space.xs }}>{t('settings.notifLocalNote')}</T>
-          <T v="caption" color={push === 'registered' ? colors.positive : colors.textMuted} style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>
-            {prefs.favoriteTeamId == null ? t('settings.push.needTeam') : push ? t(`settings.push.${push}`) : ''}
-          </T>
+          </View>
+          <T v="caption" muted style={{ marginTop: space.sm, paddingHorizontal: space.xs }}>{t('settings.notifServerNote')}</T>
+          {push ? (
+            <T v="caption" color={push === 'registered' ? colors.positive : colors.textMuted} style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>
+              {t(`settings.push.${push}`)}
+            </T>
+          ) : null}
         </Section>
 
         <Section title={t('settings.server')}>

@@ -3,8 +3,9 @@ import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
 import { post } from '@/api/client';
-import type { EventType } from '@/api/types';
-import type { Prefs } from '@/state/prefs';
+import { router } from 'expo-router';
+
+import type { NotifType } from '@/api/types';
 
 export type PushResult = 'registered' | 'unavailable' | 'denied' | 'error';
 
@@ -14,19 +15,36 @@ const supported = () => Platform.OS !== 'web' && Device.isDevice && !(Platform.O
 /** Loaded lazily: importing expo-notifications on web or Expo Go logs warnings. */
 const notifications = () => import('expo-notifications');
 
-let currentPrefs: Pick<Prefs, 'notif'> | null = null;
-export const setPushPrefs = (p: Pick<Prefs, 'notif'>) => { currentPrefs = p; };
+const TEAM_TYPES: NotifType[] = ['match_start', 'quarter_end', 'match_end', 'top_player', 'trade', 'team_news', 'injury'];
 
-/** Hide foreground notifications of a type the user switched off (the server cannot filter by type yet). */
+export const enabledTypes = (notif: Record<NotifType, boolean>): NotifType[] =>
+  (Object.keys(notif) as NotifType[]).filter((k) => notif[k]).sort();
+
+/** Something to receive: a team alert with a favorite team, or any league-wide alert. */
+export const wantsPush = (fav: number | null, types: NotifType[]): boolean =>
+  types.some((t) => !TEAM_TYPES.includes(t) || fav != null);
+
+/** Where a tapped notification leads: the team for team news, the table for league news, today's games for a match. */
+export function notificationTarget(data: Record<string, unknown> | undefined): string | null {
+  const type = data?.type, team = data?.team_id, match = data?.match_id;
+  if (type === 'round_done' || type === 'new_leader' || type === 'copa_set') return '/';
+  if (typeof match === 'number') return '/today';
+  if (typeof team === 'number') return `/team/${team}`;
+  return null;
+}
+
+/** Show pushes while the app is open (the server already filtered them) and open the right screen on tap. */
 export function installNotificationHandler() {
   if (!supported()) return;
-  notifications().then((N) => N.setNotificationHandler({
-    handleNotification: async (n) => {
-      const type = n.request.content.data?.type as EventType | undefined;
-      const show = !type || currentPrefs?.notif[type] !== false;
-      return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
-    },
-  })).catch(() => undefined);
+  notifications().then((N) => {
+    N.setNotificationHandler({
+      handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+    });
+    N.addNotificationResponseReceivedListener((r) => {
+      const to = notificationTarget(r.notification.request.content.data as Record<string, unknown>);
+      if (to) router.push(to as never);
+    });
+  }).catch(() => undefined);
 }
 
 async function pushToken(N: typeof import('expo-notifications')): Promise<string> {
@@ -34,7 +52,7 @@ async function pushToken(N: typeof import('expo-notifications')): Promise<string
   return (await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
 }
 
-/** Stop notifications for this device (favorite team cleared). Best effort. */
+/** Stop notifications for this device (nothing left switched on). Best effort. */
 export async function unregisterPush(): Promise<void> {
   if (!supported()) return;
   try {
@@ -44,7 +62,7 @@ export async function unregisterPush(): Promise<void> {
   } catch { /* nothing to undo */ }
 }
 
-export async function registerForPush(teamId: number, lang: string): Promise<PushResult> {
+export async function registerForPush(teamId: number | null, lang: string, types: NotifType[]): Promise<PushResult> {
   if (!supported()) return 'unavailable';
   try {
     const N = await notifications();
@@ -55,7 +73,7 @@ export async function registerForPush(teamId: number, lang: string): Promise<Pus
       await N.setNotificationChannelAsync('default', { name: 'default', importance: N.AndroidImportance.DEFAULT });
     }
     const token = await pushToken(N);
-    const res = await post('/push/register', { expo_push_token: token, favorite_team_id: teamId, lang });
+    const res = await post('/push/register', { expo_push_token: token, favorite_team_id: teamId, lang, types });
     return res.ok ? 'registered' : 'error';
   } catch {
     return 'error';

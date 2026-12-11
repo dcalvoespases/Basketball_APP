@@ -478,15 +478,20 @@ def events_feed(since: str | None = Query(None, description="event id or ISO tim
 
 class PushRegistration(BaseModel):
     expo_push_token: str = Field(min_length=10, max_length=200, pattern=r"^(Exponent|Expo)PushToken\[.+\]$")
-    favorite_team_id: int
+    favorite_team_id: int | None = None
     lang: str | None = None
+    # switched-on notification types (see push.ALL_TYPES); omitted = every favorite-team alert (old apps)
+    types: list[str] | None = Field(default=None, max_length=20)
 
 
 @router.post("/push/register")
 def push_register(body: PushRegistration, request: Request, conn=Conn):
-    _team_row(conn, body.favorite_team_id)
+    if body.favorite_team_id is not None:
+        _team_row(conn, body.favorite_team_id)
+    if body.types is not None and not set(body.types) <= push.ALL_TYPES:
+        raise HTTPException(422, f"unknown notification types: {sorted(set(body.types) - push.ALL_TYPES)}")
     push.register(conn, body.expo_push_token, body.favorite_team_id,
-                  i18n.norm_lang(body.lang, request.app.state.settings.default_lang))
+                  i18n.norm_lang(body.lang, request.app.state.settings.default_lang), body.types)
     conn.commit()
     return {"ok": True}
 

@@ -97,7 +97,12 @@
     "match_end": "Final",
     "top_player": "Top player",
     "injury": "Injury",
-    "trade": "Transfer"
+    "trade": "Transfer",
+    "team_news": "Team news",
+    "coach": "Coach change",
+    "round_done": "Round finished",
+    "new_leader": "New leader",
+    "copa_set": "Copa del Rey"
   },
   "team": {
     "calendar": "Calendar",
@@ -197,14 +202,18 @@
     "favoriteHint": "Drives the next-match card and notifications",
     "pickTeam": "Choose a team",
     "notifications": "Notifications",
-    "notifLocalNote": "These switches are kept on this device. The server sends every notification type for your favorite team; types you switch off are hidden while the app is open.",
     "notif": {
       "match_start": "Match start",
       "quarter_end": "End of quarter",
       "match_end": "Final result",
       "top_player": "Top player",
       "trade": "Transfers",
-      "injury": "Injuries"
+      "injury": "My team's injuries",
+      "team_news": "Team news",
+      "injury_all": "Injuries on every team",
+      "round_done": "Round summaries and new leader",
+      "copa_set": "Copa del Rey line-up",
+      "coach": "Coach changes"
     },
     "push": {
       "registered": "Notifications are active for this device",
@@ -220,7 +229,19 @@
     "version": "Version {{v}}",
     "sources": "Data sources",
     "sourcesText": "Standings, calendar, rosters, statistics and shot data come from public pages of acb.com (Liga Endesa). News come from public feeds of Spanish sports media; every item shows its source and opens the original article.",
-    "disclaimer": "This is an unofficial personal app. Data is read from public pages for personal use only and is not affiliated with or endorsed by the ACB or any club. Team names and logos belong to their owners."
+    "disclaimer": "This is an unofficial personal app. Data is read from public pages for personal use only and is not affiliated with or endorsed by the ACB or any club. Team names and logos belong to their owners.",
+    "notifHint": {
+      "injury_all": "Any injury story about an ACB team",
+      "round_done": "When a round ends: who leads, where the playoff line is",
+      "copa_set": "Once a season, after round 17",
+      "coach": "A coach is sacked, resigns or arrives at an ACB club"
+    },
+    "notifGroup": {
+      "team": "Favorite team",
+      "injuries": "Injuries",
+      "league": "Major ACB updates"
+    },
+    "notifServerNote": "Alerts are filtered on the server, so the ones you switch off never reach your phone. Favorite-team alerts need a favorite team."
   },
   "news": {
     "title": "News",

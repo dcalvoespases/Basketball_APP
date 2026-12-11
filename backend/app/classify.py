@@ -16,7 +16,14 @@ TRANSFER = [
 RECOVERY = [r"recuperad", r"recupera", r"reaparece", r"vuelve", r"alta m[eé]dica", r"regresa",
             r"\bback\b", r"returns?\b", r"torna", r"recuperat"]
 
+# a coach leaving or arriving (not just a coach being quoted): Spanish, Catalan and English
+COACH = [r"destitu", r"\bcesad[oa]\b", r"\bcesa (a|al)\b", r"despide (a|al) (su )?(entrenador|t[eé]cnico)",
+         r"nuevo (entrenador|t[eé]cnico)", r"nou entrenador", r"deja el banquillo", r"deixa la banqueta",
+         r"dimite", r"dimisi[oó]n", r"relevo en el banquillo", r"new head coach", r"\bfired\b",
+         r"parts? ways with (head )?coach", r"(entrenador|t[eé]cnico) (hasta|para) (final|el final) de temporada"]
+
 _INJURY = re.compile("|".join(INJURY), re.I)
+_COACH = re.compile("|".join(COACH), re.I)
 _TRANSFER = re.compile("|".join(TRANSFER), re.I)
 _RECOVERY = re.compile("|".join(RECOVERY), re.I)
 
@@ -59,6 +66,10 @@ def classify(text: str) -> tuple[str, bool]:
     if _TRANSFER.search(text):
         return "transfer", False
     return "general", False
+
+
+def is_coach_change(title: str) -> bool:
+    return bool(_COACH.search(title or ""))
 
 
 def team_aliases(team: dict) -> set[str]:

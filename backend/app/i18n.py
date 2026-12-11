@@ -21,6 +21,12 @@ def norm_lang(lang: str | None, default: str = FALLBACK) -> str:
     return code if code in available() else default
 
 
+class _Blank(dict):
+    """Placeholders without a value render empty instead of raising."""
+    def __missing__(self, key):
+        return ""
+
+
 def t(key: str, lang: str | None = None, **params) -> str:
     """Translate a dotted key; falls back to English, then to the key itself."""
     for code in (norm_lang(lang), FALLBACK):
@@ -28,5 +34,5 @@ def t(key: str, lang: str | None = None, **params) -> str:
         for part in key.split("."):
             node = node.get(part) if isinstance(node, dict) else None
         if isinstance(node, str):
-            return node.format(**params) if params else node
+            return node.format_map(_Blank(params)) if params else node
     return key
