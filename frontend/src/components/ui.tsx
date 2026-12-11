@@ -9,7 +9,7 @@ import { TODO_MARKER } from '@/api/types';
 import { mix } from '@/lib/colors';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
-import { elevation, palette, radius, space, tabular, touch, type } from '@/theme/tokens';
+import { elevation, radius, space, tabular, touch, type } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './motion';
@@ -35,7 +35,7 @@ export function Card({ children, style, onPress, label, hero, flat, tint }: {
 }) {
   const { colors, scheme } = useTheme();
   const base: ViewStyle = {
-    borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg + 2, overflow: 'hidden',
+    borderRadius: radius.lg, borderWidth: scheme === 'dark' ? StyleSheet.hairlineWidth : 0, padding: space.lg + 2, overflow: 'hidden',
     backgroundColor: colors.surface, borderColor: hero ? colors.accent : colors.border,
     ...(scheme === 'light' && !flat ? { boxShadow: elevation.card } : null),
   };
@@ -248,9 +248,9 @@ export function StatTile({ label, value, filled, big }: { label: string; value: 
   const fg = filled ? colors.onAccent : colors.text;
   return (
     <View style={{ flex: 1, borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: filled ? colors.accentFill : colors.border, backgroundColor: colors.surface }}>
-      {filled ? <LinearGradient colors={[colors.accentFill, scheme === 'dark' ? palette.orangeLight : palette.orangeMid]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} /> : null}
+      {filled ? <LinearGradient colors={[colors.accentFill, colors.accentFill]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} /> : null}
       <View style={{ paddingVertical: big ? space.lg : space.md, alignItems: 'center', gap: 2 }}>
-        <T num color={fg} style={{ fontSize: big ? 38 : 22, fontWeight: '800', lineHeight: big ? 42 : 26, letterSpacing: -0.5 }}>{value}</T>
+        <T num color={fg} style={{ fontSize: big ? 40 : 22, fontWeight: big ? '300' : '600', lineHeight: big ? 44 : 26, letterSpacing: big ? -1.2 : -0.3 }}>{value}</T>
         <T v={big ? 'label' : 'tiny'} color={filled ? colors.onAccent : colors.textMuted}>{label}</T>
       </View>
     </View>

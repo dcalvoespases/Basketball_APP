@@ -70,7 +70,7 @@ export default function InfoScreen() {
       <Page refresh={refresh}>
         <Section title={`${t('info.liveToday')} · ${formatDate(today, lang, { year: undefined })}`}>
           {strip.length ? (
-            <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
+            <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingVertical: space.md, paddingHorizontal: space.xs }} style={{ marginVertical: -space.md }}>
               {strip.map((m) => <MatchStripCard key={m.id} m={m} />)}
             </ScrollView>
           ) : <T muted style={{ paddingHorizontal: space.xs }}>{t('info.noLive')}</T>}

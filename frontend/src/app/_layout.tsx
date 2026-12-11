@@ -15,6 +15,7 @@ import { installNotificationHandler } from '@/lib/push';
 import { SettingsButton } from '@/components/SettingsButton';
 import { PrefsProvider } from '@/state/prefs';
 import { useTheme } from '@/theme';
+import { serif } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 installNotificationHandler();
@@ -33,7 +34,7 @@ function Shell() {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{
-        headerStyle: { backgroundColor: colors.surface }, headerTintColor: colors.text, headerTitleStyle: { fontWeight: '700' },
+        headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerTitleStyle: { fontFamily: serif, fontWeight: '600' },
         headerShadowVisible: false, contentStyle: { backgroundColor: colors.bg }, headerBackTitle: t('common.close'),
         animation: 'slide_from_right', headerRight: () => <SettingsButton />,
       }}>

@@ -30,12 +30,11 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
   return (
     <PressableScale scaleTo={0.99} onPress={onPress} accessibilityRole="button"
       accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
-      style={[styles.row, { borderBottomColor: colors.border, backgroundColor: favorite ? colors.accentSoft : undefined }]}>
-      <View style={[styles.bar, { backgroundColor: bar }]} />
+      style={[styles.row, { backgroundColor: favorite ? colors.accentSoft : undefined }]}>
       <View style={[styles.pos, zone?.copa && { backgroundColor: colors.accentFill }]}>
-        <T v="label" num color={zone?.copa ? colors.onAccent : colors.textMuted}>{s.position}</T>
+        <T v="label" num style={{ fontWeight: '700' }} color={zone?.copa ? colors.onAccent : bar === 'transparent' ? colors.textMuted : bar}>{s.position}</T>
       </View>
-      <TeamLogo uri={s.team.logo} size={32} />
+      <TeamLogo uri={s.team.logo} size={36} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
@@ -45,11 +44,11 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
           <FormDots form={form} />
           {s.streak.type && s.streak.count ? <T v="tiny" muted num>{s.streak.type}{s.streak.count}</T> : null}
         </View>
-        <T v="tiny" muted num numberOfLines={1}>{t('standings.homeAway', { h: `${s.home.wins}-${s.home.losses}`, a: `${s.away.wins}-${s.away.losses}` })}</T>
+        <T v="tiny" muted num numberOfLines={1}>{`${t('common.homeShort')} ${s.home.wins}-${s.home.losses}  ·  ${t('common.awayShort')} ${s.away.wins}-${s.away.losses}`}</T>
       </View>
-      <T v="label" num style={styles.num}>{s.played}</T>
-      <T v="label" num style={styles.num}>{s.wins}</T>
-      <T v="label" num style={styles.num}>{s.losses}</T>
+      <T v="label" num muted style={styles.num}>{s.played}</T>
+      <T v="heading" num style={styles.num}>{s.wins}</T>
+      <T v="label" num muted style={styles.num}>{s.losses}</T>
       <T v="label" num color={plusMinusColor(s.plus_minus, colors)} style={styles.pm}>{pm}</T>
     </PressableScale>
   );
@@ -61,7 +60,7 @@ function Legend() {
   const item = (swatch: React.ReactNode, label: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{swatch}<T v="caption" muted>{label}</T></View>
   );
-  const bar = (c: string) => <View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: c }} />;
+  const bar = (c: string) => <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c }} />;
   return (
     <View style={{ marginTop: space.md, gap: space.xs, paddingHorizontal: space.xs }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
@@ -102,17 +101,17 @@ export default function StandingsScreen() {
             {upcoming.length > 0 && (
               <View style={{ marginTop: -space.sm, marginBottom: space.lg }}>
                 <Section title={t('standings.nextMatches')}>
-                  <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
+                  <ScrollView horizontal bounces showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingVertical: space.md, paddingHorizontal: space.xs }} style={{ marginVertical: -space.md }}>
                     {upcoming.map((m) => <UpcomingCard key={m.id} m={m} />)}
                   </ScrollView>
                 </Section>
               </View>
             )}
             <View>
-              <Card style={{ padding: 0, overflow: 'hidden' }}>
+              <Card style={{ padding: 0, paddingBottom: space.sm, overflow: 'hidden' }}>
                 <View style={styles.head}>
-                  <T v="tiny" muted style={{ width: 4 + 24 + 4 }}>{t('standings.position')}</T>
-                  <T v="tiny" muted style={{ flex: 1, marginLeft: 32 + 4 }}>{t('standings.team')}</T>
+                  <T v="tiny" muted style={{ width: 24 + 8 }}>{t('standings.position')}</T>
+                  <T v="tiny" muted style={{ flex: 1, marginLeft: 36 + 8 }}>{t('standings.team')}</T>
                   <T v="tiny" muted style={styles.num}>{t('standings.played')}</T>
                   <T v="tiny" muted style={styles.num}>{t('standings.wins')}</T>
                   <T v="tiny" muted style={styles.num}>{t('standings.losses')}</T>
@@ -135,9 +134,8 @@ export default function StandingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: space.sm, paddingVertical: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: space.sm, minHeight: touch + 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  bar: { width: 4, alignSelf: 'stretch' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, minHeight: touch + 24 },
   pos: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   num: { width: NUM, textAlign: 'center' },
   pm: { width: 38, textAlign: 'right' },

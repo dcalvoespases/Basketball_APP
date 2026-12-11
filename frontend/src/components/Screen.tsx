@@ -116,7 +116,7 @@ export function Page({ children, refresh }: { children: ReactNode; refresh?: Ref
   return (
     <Pullable refresh={refresh}>
       <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} {...bouncy} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl * 2, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.lg, paddingBottom: 120, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </Pullable>

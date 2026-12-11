@@ -34,7 +34,7 @@ function TeamLine({ team, score, bold, size = 26, side, dim }: { team: TeamBrief
       <TeamLink team={team} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <TeamLogo uri={team?.logo} size={size} />
         <T v={bold ? 'label' : 'body'} numberOfLines={1} muted={dim} style={{ flexShrink: 1, fontWeight: bold ? '800' : '500' }}>{team?.short_name ?? '—'}</T>
-        {side ? <T v="tiny" muted>{t(side === 'home' ? 'common.home' : 'common.away').toUpperCase()}</T> : null}
+        {side ? <T v="tiny" muted>{t(side === 'home' ? 'common.homeShort' : 'common.awayShort')}</T> : null}
       </TeamLink>
       <T v="heading" num muted={dim} style={{ minWidth: 30, textAlign: 'right', fontWeight: bold ? '800' : '500' }}>{score ?? ''}</T>
     </View>
@@ -103,11 +103,11 @@ export function UpcomingCard({ m }: { m: Match }) {
     <TeamLink team={team} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <TeamLogo uri={team?.logo} size={30} />
       <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{team?.short_name ?? '—'}</T>
-      <T v="tiny" muted>{t(side === 'home' ? 'common.home' : 'common.away').toUpperCase()}</T>
+      <T v="tiny" muted>{t(side === 'home' ? 'common.homeShort' : 'common.awayShort')}</T>
     </TeamLink>
   );
   return (
-    <Card style={{ width: 176, gap: space.sm, padding: space.md }}>
+    <Card style={{ width: 188, gap: space.md, padding: space.lg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{formatDate(m.date, lang)}</T>
         {live ? <Badge text={t('info.live')} color="#fff" bg={colors.negative} /> : <T v="label" num color={colors.accent}>{m.time ?? ''}</T>}
