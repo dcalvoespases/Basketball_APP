@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -34,6 +35,24 @@ export function NewsRow({ n }: { n: NewsItem }) {
         )}
       </View>
       {n.image ? <Image source={{ uri: n.image }} style={{ width: 84, height: 84, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt }} contentFit="cover" transition={150} accessibilityLabel="" /> : null}
+    </Card>
+  );
+}
+
+/** Large story card: photo with a dark fade and the headline on top. Falls back to a plain card without a photo. */
+export function NewsHero({ n }: { n: NewsItem }) {
+  const lang = useLang();
+  const { colors } = useTheme();
+  if (!n.image) return <NewsRow n={n} />;
+  return (
+    <Card onPress={() => openLink(n.link)} label={`${n.title}. ${n.source}`} flat style={{ padding: 0, height: 260, justifyContent: 'flex-end' }}>
+      <Image source={{ uri: n.image }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.surfaceAlt }} contentFit="cover" transition={250} accessibilityLabel="" />
+      <LinearGradient colors={['transparent', 'rgba(8,10,16,0.88)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 170 }} />
+      <View style={{ padding: space.lg, gap: 6 }}>
+        <T v="tiny" color="#FFB27A">{n.category_label.toUpperCase()} · {n.source.toUpperCase()}</T>
+        <T v="title" color="#fff" numberOfLines={3}>{n.title}</T>
+        <T v="caption" color="rgba(255,255,255,0.75)">{timeAgo(n.published_at, lang)}</T>
+      </View>
     </Card>
   );
 }

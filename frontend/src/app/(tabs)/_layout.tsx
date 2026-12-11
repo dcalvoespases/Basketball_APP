@@ -12,12 +12,13 @@ export default function TabsLayout() {
       headerShown: false,
       tabBarActiveTintColor: colors.accent,
       tabBarInactiveTintColor: colors.textMuted,
-      tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: 56 },
+      tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, minHeight: 60, boxShadow: '0px -6px 24px rgba(40,28,10,0.06)' },
       tabBarLabelStyle: { fontWeight: '600', fontSize: 11 },
       sceneStyle: { backgroundColor: colors.bg },
     }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.standings'), tabBarIcon: ({ color }) => <Icon name="list" color={color} /> }} />
-      <Tabs.Screen name="info" options={{ title: t('tabs.info'), tabBarIcon: ({ color }) => <Icon name="news" color={color} /> }} />
+      <Tabs.Screen name="news" options={{ title: t('tabs.news'), tabBarIcon: ({ color }) => <Icon name="news" color={color} /> }} />
+      <Tabs.Screen name="info" options={{ title: t('tabs.info'), tabBarIcon: ({ color }) => <Icon name="ball" color={color} /> }} />
     </Tabs>
   );
 }

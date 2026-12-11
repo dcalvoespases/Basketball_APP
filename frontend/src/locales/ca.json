@@ -5,7 +5,8 @@
   },
   "tabs": {
     "standings": "Classificació",
-    "info": "General"
+    "info": "General",
+    "news": "Notícies"
   },
   "common": {
     "retry": "Torna-ho a provar",
@@ -149,7 +150,9 @@
       "result": "Resultat"
     },
     "games": "Partits",
-    "age": "{{n}} anys"
+    "age": "{{n}} anys",
+    "tabStats": "Estadístiques",
+    "tabNews": "Notícies"
   },
   "stat": {
     "pts": "PTS",
@@ -203,5 +206,13 @@
     "sources": "Fonts de dades",
     "sourcesText": "Classificació, calendari, plantilles, estadístiques i tirs provenen de pàgines públiques d'acb.com (Lliga Endesa). Les notícies provenen de feeds públics de mitjans esportius espanyols; cada notícia mostra la font i obre l'article original.",
     "disclaimer": "És una app personal no oficial. Les dades es llegeixen de pàgines públiques només per a ús personal i no està afiliada ni avalada per l'ACB ni per cap club. Els noms i escuts pertanyen als seus propietaris."
+  },
+  "news": {
+    "title": "Notícies",
+    "all": "Totes",
+    "injury": "Lesions",
+    "transfer": "Fitxatges",
+    "general": "General",
+    "empty": "No hi ha notícies en aquesta categoria"
   }
 }

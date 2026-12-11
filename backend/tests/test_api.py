@@ -102,6 +102,9 @@ def test_news_feed_filters_and_team_news(client):
     assert inj[0]["player"]["name"] == "Nick Smith Jr."
     team = client.get("/api/v1/teams/4476/news").json()
     assert [x["source"] for x in team] == ["AS"] and team[0]["link"].startswith("https://")
+    pid = inj[0]["player"]["id"]
+    assert [x["id"] for x in client.get("/api/v1/news", params={"player": pid}).json()] == [inj[0]["id"]]
+    assert client.get("/api/v1/news", params={"player": 999999}).json() == []
     assert client.get("/api/v1/news", params={"category": "x"}).status_code == 422
 
 

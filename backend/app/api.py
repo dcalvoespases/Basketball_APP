@@ -430,9 +430,11 @@ def match_detail(match_id: int, lang: str = Lang, conn=Conn):
 
 @router.get("/news")
 def news(category: str | None = Query(None, pattern="^(injury|transfer|general)$"),
-         team: int | None = None, limit: int = Query(30, ge=1, le=100), offset: int = Query(0, ge=0),
+         team: int | None = None, player: int | None = None, limit: int = Query(30, ge=1, le=100), offset: int = Query(0, ge=0),
          lang: str = Lang, conn=Conn):
     where, args = [], []
+    if player:
+        where.append("n.player_id=?"); args.append(player)
     if category:
         where.append("n.category=?"); args.append(category)
     if team:

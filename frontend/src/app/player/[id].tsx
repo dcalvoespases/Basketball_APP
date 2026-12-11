@@ -4,13 +4,14 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { usePlayer, usePlayerGames } from '@/api/hooks';
+import { usePlayer, usePlayerGames, usePlayerNews } from '@/api/hooks';
 import type { Player } from '@/api/types';
 import { Court, CourtLegend, type CourtMode } from '@/components/Court';
 import { PlayerStats } from '@/components/PlayerStats';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/motion';
+import { NewsRow } from '@/components/NewsViews';
 import { Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
 import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
@@ -72,13 +73,17 @@ export default function PlayerScreen() {
   const [showShots, setShowShots] = useState(false);
   const [zone, setZone] = useState<string | null>(null);
   const [allGames, setAllGames] = useState(false);
+  const [tab, setTab] = useState<'stats' | 'news'>('stats');
+  const news = usePlayerNews(pid);
   const games = usePlayerGames(pid, allGames);
-  const refresh = useRefresh([q.refetch, () => (allGames ? games.refetch() : Promise.resolve())]);
+  const refresh = useRefresh([q.refetch, news.refetch, () => (allGames ? games.refetch() : Promise.resolve())]);
   const p = q.data;
   const selected = useMemo(() => p?.hot_zones.zones.find((z) => z.zone === zone) ?? null, [p, zone]);
 
   if (q.isPending) return <View style={{ padding: space.lg, gap: space.md }}><Skeleton height={120} /><Skeleton height={180} /><Skeleton height={240} /></View>;
   if (!p) return <Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page>;
+  const hasNews = !!news.data?.length; // no news: the tab is not shown at all
+  const showNews = hasNews && tab === 'news';
   const bio = p.bio;
   const avg = p.season.averages;
   const age = ageFromBirth(bio?.birth_date);
@@ -112,6 +117,10 @@ export default function PlayerScreen() {
           </View>
         </Card>
 
+        {hasNews ? <View style={{ marginTop: space.lg }}><Segmented<'stats' | 'news'> value={tab} onChange={setTab} options={[
+          { key: 'stats', label: t('player.tabStats') }, { key: 'news', label: t('player.tabNews') }]} /></View> : null}
+
+        {showNews ? <View style={{ marginTop: space.lg, gap: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
         <Section title={t('player.season')}>{avg ? <PlayerStats s={avg} /> : <EmptyState text={t('player.noStats')} />}</Section>
 
         <Section title={`${t('player.zones')} · ${t('player.totalShots', { n: p.hot_zones.total_shots })}`}>
@@ -145,6 +154,7 @@ export default function PlayerScreen() {
         </Section>
 
         <Section title={t('player.status')}><Status p={p} /></Section>
+        </>}
         <OfflineNotice offline={q.isError} />
       </Page>
     </>

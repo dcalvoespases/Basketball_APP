@@ -5,7 +5,8 @@
   },
   "tabs": {
     "standings": "Standings",
-    "info": "General"
+    "info": "General",
+    "news": "News"
   },
   "common": {
     "retry": "Try again",
@@ -149,7 +150,9 @@
       "result": "Result"
     },
     "games": "Games",
-    "age": "{{n}} years"
+    "age": "{{n}} years",
+    "tabStats": "Stats",
+    "tabNews": "News"
   },
   "stat": {
     "pts": "PTS",
@@ -203,5 +206,13 @@
     "sources": "Data sources",
     "sourcesText": "Standings, calendar, rosters, statistics and shot data come from public pages of acb.com (Liga Endesa). News come from public feeds of Spanish sports media; every item shows its source and opens the original article.",
     "disclaimer": "This is an unofficial personal app. Data is read from public pages for personal use only and is not affiliated with or endorsed by the ACB or any club. Team names and logos belong to their owners."
+  },
+  "news": {
+    "title": "News",
+    "all": "All",
+    "injury": "Injuries",
+    "transfer": "Transfers",
+    "general": "General",
+    "empty": "No news in this category"
   }
 }

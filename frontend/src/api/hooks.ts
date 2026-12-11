@@ -60,6 +60,15 @@ export function useTeamNews(id: number) {
   });
 }
 
+/** News that name one player; the player screen hides its News tab when this is empty. */
+export function usePlayerNews(id: number) {
+  const lang = useLang();
+  return useQuery({
+    queryKey: ['player', id, 'news', lang], queryFn: () => api<NewsItem[]>('/news', { player: id, limit: 30, lang }),
+    staleTime: 2 * MIN, ...opts,
+  });
+}
+
 export function useCalendar(id: number) {
   const lang = useLang();
   return useQuery({

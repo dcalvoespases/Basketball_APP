@@ -35,7 +35,7 @@ export function Card({ children, style, onPress, label, hero, flat, tint }: {
 }) {
   const { colors, scheme } = useTheme();
   const base: ViewStyle = {
-    borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, overflow: 'hidden',
+    borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg + 2, overflow: 'hidden',
     backgroundColor: colors.surface, borderColor: hero ? colors.accent : colors.border,
     ...(scheme === 'light' && !flat ? { boxShadow: elevation.card } : null),
   };
@@ -65,7 +65,7 @@ export function SectionHeader({ title, right }: { title: string; right?: ReactNo
 
 export function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <View style={{ marginTop: space.xl }}>
+    <View style={{ marginTop: space.xl + space.sm }}>
       <SectionHeader title={title} right={right} />
       {children}
     </View>
