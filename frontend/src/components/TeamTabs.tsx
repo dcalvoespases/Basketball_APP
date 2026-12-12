@@ -7,7 +7,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useCalendar, useFormerPlayers, useRoster, useTeamNews } from '@/api/hooks';
 import type { CalendarEntry, FormerPlayer, RosterPlayer, TeamBrief } from '@/api/types';
-import { formatDate, formatNumber } from '@/lib/format';
+import { formatDate, formatNumber, initialName } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { useTheme } from '@/theme';
@@ -101,7 +101,7 @@ function RosterRow({ p, onPress, last, note }: { p: RosterPlayer; onPress: () =>
   const { colors } = useTheme();
   const a = p.averages;
   const stat = (v: number | null | undefined, label: string, text?: string, color?: string) => (
-    <View style={{ width: 33, alignItems: 'center' }}>
+    <View style={{ minWidth: 33, alignItems: 'center' }}>
       <T v="caption" num color={color} style={{ fontSize: 12, fontWeight: '600' }}>{text ?? formatNumber(v, lang, 1)}</T>
       <T v="tiny" muted>{label}</T>
     </View>
@@ -110,16 +110,16 @@ function RosterRow({ p, onPress, last, note }: { p: RosterPlayer; onPress: () =>
     <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
       <Avatar uri={p.photo} name={p.name} size={38} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{p.name}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 96, gap: 2 }}>
+        <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{initialName(p.name)}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', rowGap: 2 }}>
           <T v="tiny" muted num>#{p.number ?? '–'}</T>
           {p.position.code ? <T v="tiny" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
           {p.status?.state === 'injured' ? <Badge text={t('team.injured')} color={colors.negative} bg={colors.negativeBg} /> : null}
         </View>
         {note ? <T v="tiny" muted numberOfLines={2}>{note}</T> : null}
       </View>
-      <View style={{ flexDirection: 'row' }}>
+      <View style={{ flex: 1, maxWidth: 210, flexDirection: 'row', justifyContent: 'space-between' }}>
         {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
         {stat(a?.plus_minus, t('standings.plusMinus'), a?.plus_minus == null ? '—' : signed(a.plus_minus, lang), plusMinusColor(a?.plus_minus, colors))}
       </View>

@@ -57,6 +57,12 @@ export function ageFromBirth(raw: string | null | undefined, now: number = Date.
   return age;
 }
 
+/** First initial and the rest of the name: "Joel Parra" -> "J. Parra", "Alberto Díaz Ortiz" -> "A. Díaz Ortiz". */
+export function initialName(name: string): string {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  return rest.length ? `${first[0]}. ${rest.join(' ')}` : first;
+}
+
 /** Surname for a tight row, keeping suffixes with it: "Kendrick Perry Jr." -> "Perry Jr.". */
 export function shortName(name: string): string {
   const w = name.trim().split(/\s+/);

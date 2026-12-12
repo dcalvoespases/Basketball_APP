@@ -5,7 +5,7 @@ import { standingZones } from '@/lib/zones';
 import { mix, plusMinusColor, readableOn, signed, volumeColor, zoneColor } from '@/lib/colors';
 import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
-import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, shortName, timeAgo } from '@/lib/format';
+import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, initialName, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
 import { enabledTypes, notificationTarget, wantsPush } from '@/lib/push';
 import { groupByRound, headToHead, leaders, liveEnded, liveOrToday, nextMatchOf, teamForm, withLive } from '@/lib/matches';
@@ -268,6 +268,14 @@ describe('player charts', () => {
   it('computes 2-point percentage', () => {
     expect(fg2Pct(st)).toBe(50);
     expect(fg2Pct({ ...st, fg2_attempted: 0 })).toBeNull();
+  });
+});
+
+describe('initialName', () => {
+  it('keeps the first initial and every other name', () => {
+    expect(initialName('Joel Parra')).toBe('J. Parra');
+    expect(initialName(' Alberto  Díaz Ortiz ')).toBe('A. Díaz Ortiz');
+    expect(initialName('Neymar')).toBe('Neymar');
   });
 });
 

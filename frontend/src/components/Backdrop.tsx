@@ -36,14 +36,16 @@ export function Backdrop() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
       <LinearGradient colors={[colors.bgTop, colors.bgBottom]} style={StyleSheet.absoluteFill} />
-      <Svg width={w} height={height} viewBox={`0 0 ${W} ${H}`}
-        style={{ position: 'absolute', top: 0, right: -w * 0.52, opacity: scheme === 'dark' ? 0.075 : 0.07 }}>
+      {/* Opacity sits on a wrapper: react-native-svg on a phone applies an Svg style opacity twice (view and lines). */}
+      <View style={{ position: 'absolute', top: 0, right: -w * 0.52, opacity: scheme === 'dark' ? 0.075 : 0.07 }}>
+      <Svg width={w} height={height} viewBox={`0 0 ${W} ${H}`}>
         <Rect x={0.5} y={0.5} width={W - 1} height={H - 1} stroke={ink} strokeWidth={0.7} fill="none" />
         <Line x1={0} y1={H / 2} x2={W} y2={H / 2} stroke={ink} strokeWidth={0.7} />
         <Circle cx={CX} cy={H / 2} r={18} stroke={ink} strokeWidth={0.7} fill="none" />
         <End ink={ink} />
         <End flip ink={ink} />
       </Svg>
+      </View>
     </View>
   );
 }

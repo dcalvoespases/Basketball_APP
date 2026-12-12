@@ -38,9 +38,9 @@ function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: R
     <PressableScale scaleTo={0.99} onPress={onPress} accessibilityRole="button"
       accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
       style={[styles.row, favorite && { backgroundColor: colors.accentSoft }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: GAP }}>
         <View style={[styles.zoneBar, { backgroundColor: bar }]} />
-        <T v="label" num muted={!zone?.playoffs} numberOfLines={1} style={{ width: 20, marginLeft: -2 }}>{s.position}</T>
+        <T v="label" num muted={!zone?.playoffs} numberOfLines={1} style={{ width: POS_W, textAlign: 'center' }}>{s.position}</T>
         <TeamLogo uri={s.team.logo} size={30} />
       </View>
       <View style={{ flex: 1, gap: 5 }}>
@@ -137,7 +137,7 @@ export default function StandingsScreen() {
             <>
               <Card style={{ padding: 0, paddingVertical: space.sm }}>
                 <View style={styles.head}>
-                  <T v="tiny" muted style={{ flex: 1, marginLeft: ROW_LEFT + 3 + 4 + 20 + 6 + 30 + space.sm - space.lg }}>{t('standings.team')}</T>
+                  <T v="tiny" muted style={{ flex: 1, marginLeft: 3 + GAP + POS_W + GAP + 30 + GAP }}>{t('standings.team')}</T>
                   <T v="tiny" muted style={{ width: 56, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')} · ${t('standings.plusMinus')}`}</T>
                   <T v="tiny" muted style={{ width: 34, textAlign: 'right' }}>{t('standings.points')}</T>
                 </View>
@@ -164,10 +164,11 @@ export default function StandingsScreen() {
   );
 }
 
-const ROW_LEFT = space.sm;
+// Place bar, position, logo and name sit at the same distance from each other, close to the left edge.
+const ROW_LEFT = 6, ROW_RIGHT = 10, GAP = 6, POS_W = 20;
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: ROW_LEFT, minHeight: 64, paddingVertical: 6 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: GAP, paddingLeft: ROW_LEFT, paddingRight: ROW_RIGHT, paddingTop: space.xs, paddingBottom: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: GAP, paddingRight: ROW_RIGHT, paddingLeft: ROW_LEFT, minHeight: 64, paddingVertical: 6 },
   zoneBar: { width: 3, height: 28, borderRadius: 2 },
-  line: { height: StyleSheet.hairlineWidth, marginLeft: ROW_LEFT + 3 + 4 + 20 + 6, marginRight: space.lg, borderRadius: 1 },
+  line: { height: StyleSheet.hairlineWidth, marginLeft: ROW_LEFT + 3 + GAP + POS_W + GAP, marginRight: ROW_RIGHT, borderRadius: 1 },
 });
