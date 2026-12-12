@@ -82,8 +82,8 @@ function TeamStats({ home, away }: { home: BoxTotals; away: BoxTotals }) {
 }
 
 const played = (p: BoxPlayer) => !!p.minutes && !/^0?0:00$/.test(p.minutes);
-const NAME_W = 156;
-const ROW_H = 38;
+const NAME_W = 140;
+const ROW_H = 34;
 
 /** Finished game: one team's players who played, a fixed name column and the stats scrolling sideways. */
 function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
@@ -94,12 +94,12 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
   const list = [...side.on_court, ...side.bench].filter(played);
   const ma = (v?: [number, number]) => (v ? `${v[0]}/${v[1]}` : '–'); // data saved by an older server may lack it
   const cols: [string, number, (p: BoxPlayer) => string, ((p: BoxPlayer) => string | undefined)?][] = [
-    [t('stat.min'), 46, (p) => p.minutes ?? ''], [t('stat.pts'), 38, (p) => String(p.points)],
-    [t('stat.reb'), 38, (p) => String(p.rebounds)], [t('stat.ast'), 38, (p) => String(p.assists)],
-    [t('stat.stl'), 38, (p) => String(p.steals ?? '–')], [t('stat.blk'), 38, (p) => String(p.blocks ?? '–')],
-    [t('stat.to'), 38, (p) => String(p.turnovers ?? '–')], [t('live.pf'), 38, (p) => String(p.fouls)],
-    [t('live.t2'), 46, (p) => ma(p.fg2)], [t('live.t3'), 46, (p) => ma(p.fg3)], [t('live.t1'), 46, (p) => ma(p.ft)],
-    [t('stat.pm'), 42, (p) => signed(p.plus_minus, lang), (p) => plusMinusColor(p.plus_minus, colors)],
+    [t('stat.min'), 42, (p) => p.minutes ?? ''], [t('stat.pts'), 32, (p) => String(p.points)],
+    [t('stat.reb'), 32, (p) => String(p.rebounds)], [t('stat.ast'), 32, (p) => String(p.assists)],
+    [t('stat.stl'), 32, (p) => String(p.steals ?? '–')], [t('stat.blk'), 32, (p) => String(p.blocks ?? '–')],
+    [t('stat.to'), 32, (p) => String(p.turnovers ?? '–')], [t('live.pf'), 32, (p) => String(p.fouls)],
+    [t('live.t2'), 42, (p) => ma(p.fg2)], [t('live.t3'), 42, (p) => ma(p.fg3)], [t('live.t1'), 42, (p) => ma(p.ft)],
+    [t('stat.pm'), 38, (p) => signed(p.plus_minus, lang), (p) => plusMinusColor(p.plus_minus, colors)],
     [t('stat.val'), 40, (p) => String(p.rating ?? 0)],
   ];
   const line = { height: ROW_H, alignItems: 'center' as const, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border };
@@ -116,7 +116,7 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
           {list.map((p) => (
             <PressableScale key={p.player_id} scaleTo={0.98} accessibilityRole="link" accessibilityLabel={p.name ?? ''}
               onPress={() => router.push(`/player/${p.player_id}`)} style={[line, { flexDirection: 'row' }]}>
-              <PlayerTag name={p.name} number={p.number} photo={p.photo} size={26} bold={p.started} />
+              <PlayerTag name={p.name} number={p.number} photo={p.photo} size={24} bold={p.started} />
             </PressableScale>
           ))}
         </View>
@@ -128,7 +128,7 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
             {list.map((p) => (
               <View key={p.player_id} style={[line, { flexDirection: 'row' }]}>
                 {cols.map(([label, w, value, color]) => (
-                  <T key={label} v="caption" num color={color?.(p)} style={{ width: w, textAlign: 'center' }}>{value(p)}</T>
+                  <T key={label} v="caption" num color={color?.(p)} style={{ width: w, textAlign: 'center', fontSize: 12 }}>{value(p)}</T>
                 ))}
               </View>
             ))}

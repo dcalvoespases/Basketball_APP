@@ -39,8 +39,10 @@ function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: R
       accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
       style={[styles.row, favorite && { backgroundColor: colors.accentSoft }]}>
       <View style={[styles.zoneBar, { backgroundColor: bar }]} />
-      <T v="label" num muted={!zone?.playoffs} style={{ width: 24, textAlign: 'right' }}>{s.position}</T>
-      <TeamLogo uri={s.team.logo} size={30} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <T v="label" num muted={!zone?.playoffs} style={{ width: 20, textAlign: 'right' }}>{s.position}</T>
+        <TeamLogo uri={s.team.logo} size={30} />
+      </View>
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
@@ -54,7 +56,7 @@ function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: R
         <T v="tiny" muted num numberOfLines={1}>{`${s.played} ${t('standings.played')} · ${t('common.homeShort')} ${s.home.wins}-${s.home.losses} · ${t('common.awayShort')} ${s.away.wins}-${s.away.losses}`}</T>
       </View>
       <View style={{ width: 56, alignItems: 'flex-end', gap: 4 }}>
-        <T v="label" num>{s.wins}-{s.losses}</T>
+        <T v="label" num><T v="label" num color={colors.plus}>{s.wins}</T>-<T v="label" num color={colors.minus}>{s.losses}</T></T>
         <T v="caption" num color={plusMinusColor(s.plus_minus, colors)}>{pm}</T>
       </View>
       <T v="heading" num style={{ width: 34, textAlign: 'right' }}>{tablePoints(s)}</T>
@@ -135,7 +137,7 @@ export default function StandingsScreen() {
             <>
               <Card style={{ padding: 0, paddingVertical: space.sm }}>
                 <View style={styles.head}>
-                  <T v="tiny" muted style={{ flex: 1, marginLeft: 24 + 30 + space.sm * 2 + 4 }}>{t('standings.team')}</T>
+                  <T v="tiny" muted style={{ flex: 1, marginLeft: 20 + 6 + 30 + space.sm + 5 }}>{t('standings.team')}</T>
                   <T v="tiny" muted style={{ width: 56, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')} · ${t('standings.plusMinus')}`}</T>
                   <T v="tiny" muted style={{ width: 34, textAlign: 'right' }}>{t('standings.points')}</T>
                 </View>
@@ -166,5 +168,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: space.md, minHeight: 64, paddingVertical: 6 },
   zoneBar: { width: 3, height: 28, borderRadius: 2, marginRight: 2 },
-  line: { height: StyleSheet.hairlineWidth, marginLeft: space.lg + 24 + space.sm, marginRight: space.lg, borderRadius: 1 },
+  line: { height: StyleSheet.hairlineWidth, marginLeft: space.lg + 20, marginRight: space.lg, borderRadius: 1 },
 });

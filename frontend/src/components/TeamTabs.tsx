@@ -101,20 +101,20 @@ function RosterRow({ p, onPress, last, note }: { p: RosterPlayer; onPress: () =>
   const { colors } = useTheme();
   const a = p.averages;
   const stat = (v: number | null | undefined, label: string, text?: string, color?: string) => (
-    <View style={{ width: 36, alignItems: 'center' }}>
-      <T v="label" num color={color}>{text ?? formatNumber(v, lang, 1)}</T>
+    <View style={{ width: 33, alignItems: 'center' }}>
+      <T v="caption" num color={color} style={{ fontSize: 12, fontWeight: '600' }}>{text ?? formatNumber(v, lang, 1)}</T>
       <T v="tiny" muted>{label}</T>
     </View>
   );
   return (
     <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <Avatar uri={p.photo} name={p.name} size={44} />
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+      <Avatar uri={p.photo} name={p.name} size={38} />
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="label" numberOfLines={1}>{p.name}</T>
+        <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{p.name}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T v="caption" muted num>#{p.number ?? '–'}</T>
-          {p.position.code ? <T v="caption" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
+          <T v="tiny" muted num>#{p.number ?? '–'}</T>
+          {p.position.code ? <T v="tiny" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
           {p.status?.state === 'injured' ? <Badge text={t('team.injured')} color={colors.negative} bg={colors.negativeBg} /> : null}
         </View>
         {note ? <T v="tiny" muted numberOfLines={2}>{note}</T> : null}

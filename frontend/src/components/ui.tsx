@@ -167,7 +167,7 @@ export function PlayerTag({ name, number, photo, size = 26, bold, muted, full }:
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
       <Avatar uri={photo} name={name ?? '?'} size={size} />
       {number ? <T v="tiny" num muted>{number}</T> : null}
-      <T v="caption" numberOfLines={1} muted={muted} style={{ flexShrink: 1, fontWeight: bold ? '700' : '500' }}>{shown}</T>
+      <T v="caption" numberOfLines={1} muted={muted} style={{ flexShrink: 1, fontSize: 12, fontWeight: bold ? '700' : '500' }}>{shown}</T>
     </View>
   );
 }
