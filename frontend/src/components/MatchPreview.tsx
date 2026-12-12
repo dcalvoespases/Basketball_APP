@@ -12,7 +12,7 @@ import { radius, space } from '@/theme/tokens';
 import { CalendarButton } from './CalendarButton';
 import { MatchCard } from './MatchViews';
 import { PressableScale } from './motion';
-import { Card, ErrorState, HomeAway, Section, Skeleton, T, TeamLogo } from './ui';
+import { Avatar, Card, ErrorState, HomeAway, ResultBadge, Section, Skeleton, T, TeamLogo } from './ui';
 
 // Away on the left and home on the right, as in the scoreboard above.
 
@@ -99,18 +99,21 @@ function FormRow({ g, last }: { g: FormGame; last: boolean }) {
       accessibilityLabel={`${t(win ? 'common.win' : 'common.loss')} ${g.score.team}-${g.score.opponent} ${g.opponent?.name ?? ''}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 58, paddingVertical: 6,
         borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: win ? colors.accentFill : colors.surfaceAlt }}>
-        <T v="label" color={win ? colors.onAccent : colors.textMuted}>{t(win ? 'common.win' : 'common.loss')}</T>
-      </View>
+      <ResultBadge result={g.result} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <HomeAway home={g.is_home} />
           <TeamLogo uri={g.opponent?.logo} size={18} />
           <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{g.opponent?.short_name ?? '—'}</T>
         </View>
-        <T v="tiny" muted numberOfLines={1}>
-          {g.best ? t('preview.best', { name: shortName(g.best.name ?? '—'), val: g.best.valuation, pts: g.best.points }) : formatDate(g.date, lang)}
-        </T>
+        {g.best ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Avatar uri={g.best.photo} name={g.best.name ?? '?'} size={18} />
+            <T v="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>
+              {t('preview.best', { name: `${g.best.number ? `${g.best.number} ` : ''}${shortName(g.best.name ?? '—')}`, val: g.best.valuation, pts: g.best.points })}
+            </T>
+          </View>
+        ) : <T v="tiny" muted numberOfLines={1}>{formatDate(g.date, lang)}</T>}
       </View>
       <T v="label" num>{g.score.team}-{g.score.opponent}</T>
     </PressableScale>

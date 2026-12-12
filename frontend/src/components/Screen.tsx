@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, ScrollView, View, type RefreshControlProps } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { bump } from '@/lib/haptics';
@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 import { maxContentWidth, space, touch } from '@/theme/tokens';
 
 import { Icon } from './Icon';
-import { PressableScale } from './motion';
+import { DUR, EXPO_OUT, PressableScale } from './motion';
 import { SettingsButton } from './SettingsButton';
 import { T } from './ui';
 
@@ -80,7 +80,7 @@ export function Pullable({ refresh, children }: { refresh?: RefreshControlProps;
   const content = useAnimatedStyle(() => ({ transform: [{ translateY: pull.value }] }));
   const icon = useAnimatedStyle(() => ({ opacity: Math.min(1, pull.value / 40), transform: [{ rotate: `${pull.value * 4}deg` }] }));
   const busy = !!refresh?.refreshing;
-  useEffect(() => { pull.set(withSpring(busy ? 48 : 0, { damping: 14, stiffness: 160 })); }, [busy, pull]);
+  useEffect(() => { pull.set(withTiming(busy ? 48 : 0, { duration: DUR.base, easing: EXPO_OUT })); }, [busy, pull]); // settles, no bounce
   if (Platform.OS !== 'web' || !refresh) return <>{children}</>;
 
   const point = (e: any) => (e.nativeEvent?.touches?.[0] ?? e.nativeEvent?.changedTouches?.[0]) as { clientX: number; clientY: number } | undefined;
@@ -103,7 +103,7 @@ export function Pullable({ refresh, children }: { refresh?: RefreshControlProps;
         onTouchEnd: () => {
           const go = start.current && dragged.current > PULL_THRESHOLD;
           start.current = null;
-          if (go) refresh.onRefresh?.(); else pull.set(withSpring(0, { damping: 14, stiffness: 160 }));
+          if (go) refresh.onRefresh?.(); else pull.set(withTiming(0, { duration: DUR.base, easing: EXPO_OUT }));
         },
       } as object)}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 12, left: 0, right: 0, alignItems: 'center' }, icon]}>

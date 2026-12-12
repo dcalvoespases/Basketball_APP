@@ -10,7 +10,7 @@ import { Court, CourtLegend, type CourtMode } from '@/components/Court';
 import { PlayerStats, PointsChart, ZoneBars } from '@/components/PlayerStats';
 import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
-import { PressableScale } from '@/components/motion';
+import { PressableScale, Swap } from '@/components/motion';
 import { NewsRow } from '@/components/NewsViews';
 import { Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
@@ -122,7 +122,8 @@ export default function PlayerScreen() {
         {hasNews ? <View style={{ marginTop: space.lg }}><Segmented<'stats' | 'news'> value={tab} onChange={setTab} options={[
           { key: 'stats', label: t('player.tabStats') }, { key: 'news', label: t('player.tabNews') }]} /></View> : null}
 
-        {showNews ? <View style={{ marginTop: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
+        <Swap k={showNews ? 'news' : 'stats'}>
+        {showNews ? <View style={{ marginTop: space.sm, gap: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
         <Section title={t('player.season')} hint={t('player.seasonHint')}><PlayerStats s={avg ?? {}} /></Section>
         {p.last5.length ? <View style={{ marginTop: space.md }}><PointsChart games={allGames && games.data ? games.data : p.last5} /></View> : null}
 
@@ -159,6 +160,7 @@ export default function PlayerScreen() {
 
         <Section title={t('player.status')}><Status p={p} /></Section>
         </>}
+        </Swap>
         <OfflineNotice offline={q.isError} />
       </Page>
     </>

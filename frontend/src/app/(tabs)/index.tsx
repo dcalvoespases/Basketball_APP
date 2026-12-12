@@ -10,7 +10,7 @@ import { FormStrip } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { LeadersView } from '@/components/Leaders';
 import { MatchCard } from '@/components/MatchViews';
-import { enter, PressableScale } from '@/components/motion';
+import { enter, PressableScale, Swap } from '@/components/motion';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { Card, ErrorState, OfflineNotice, Section, Segmented, StandingsSkeleton, T, TeamLogo } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
@@ -120,6 +120,7 @@ export default function StandingsScreen() {
         <View style={{ height: space.lg }} />
         <Segmented<Mode> value={mode} onChange={setMode} options={[{ key: 'table', label: t('standings.table') }, { key: 'leaders', label: t('info.leaders') }]} />
         <View style={{ height: space.lg }} />
+        <Swap k={mode}>
         {mode === 'leaders' ? <LeadersView />
           : standings.isPending ? <StandingsSkeleton />
           : !standings.data ? <ErrorState onRetry={() => standings.refetch()} />
@@ -145,6 +146,7 @@ export default function StandingsScreen() {
               <OfflineNotice offline={standings.isError} />
             </>
           )}
+        </Swap>
       </Page>
     </View>
   );

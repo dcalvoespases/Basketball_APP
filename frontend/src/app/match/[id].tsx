@@ -10,9 +10,9 @@ import { PressableScale } from '@/components/motion';
 import { Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
 import { TeamLink } from '@/components/TeamLink';
-import { Card, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, Section, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Card, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
-import { formatDate, shortName } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
@@ -42,7 +42,7 @@ function Scoreboard({ m }: { m: MatchDetail }) {
       {before ? (
         <View style={{ alignItems: 'center', gap: space.xs, minWidth: 128 }} accessible
           accessibilityLabel={`${t('preview.tipOff')} ${m.date ?? ''} ${m.time ?? ''}`}>
-          <T v="tiny" muted style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>{t('preview.tipOff')}</T>
+          <T v="tiny" muted>{t('preview.tipOff')}</T>
           <T v="display" num color={colors.accent}>{m.state === 'scheduled' && m.time ? m.time : '–'}</T>
           <T v="caption" muted style={{ textAlign: 'center' }}>
             {m.date ? formatDate(m.date, lang, { weekday: 'long', day: 'numeric', month: 'long' }) : t('common.tbc')}
@@ -81,7 +81,7 @@ function TeamStats({ away, home }: { away: BoxTotals; home: BoxTotals }) {
 }
 
 const played = (p: BoxPlayer) => !!p.minutes && !/^0?0:00$/.test(p.minutes);
-const NAME_W = 124;
+const NAME_W = 156;
 const ROW_H = 38;
 
 /** Finished game: one team's players who played, a fixed name column and the stats scrolling sideways. */
@@ -114,9 +114,8 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
           <View style={{ height: 24 }} />
           {list.map((p) => (
             <PressableScale key={p.player_id} scaleTo={0.98} accessibilityRole="link" accessibilityLabel={p.name ?? ''}
-              onPress={() => router.push(`/player/${p.player_id}`)} style={[line, { flexDirection: 'row', gap: 6 }]}>
-              <T v="tiny" num muted style={{ width: 20, textAlign: 'right' }}>{p.number ?? '–'}</T>
-              <T v="caption" numberOfLines={1} style={{ flex: 1, fontWeight: p.started ? '700' : '500' }}>{shortName(p.name ?? '—')}</T>
+              onPress={() => router.push(`/player/${p.player_id}`)} style={[line, { flexDirection: 'row' }]}>
+              <PlayerTag name={p.name} number={p.number} photo={p.photo} size={26} bold={p.started} />
             </PressableScale>
           ))}
         </View>
@@ -140,14 +139,13 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
   );
 }
 
-function PlayerLine({ p, dim, note }: { p: { player_id: number; name: string | null; number: string | null }; dim?: boolean; note?: string }) {
+function PlayerLine({ p, dim, note }: { p: { player_id: number; name: string | null; number: string | null; photo: string | null }; dim?: boolean; note?: string }) {
   const router = useRouter();
   const { colors } = useTheme();
   return (
     <PressableScale scaleTo={0.98} accessibilityRole="link" accessibilityLabel={p.name ?? ''} onPress={() => router.push(`/player/${p.player_id}`)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <T v="tiny" num muted style={{ width: 20, textAlign: 'right' }}>{p.number ?? '–'}</T>
-      <T v="caption" numberOfLines={1} muted={dim} style={{ flex: 1 }}>{shortName(p.name ?? '—')}</T>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+      <View style={{ flex: 1 }}><PlayerTag name={p.name} number={p.number} photo={p.photo} size={24} muted={dim} /></View>
       {note ? <T v="tiny" num color={dim ? colors.textMuted : colors.text}>{note}</T> : null}
     </PressableScale>
   );
@@ -158,7 +156,7 @@ function Column({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const pts = (p: BoxPlayer) => `${p.points}`;
-  const head = (text: string) => <T v="tiny" muted style={{ marginTop: space.md, marginBottom: 2, textTransform: 'uppercase', letterSpacing: 0.6 }}>{text}</T>;
+  const head = (text: string) => <T v="tiny" muted style={{ marginTop: space.md, marginBottom: 2 }}>{text}</T>;
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: space.md }}>

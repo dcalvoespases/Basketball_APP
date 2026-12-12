@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useStandings, useTeam } from '@/api/hooks';
 import { TickRing } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
-import { PressableScale } from '@/components/motion';
+import { PressableScale, Swap } from '@/components/motion';
 import { RefreshButton } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
 import { CalendarTab, GamesTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
@@ -52,7 +52,8 @@ export default function TeamScreen() {
             <Card style={{ gap: space.md }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
                 {d.standing ? (
-                  <TickRing value={d.standing.played ? d.standing.wins / d.standing.played : 0} size={116}>
+                  <TickRing value={d.standing.played ? d.standing.wins / d.standing.played : 0} size={116} color={colors.win} rest={d.standing.played ? colors.loss : undefined}
+                    label={`${t('team.record')} ${d.standing.wins}-${d.standing.losses}`}>
                     <TeamLogo uri={d.logo} size={46} />
                   </TickRing>
                 ) : <TeamLogo uri={d.logo} size={64} />}
@@ -85,12 +86,12 @@ export default function TeamScreen() {
           </View>
         )}
       {d && (
-        <View style={{ flex: 1 }}>
+        <Swap k={tab} style={{ flex: 1 }}>
           {tab === 'calendar' && <CalendarTab team={d} />}
           {tab === 'games' && <GamesTab team={d} />}
           {tab === 'roster' && <RosterTab teamId={teamId} />}
           {tab === 'news' && <TeamNewsTab teamId={teamId} />}
-        </View>
+        </Swap>
       )}
     </View>
   );

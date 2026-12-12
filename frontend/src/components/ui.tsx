@@ -5,6 +5,7 @@ import { Linking, ScrollView, StyleSheet, Text, View, type DimensionValue, type 
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
 
 import { TODO_MARKER } from '@/api/types';
+import { shortName } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { FACES, radius, space, tabular, touch, type } from '@/theme/tokens';
@@ -155,6 +156,21 @@ export function Avatar({ uri, name, size = 44, ring }: { uri: string | null | un
   );
 }
 
+/** How a player is named in any list: photo, shirt number and name, on one line. */
+export function PlayerTag({ name, number, photo, size = 26, bold, muted, full }: {
+  name: string | null | undefined; number: string | null | undefined; photo: string | null | undefined;
+  size?: number; bold?: boolean; muted?: boolean; full?: boolean;
+}) {
+  const shown = name ? (full ? name : shortName(name)) : '—';
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+      <Avatar uri={photo} name={name ?? '?'} size={size} />
+      {number ? <T v="tiny" num muted>{number}</T> : null}
+      <T v="caption" numberOfLines={1} muted={muted} style={{ flexShrink: 1, fontWeight: bold ? '700' : '500' }}>{shown}</T>
+    </View>
+  );
+}
+
 /** Pulsing placeholder; shapes are composed to match the final layout. */
 export function Skeleton({ height = 16, width, radiusPx = radius.sm, style }: { height?: number; width?: DimensionValue; radiusPx?: number; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -241,6 +257,18 @@ export function HomeAway({ home }: { home: boolean }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   return <Badge text={t(home ? 'common.homeShort' : 'common.awayShort')} color={home ? colors.home : colors.away} bg={home ? colors.homeBg : colors.awayBg} />;
+}
+
+/** "W"/"L" (localized) in a rounded square: solid green for a win, a soft red tint for a loss. */
+export function ResultBadge({ result, size = 26 }: { result: 'W' | 'L'; size?: number }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const win = result === 'W';
+  return (
+    <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: win ? colors.win : colors.lossBg, alignItems: 'center', justifyContent: 'center' }}>
+      <T v="label" color={win ? colors.onWin : colors.loss}>{t(win ? 'common.win' : 'common.loss')}</T>
+    </View>
+  );
 }
 
 export function Badge({ text, color, bg }: { text: string; color: string; bg: string }) {

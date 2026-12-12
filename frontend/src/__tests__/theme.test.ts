@@ -29,4 +29,15 @@ describe.each([['light', light], ['dark', dark]] as [string, ThemeColors][])('%s
     expect(contrast(c.accentFill, c.surface)).toBeGreaterThanOrEqual(3);
     expect(contrast(c.accentFill, c.track)).toBeGreaterThanOrEqual(2.2); // lit vs unlit gauge ticks
   });
+
+  it('home/away badges and win/loss marks read clearly', () => {
+    expect(contrast(c.home, c.homeBg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.away, c.awayBg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.away, c.surface)).toBeGreaterThanOrEqual(4.5); // away % under the estimate bar
+    expect(contrast(c.home, c.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.loss, c.lossBg)).toBeGreaterThanOrEqual(3); // bold "L" in its badge
+    expect(contrast(c.win, c.surface)).toBeGreaterThanOrEqual(3); // ring ticks and form squares
+    expect(contrast(c.loss, c.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(c.onWin, c.win)).toBeGreaterThanOrEqual(3); // bold "W" on green
+  });
 });

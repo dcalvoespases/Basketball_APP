@@ -8,7 +8,7 @@ import type { Match, Standing } from '@/api/types';
 import { FormStrip, RollingNumber, SegmentBar, TickRing } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { MatchCard } from '@/components/MatchViews';
-import { PressableScale } from '@/components/motion';
+import { PressableScale, Swap } from '@/components/motion';
 import { NextMatchCard } from '@/components/NextMatch';
 import { EventRow, NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
@@ -151,7 +151,7 @@ export default function TodayScreen() {
           <TextTabs<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`info.filter.${f}`) }))} />
           {feed.length === 0 && (news.isPending || events.isPending) ? <SkeletonRows n={4} height={72} />
             : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
-            : feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}
+            : <Swap k={filter} style={{ gap: space.sm, marginTop: space.xs }}>{feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}</Swap>}
         </Section>
         <OfflineNotice offline={matches.isError || news.isError} />
       </Page>

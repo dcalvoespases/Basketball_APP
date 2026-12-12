@@ -16,7 +16,7 @@ import { PressableScale } from './motion';
 import { NewsRow } from './NewsViews';
 import { bouncy, Page, Pullable, useRefresh } from './Screen';
 import { TeamLink } from './TeamLink';
-import { Avatar, Badge, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, SkeletonRows, T, TeamLogo } from './ui';
+import { Avatar, Badge, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo } from './ui';
 
 const ROW_H = 80;
 
@@ -46,12 +46,10 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const away = e.is_home ? e.opponent : me;
   const homeScore = e.score ? (e.is_home ? e.score.team : e.score.opponent) : null;
   const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
-  const resColor = e.result === 'W' ? colors.onAccent : colors.textMuted;
-  const resBg = e.result === 'W' ? colors.accentFill : colors.surfaceAlt;
   return (
     <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${e.match_id}`)}
       style={{ height: ROW_H, paddingVertical: 4 }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: e.is_home ? colors.home : colors.away, paddingHorizontal: space.md }}
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: space.md }}
         accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}>
         <View style={{ width: 62 }}>
           <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined })}</T>
@@ -61,7 +59,7 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
         </View>
         <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} me={me} /><TeamLine team={away} score={awayScore} me={me} /></View>
         <View style={{ alignItems: 'center', gap: 4, width: 30 }}>
-          {e.result ? <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: resBg, alignItems: 'center', justifyContent: 'center' }}><T v="label" color={resColor}>{e.result === 'W' ? t('common.win') : t('common.loss')}</T></View> : null}
+          {e.result ? <ResultBadge result={e.result} /> : null}
           <HomeAway home={e.is_home} />
         </View>
       </View>
@@ -181,7 +179,7 @@ export function TeamNewsTab({ teamId }: { teamId: number }) {
   if (!news.data.length) return <Page refresh={refresh}><EmptyState text={t('team.noNews')} /></Page>;
   return (
     <Pullable refresh={refresh}><FlatList {...bouncy} data={news.data} keyExtractor={(n) => String(n.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
-      contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 120 }}
+      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 120, gap: space.sm }}
       ListFooterComponent={<OfflineNotice offline={news.isError} />}
       renderItem={({ item }) => <NewsRow n={item} />} /></Pullable>
   );

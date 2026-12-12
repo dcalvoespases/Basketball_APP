@@ -30,10 +30,17 @@ export type ThemeColors = {
   negativeBg: string;
   plus: string; // a +/- above zero (green)
   minus: string; // a +/- below zero (red)
-  home: string; // home games
+  home: string; // home games: the orange
   homeBg: string;
-  away: string; // away games
+  away: string; // away games: a deep sea blue, the orange's classic partner
   awayBg: string;
+  win: string; // a won game: rings, form squares, result badges (green)
+  onWin: string;
+  loss: string; // a lost game (red)
+  lossBg: string;
+  newsGeneral: string; // soft outline of a news card, by category
+  newsInjury: string;
+  newsTransfer: string;
   live: string;
   logoPlate: string;
   skeleton: string;
@@ -67,10 +74,17 @@ export const light: ThemeColors = {
   negativeBg: '#FDE7E5',
   plus: '#15803D',
   minus: '#C0262D',
-  home: '#1D5FC9',
-  homeBg: '#E3EDFD',
-  away: '#7A4BD6',
-  awayBg: '#EFE8FC',
+  home: '#C2410C',
+  homeBg: '#FFEDE0',
+  away: '#0B5A85',
+  awayBg: '#E0EEF6',
+  win: '#16A34A',
+  onWin: '#FFFFFF',
+  loss: '#DC2626',
+  lossBg: '#FDE7E5',
+  newsGeneral: '#F2CDB0',
+  newsInjury: '#EFC0BC',
+  newsTransfer: '#B4D0E2',
   live: '#C93208',
   logoPlate: '#FFFFFF',
   skeleton: '#E9E9E5',
@@ -104,10 +118,17 @@ export const dark: ThemeColors = {
   negativeBg: '#2E1412',
   plus: '#4ADE80',
   minus: '#FF6B6B',
-  home: '#7FB0FF',
-  homeBg: '#14233D',
-  away: '#B99BFF',
-  awayBg: '#241A3A',
+  home: '#FF7A2B',
+  homeBg: '#2A1709',
+  away: '#4FA8DC',
+  awayBg: '#0C2433',
+  win: '#22C55E',
+  onWin: '#0A0A0A',
+  loss: '#F05252',
+  lossBg: '#2E1412',
+  newsGeneral: '#4A2D16',
+  newsInjury: '#4A2220',
+  newsTransfer: '#17384C',
   live: '#FF4D1F',
   logoPlate: '#F5F5F2',
   skeleton: '#1F1F1F',
@@ -126,7 +147,7 @@ export const maxContentWidth = 600; // keeps wide web windows readable
 
 /** Elevation is only used by floating layers; cards rely on a hairline border in both themes. */
 export const elevation = {
-  card: '0px 1px 3px rgba(0,0,0,0.04)',
+  card: '0px 1px 3px rgba(0,0,0,0.03)',
   raised: '0px 12px 40px rgba(0,0,0,0.28)',
   none: undefined,
 } as const;

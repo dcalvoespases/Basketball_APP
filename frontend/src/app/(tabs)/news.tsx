@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { useNews } from '@/api/hooks';
+import { enter, Swap } from '@/components/motion';
 import { NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { EmptyState, ErrorState, OfflineNotice, SkeletonRows, TextTabs } from '@/components/ui';
+import { space } from '@/theme/tokens';
 
 const CATS = ['all', 'transfer', 'injury', 'general'] as const; // same order as the Today feed filters
 type Cat = (typeof CATS)[number];
@@ -26,7 +29,7 @@ export default function NewsScreen() {
         {news.isPending ? <SkeletonRows n={5} height={92} />
           : !news.data ? <ErrorState onRetry={() => news.refetch()} />
           : !items.length ? <EmptyState text={t('news.empty')} />
-          : <View>{items.map((n) => <NewsRow key={n.id} n={n} />)}</View>}
+          : <Swap k={cat} style={{ gap: space.sm, marginTop: space.sm }}>{items.map((n, i) => <Animated.View key={n.id} entering={enter(i)}><NewsRow n={n} /></Animated.View>)}</Swap>}
         <OfflineNotice offline={news.isError && !!news.data} />
       </Page>
     </View>

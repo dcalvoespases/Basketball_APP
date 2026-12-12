@@ -27,18 +27,15 @@ export function GameTable({ games }: { games: GameRow[] }) {
       </View>
       {games.map((g) => (
         <View key={g.match_id} accessibilityLabel={`${g.is_home ? t('common.home') : t('common.away')} ${g.opponent?.name ?? ''}`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <TeamLink team={g.opponent} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <TeamLogo uri={g.opponent?.logo} size={22} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="label" numberOfLines={1}>{g.is_home ? t('common.vs') : '@'} {g.opponent?.abbr}</T>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <HomeAway home={g.is_home} />
-                <T v="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>{formatDate(g.date, lang, { weekday: undefined })}</T>
-              </View>
+          <TeamLink team={g.opponent} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TeamLogo uri={g.opponent?.logo} size={30} />
+            <View style={{ flex: 1, gap: 3, alignItems: 'flex-start' }}>
+              <HomeAway home={g.is_home} />
+              <T v="tiny" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T>
             </View>
           </TeamLink>
           <View style={{ width: W.res, alignItems: 'center' }}>
-            <T v="label" color={g.result === 'W' ? colors.positive : colors.negative} style={{ fontWeight: '800' }}>{g.result === 'W' ? t('common.win') : g.result === 'L' ? t('common.loss') : ''}</T>
+            <T v="label" color={g.result === 'W' ? colors.plus : colors.minus} style={{ fontWeight: '700' }}>{g.result === 'W' ? t('common.win') : g.result === 'L' ? t('common.loss') : ''}</T>
             <T v="tiny" muted num numberOfLines={1}>{g.score.team}-{g.score.opponent}</T>
           </View>
           <T v="tiny" num numberOfLines={1} style={{ width: W.min, textAlign: 'center' }}>{g.minutes ?? '—'}</T>

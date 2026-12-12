@@ -35,9 +35,10 @@ export function RollingNumber({ value, digits = 0, format, ...text }: { value: n
   return <T {...text}>{format ? format(n) : n.toFixed(digits)}</T>;
 }
 
-/** Ring of radial ticks: the first `value` share in orange (optionally a second share in the darker orange), the rest on the track. */
-export function TickRing({ value, second = 0, size = 168, ticks = 64, children, label }: {
-  value: number; second?: number; size?: number; ticks?: number; children?: ReactNode; label?: string;
+/** Ring of radial ticks: the first `value` share in orange (optionally a second share in the darker orange), the
+ * rest on the track. With `color`/`rest` (a team's wins and losses) the two shares grow together in those colours. */
+export function TickRing({ value, second = 0, size = 168, ticks = 64, children, label, color, rest }: {
+  value: number; second?: number; size?: number; ticks?: number; children?: ReactNode; label?: string; color?: string; rest?: string;
 }) {
   const { colors } = useTheme();
   const p = useGrow(`${value}-${second}`);
@@ -50,8 +51,9 @@ export function TickRing({ value, second = 0, size = 168, ticks = 64, children, 
         {Array.from({ length: ticks }, (_, i) => {
           const a = (i / ticks) * Math.PI * 2 - Math.PI / 2;
           const c = Math.cos(a), s = Math.sin(a);
-          const color = i < lit ? colors.accentFill : i < lit2 ? colors.accentMid : colors.track;
-          return <Line key={i} x1={size / 2 + c * r0} y1={size / 2 + s * r0} x2={size / 2 + c * r1} y2={size / 2 + s * r1} stroke={color} strokeWidth={size > 120 ? 2.6 : 2} strokeLinecap="round" />;
+          const tone = i < lit ? color ?? colors.accentFill : rest ? (i < ticks * p ? rest : colors.track)
+            : i < lit2 ? colors.accentMid : colors.track;
+          return <Line key={i} x1={size / 2 + c * r0} y1={size / 2 + s * r0} x2={size / 2 + c * r1} y2={size / 2 + s * r1} stroke={tone} strokeWidth={size > 120 ? 2.6 : 2} strokeLinecap="round" />;
         })}
       </Svg>
       <View style={{ alignItems: 'center', justifyContent: 'center', width: r0 * 2 - 16, height: r0 * 2 - 16, borderRadius: r0, backgroundColor: colors.surfaceAlt }}>
@@ -129,13 +131,13 @@ export function TrackBars({ bars, max, height = 120 }: { bars: { key: string; va
   );
 }
 
-/** Mini win/loss strip: one rounded square per game, orange for a win, track for a loss. */
+/** Mini win/loss strip: one rounded square per game, green for a win, red for a loss. */
 export function FormStrip({ form, size = 10 }: { form: ('W' | 'L')[]; size?: number }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={{ flexDirection: 'row', gap: 3 }} accessible accessibilityLabel={form.map((r) => t(r === 'W' ? 'common.win' : 'common.loss')).join(', ')}>
-      {form.map((r, i) => <View key={i} style={{ width: size, height: size, borderRadius: 3, backgroundColor: r === 'W' ? colors.accentFill : colors.track }} />)}
+      {form.map((r, i) => <View key={i} style={{ width: size, height: size, borderRadius: 3, backgroundColor: r === 'W' ? colors.win : colors.loss }} />)}
     </View>
   );
 }
