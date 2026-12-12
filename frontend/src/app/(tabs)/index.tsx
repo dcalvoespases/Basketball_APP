@@ -38,9 +38,9 @@ function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: R
     <PressableScale scaleTo={0.99} onPress={onPress} accessibilityRole="button"
       accessibilityLabel={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm })}
       style={[styles.row, favorite && { backgroundColor: colors.accentSoft }]}>
-      <View style={[styles.zoneBar, { backgroundColor: bar }]} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <T v="label" num muted={!zone?.playoffs} style={{ width: 20, textAlign: 'right' }}>{s.position}</T>
+        <View style={[styles.zoneBar, { backgroundColor: bar }]} />
+        <T v="label" num muted={!zone?.playoffs} numberOfLines={1} style={{ width: 20, marginLeft: -2 }}>{s.position}</T>
         <TeamLogo uri={s.team.logo} size={30} />
       </View>
       <View style={{ flex: 1, gap: 5 }}>
@@ -137,7 +137,7 @@ export default function StandingsScreen() {
             <>
               <Card style={{ padding: 0, paddingVertical: space.sm }}>
                 <View style={styles.head}>
-                  <T v="tiny" muted style={{ flex: 1, marginLeft: 20 + 6 + 30 + space.sm + 5 }}>{t('standings.team')}</T>
+                  <T v="tiny" muted style={{ flex: 1, marginLeft: ROW_LEFT + 3 + 4 + 20 + 6 + 30 + space.sm - space.lg }}>{t('standings.team')}</T>
                   <T v="tiny" muted style={{ width: 56, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')} · ${t('standings.plusMinus')}`}</T>
                   <T v="tiny" muted style={{ width: 34, textAlign: 'right' }}>{t('standings.points')}</T>
                 </View>
@@ -164,9 +164,10 @@ export default function StandingsScreen() {
   );
 }
 
+const ROW_LEFT = space.sm;
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: space.md, minHeight: 64, paddingVertical: 6 },
-  zoneBar: { width: 3, height: 28, borderRadius: 2, marginRight: 2 },
-  line: { height: StyleSheet.hairlineWidth, marginLeft: space.lg + 20, marginRight: space.lg, borderRadius: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: ROW_LEFT, minHeight: 64, paddingVertical: 6 },
+  zoneBar: { width: 3, height: 28, borderRadius: 2 },
+  line: { height: StyleSheet.hairlineWidth, marginLeft: ROW_LEFT + 3 + 4 + 20 + 6, marginRight: space.lg, borderRadius: 1 },
 });
