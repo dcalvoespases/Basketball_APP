@@ -67,9 +67,10 @@ export function SectionHeader({ title, hint, right }: { title: string; hint?: st
   );
 }
 
-export function Section({ title, hint, right, children }: { title: string; hint?: string; right?: ReactNode; children: ReactNode }) {
+/** A titled block. `first` drops the top gap when it opens the screen right under the header. */
+export function Section({ title, hint, right, children, first }: { title: string; hint?: string; right?: ReactNode; children: ReactNode; first?: boolean }) {
   return (
-    <View style={{ marginTop: space.xl + space.xs }}>
+    <View style={{ marginTop: first ? 0 : space.xl + space.xs }}>
       <SectionHeader title={title} hint={hint} right={right} />
       {children}
     </View>

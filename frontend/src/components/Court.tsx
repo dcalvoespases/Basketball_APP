@@ -96,8 +96,8 @@ export function Court({ zones, shots, mode, showShots, selected, onSelect }: Pro
         {showShots && shots.map((s, i) => {
           const p = toSvg(s.x, s.y);
           return s.made
-            ? <Circle key={i} cx={p.x} cy={p.y} r={105} fill={colors.accentFill} stroke={colors.surface} strokeWidth={28} />
-            : <Circle key={i} cx={p.x} cy={p.y} r={95} fill="none" stroke={colors.textMuted} strokeWidth={45} />;
+            ? <Circle key={i} cx={p.x} cy={p.y} r={160} fill={colors.accentFill} stroke={colors.surface} strokeWidth={36} />
+            : <Circle key={i} cx={p.x} cy={p.y} r={140} fill="none" stroke={colors.textMuted} strokeWidth={60} />;
         })}
 
         {!showShots && zones.map((z) => {

@@ -7,13 +7,16 @@
 //  - Relegation: the two last teams go down to Primera FEB (Wikipedia "Liga ACB"; in 2025-26 Dreamland Gran Canaria
 //    and Covirán Granada went down while Leyma Coruña and Monbus Obradoiro came up, keeping 18 teams).
 //    NOT confirmed in an official 2026-27 regulation text: if the ACB changes it, change `relegation.places`.
+//  - Table points: 2 for a win, 1 for a loss (ACB competition rules; acb.com's table doesn't publish the column).
 export const LEAGUE_RULES = {
   playoffs: { places: 8 },
+  points: { win: 2, loss: 1 },
   relegation: { places: 2 },
   copa: {
     places: 8, // including the host
     hostName: 'Valencia Basket', // host qualifies whatever its position; matched against the team name
     cutRound: 17, // table after this round decides; before that the zone is provisional
+    lastDay: '2027-02-21', // the final; after it the qualified teams lose their trophy mark
   },
 };
 

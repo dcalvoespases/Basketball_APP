@@ -5,7 +5,6 @@ import { ActivityIndicator, FlatList, Modal, Pressable, Switch, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTeams } from '@/api/hooks';
-import { API_BASE_URL } from '@/api/client';
 import type { NotifType } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { Page } from '@/components/Screen';
@@ -147,20 +146,9 @@ export default function SettingsScreen() {
 
         <GoogleSection />
 
-        <Section title={t('settings.server')}>
-          <Card style={{ gap: 2 }}>
-            <T v="caption" muted>{t('settings.apiUrl')}</T>
-            <T v="label" selectable>{API_BASE_URL || t('settings.sameOrigin')}</T>
-            <T v="caption" muted>{t('settings.apiUrlHint')}</T>
-          </Card>
-        </Section>
-
         <Section title={t('settings.about')}>
-          <Card style={{ gap: space.sm }}>
-            <T v="label">{t('app.name')} · {t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</T>
-            <T v="label">{t('settings.sources')}</T>
-            <T muted>{t('settings.sourcesText')}</T>
-            <T v="caption" muted>{t('settings.disclaimer')}</T>
+          <Card>
+            <T v="label" num>{t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</T>
           </Card>
         </Section>
       </Page>

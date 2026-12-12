@@ -73,6 +73,23 @@ export function weekOf(iso: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(iso, i - dow));
 }
 
+/** The weeks (Monday first, each seven days) that cover the month of `iso`; days of other months fill the edges. */
+export function monthGrid(iso: string): string[][] {
+  const first = `${iso.slice(0, 7)}-01`;
+  const weeks: string[][] = [];
+  for (let start = weekOf(first)[0]; start.slice(0, 7) <= iso.slice(0, 7) || weeks.length === 0; start = addDays(start, 7)) {
+    weeks.push(weekOf(start));
+  }
+  return weeks;
+}
+
+/** The same month moved by `n` months, as its first day. */
+export function addMonths(iso: string, n: number): string {
+  const d = new Date(`${iso.slice(0, 7)}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Day to open the calendar on: today if it has games, else the next day with games, else the last one. */
 export function defaultDay(days: Map<string, DayStats>, today: string): string {
   const dates = [...days.keys()].sort();

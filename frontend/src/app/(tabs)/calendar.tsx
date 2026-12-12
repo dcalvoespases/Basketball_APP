@@ -8,12 +8,12 @@ import { useMatchesWithLive } from '@/api/hooks';
 import type { Match } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { MatchCard } from '@/components/MatchViews';
-import { enter, PressableScale } from '@/components/motion';
+import { enter, PressableScale, Swap } from '@/components/motion';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { EmptyState, ErrorState, OfflineNotice, SkeletonRows, T } from '@/components/ui';
 import { formatDate, madridToday } from '@/lib/format';
 import { tick } from '@/lib/haptics';
-import { addDays, defaultDay, matchDays, weekOf, type DayStats } from '@/lib/insights';
+import { addDays, addMonths, defaultDay, matchDays, monthGrid, weekOf, type DayStats } from '@/lib/insights';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space, touch } from '@/theme/tokens';
@@ -33,27 +33,55 @@ function DayRing({ stats, size = 26 }: { stats?: DayStats; size?: number }) {
   );
 }
 
-function WeekStrip({ days, stats, selected, today, onSelect }: { days: string[]; stats: Map<string, DayStats>; selected: string; today: string; onSelect: (d: string) => void }) {
+/** One day cell: weekday letter (week view only), progress ring, the date, and a star when your team plays. */
+function DayCell({ d, s, sel, today, star, dim, letter, onSelect }: {
+  d: string; s?: DayStats; sel: boolean; today: boolean; star: boolean; dim?: boolean; letter?: boolean; onSelect: (d: string) => void;
+}) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const lang = useLang();
   return (
+    <PressableScale accessibilityRole="button" accessibilityState={{ selected: sel }} scaleTo={0.94}
+      accessibilityLabel={`${formatDate(d, lang, { weekday: 'long', day: 'numeric', month: 'long' })}${s ? `, ${s.total}` : ''}${star ? `, ${t('calendar.favoritePlays')}` : ''}`}
+      onPress={() => { tick(); onSelect(d); }}
+      style={[styles.day, letter ? null : styles.monthDay, sel && { backgroundColor: colors.text }, dim && !sel && { opacity: 0.35 }]}>
+      {letter ? (
+        <T v="tiny" color={sel ? colors.bg : today ? colors.accent : colors.textMuted}>
+          {formatDate(d, lang, { weekday: 'narrow', day: undefined, month: undefined })}
+        </T>
+      ) : null}
+      <DayRing stats={s} size={letter ? 26 : 20} />
+      <T v="caption" num color={sel ? colors.bg : today ? colors.accent : s ? colors.text : colors.textMuted}>{Number(d.slice(8, 10))}</T>
+      {star ? <View style={styles.star} pointerEvents="none"><Icon name="star" size={11} color={colors.accentFill} filled /></View> : null}
+    </PressableScale>
+  );
+}
+
+function WeekStrip({ days, ...rest }: { days: string[]; stats: Map<string, DayStats>; selected: string; today: string; fav: Set<string>; onSelect: (d: string) => void }) {
+  return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {days.map((d) => {
-        const sel = d === selected;
-        const s = stats.get(d);
-        return (
-          <PressableScale key={d} accessibilityRole="button" accessibilityState={{ selected: sel }} scaleTo={0.94}
-            accessibilityLabel={`${formatDate(d, lang, { weekday: 'long', day: 'numeric', month: 'long' })}${s ? `, ${s.total}` : ''}`}
-            onPress={() => { tick(); onSelect(d); }}
-            style={[styles.day, sel && { backgroundColor: colors.text }]}>
-            <T v="tiny" color={sel ? colors.bg : d === today ? colors.accent : colors.textMuted} style={{ textTransform: 'uppercase' }}>
-              {formatDate(d, lang, { weekday: 'narrow', day: undefined, month: undefined })}
-            </T>
-            <DayRing stats={s} />
-            <T v="caption" num color={sel ? colors.bg : s ? colors.text : colors.textMuted}>{Number(d.slice(8, 10))}</T>
-          </PressableScale>
-        );
-      })}
+      {days.map((d) => <DayCell key={d} d={d} s={rest.stats.get(d)} sel={d === rest.selected} today={d === rest.today} star={rest.fav.has(d)} letter onSelect={rest.onSelect} />)}
+    </View>
+  );
+}
+
+/** The whole month: a weekday header, then one row per week; days of the next/previous month are faded. */
+function MonthGrid({ day, stats, selected, today, fav, onSelect }: { day: string; stats: Map<string, DayStats>; selected: string; today: string; fav: Set<string>; onSelect: (d: string) => void }) {
+  const lang = useLang();
+  const weeks = monthGrid(day);
+  return (
+    <View style={{ gap: 2 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {weeks[0].map((d) => (
+          <T key={d} v="tiny" muted style={{ width: 44, textAlign: 'center' }}>{formatDate(d, lang, { weekday: 'narrow', day: undefined, month: undefined })}</T>
+        ))}
+      </View>
+      {weeks.map((w) => (
+        <View key={w[0]} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {w.map((d) => <DayCell key={d} d={d} s={stats.get(d)} sel={d === selected} today={d === today} star={fav.has(d)}
+            dim={d.slice(0, 7) !== day.slice(0, 7)} onSelect={onSelect} />)}
+        </View>
+      ))}
     </View>
   );
 }
@@ -71,12 +99,20 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState<string | null>(null); // null = follow the default day as data arrives
   const day = selected ?? defaultDay(stats, today);
   const week = weekOf(day);
+  const [month, setMonth] = useState(false);
+  const fav = useMemo(() => new Set(prefs.favoriteTeamId == null ? []
+    : all.filter((m) => m.home.team?.id === prefs.favoriteTeamId || m.away.team?.id === prefs.favoriteTeamId).map((m) => m.date ?? '')), [all, prefs.favoriteTeamId]);
   const games = useMemo(() => all.filter((m) => m.date === day && m.state !== 'unscheduled')
     .sort((a, b) => (a.start_utc ?? '').localeCompare(b.start_utc ?? '') || a.id - b.id), [all, day]);
   const rounds = [...new Set(games.map((m: Match) => m.round))];
   const s = stats.get(day);
 
-  const jump = (n: number) => { tick(); setSelected(addDays(day, n)); };
+  const jump = (n: number) => {
+    tick();
+    if (!month) { setSelected(addDays(day, n * 7)); return; }
+    const first = addMonths(day, n);
+    setSelected([...stats.keys()].sort().find((d) => d.slice(0, 7) === first.slice(0, 7)) ?? first); // its first game day
+  };
   const nextGameDay = () => {
     const next = [...stats.keys()].sort().find((d) => d > day);
     if (next) { tick(); setSelected(next); }
@@ -87,17 +123,27 @@ export default function CalendarScreen() {
       <TabHeader title={t('calendar.title')} subtitle={formatDate(day, lang, { weekday: undefined, day: undefined, month: 'long', year: 'numeric' })} refresh={refresh} />
       <Page refresh={refresh}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm }}>
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('calendar.prevWeek')} onPress={() => jump(-7)} style={styles.arrow}>
+          <PressableScale accessibilityRole="button" accessibilityLabel={t(month ? 'calendar.prevMonth' : 'calendar.prevWeek')} onPress={() => jump(-1)} style={styles.arrow}>
             <Icon name="chevronLeft" size={20} color={colors.text} />
           </PressableScale>
-          <PressableScale accessibilityRole="button" onPress={() => { tick(); setSelected(defaultDay(stats, today)); }} style={{ minHeight: touch, justifyContent: 'center', paddingHorizontal: space.md }}>
-            <T v="label" color={colors.accent}>{t('common.today')}</T>
-          </PressableScale>
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('calendar.nextWeek')} onPress={() => jump(7)} style={styles.arrow}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+            <PressableScale accessibilityRole="button" onPress={() => { tick(); setSelected(defaultDay(stats, today)); }} style={{ minHeight: touch, justifyContent: 'center', paddingHorizontal: space.md }}>
+              <T v="label" color={colors.accent}>{t('common.today')}</T>
+            </PressableScale>
+            <PressableScale accessibilityRole="switch" accessibilityState={{ checked: month }} onPress={() => { tick(); setMonth((v) => !v); }}
+              style={[styles.toggle, { backgroundColor: colors.surfaceAlt }]}>
+              <Icon name="calendar" size={15} color={colors.text} />
+              <T v="label">{t(month ? 'calendar.showWeek' : 'calendar.showMonth')}</T>
+            </PressableScale>
+          </View>
+          <PressableScale accessibilityRole="button" accessibilityLabel={t(month ? 'calendar.nextMonth' : 'calendar.nextWeek')} onPress={() => jump(1)} style={styles.arrow}>
             <Icon name="chevron" size={20} color={colors.text} />
           </PressableScale>
         </View>
-        <WeekStrip days={week} stats={stats} selected={day} today={today} onSelect={setSelected} />
+        <Swap k={month ? `m${day.slice(0, 7)}` : `w${week[0]}`}>
+          {month ? <MonthGrid day={day} stats={stats} selected={day} today={today} fav={fav} onSelect={setSelected} />
+            : <WeekStrip days={week} stats={stats} selected={day} today={today} fav={fav} onSelect={setSelected} />}
+        </Swap>
 
         <View style={{ marginTop: space.xl, marginBottom: space.md, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: space.xs }}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -131,6 +177,9 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   day: { width: 44, paddingVertical: space.sm, borderRadius: radius.pill, alignItems: 'center', gap: 6 },
+  monthDay: { paddingVertical: 5, borderRadius: radius.md, gap: 3 },
+  star: { position: 'absolute', top: 2, right: 3 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: touch - 8, paddingHorizontal: space.md, borderRadius: radius.pill },
   arrow: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   next: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
 });

@@ -7,6 +7,7 @@ import Svg, { Line } from 'react-native-svg';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
+import { PressableScale } from './motion';
 import { T, TeamLogo } from './ui';
 
 /** 0 -> 1 over `ms` with an exponential ease-out, once per change of `key`; 1 at once when motion is reduced. */
@@ -110,21 +111,23 @@ export function StageBar({ label, value, max, display, highlight, left, stacked 
 }
 
 /** Rounded vertical bars over a track (one per game), the highlighted one in orange, labels under each bar. */
-export function TrackBars({ bars, max, height = 120 }: { bars: { key: string; value: number | null; label: string; logo?: string | null; highlight?: boolean }[]; max: number; height?: number }) {
+export function TrackBars({ bars, max, height = 120, onPress }: { bars: { key: string; value: number | null; label: string; logo?: string | null; highlight?: boolean }[]; max: number; height?: number; onPress?: (key: string) => void }) {
   const { colors } = useTheme();
   const p = useGrow(bars.map((b) => b.value).join());
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
       {bars.map((b) => {
         const share = max > 0 && b.value != null ? Math.max(0.03, b.value / max) * p : 0;
+        const Box = onPress ? PressableScale : View;
         return (
-          <View key={b.key} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessibilityLabel={`${b.label} ${b.value ?? '—'}`}>
+          <Box key={b.key} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessibilityLabel={`${b.label} ${b.value ?? '—'}`}
+            {...(onPress ? { accessibilityRole: 'link' as const, scaleTo: 0.94, onPress: () => onPress(b.key) } : {})}>
             <T v="tiny" num muted={!b.highlight}>{b.value ?? '—'}</T>
             <View style={{ width: '100%', maxWidth: 30, height, borderRadius: radius.pill, backgroundColor: colors.track, justifyContent: 'flex-end', overflow: 'hidden' }}>
               <View style={{ height: `${share * 100}%`, borderRadius: radius.pill, backgroundColor: b.highlight ? colors.accentFill : colors.accentMid }} />
             </View>
             {b.logo !== undefined ? <TeamLogo uri={b.logo} size={22} /> : <T v="tiny" muted numberOfLines={1}>{b.label}</T>}
-          </View>
+          </Box>
         );
       })}
     </View>

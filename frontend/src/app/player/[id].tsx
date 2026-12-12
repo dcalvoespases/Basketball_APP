@@ -140,7 +140,7 @@ export default function PlayerScreen() {
                 {selected ? (selected.attempts ? t('player.zoneDetail', { zone: selected.label, made: selected.made, att: selected.attempts, pct: selected.pct == null ? '—' : `${formatNumber(selected.pct, lang, 1)}%` })
                   : t('player.zoneEmpty', { zone: selected.label })) : t('player.zonesHint')}
               </T>
-              {!showShots ? <ZoneBars zones={p.hot_zones.zones} /> : null}
+              {!showShots ? <Swap k={zone ?? 'all'}><ZoneBars zones={p.hot_zones.zones} only={zone} /></Swap> : null}
               {showShots && (
                 <View style={{ flexDirection: 'row', gap: space.lg, justifyContent: 'center' }}>
                   <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.positive }} /><T v="caption" muted>{t('player.made')}</T></View>

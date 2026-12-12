@@ -109,5 +109,5 @@ export function EventRow({ e }: { e: ApiEvent }) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, boxShadow: elevation.card },
+  card: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1.5, boxShadow: elevation.card },
 });

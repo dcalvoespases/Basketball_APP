@@ -5,6 +5,7 @@ import type { Match, Standing, TeamBrief } from '@/api/types';
 import { formatDate } from '@/lib/format';
 import { headToHead, nextMatchOf, teamForm } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
+import { scoreColors } from '@/lib/colors';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
@@ -54,7 +55,9 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
         {prior.length === 0 ? <T v="label">{t('info.noMeeting')}</T> : prior.map((m) => (
           <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
             <TeamLink team={m.home.team}><T v="label">{m.home.team?.short_name}</T></TeamLink>
-            <T v="label" num>{m.home.score}-{m.away.score}</T>
+            <T v="label" num>
+              <T v="label" num color={scoreColors(m.home.score, m.away.score, colors)[0]}>{m.home.score}</T>-<T v="label" num color={scoreColors(m.home.score, m.away.score, colors)[1]}>{m.away.score}</T>
+            </T>
             <TeamLink team={m.away.team}><T v="label">{m.away.team?.short_name}</T></TeamLink>
           </View>
         ))}

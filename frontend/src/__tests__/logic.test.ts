@@ -1,3 +1,4 @@
+import { LEAGUE_RULES } from '@/config/leagueRules';
 import { resolveBaseUrl } from '@/api/client';
 import type { ApiEvent, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
 import { standingZones } from '@/lib/zones';
@@ -8,7 +9,7 @@ import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, s
 import { pickLanguage } from '@/lib/language';
 import { enabledTypes, notificationTarget, wantsPush } from '@/lib/push';
 import { groupByRound, headToHead, leaders, liveEnded, liveOrToday, nextMatchOf, teamForm, withLive } from '@/lib/matches';
-import { addDays, defaultDay, matchDays, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
+import { addDays, addMonths, defaultDay, matchDays, monthGrid, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
 import { fg2Pct, fgPct } from '@/lib/stats';
 import { parsePrefs, DEFAULT_PREFS } from '@/state/prefs';
 import { dark, light } from '@/theme/tokens';
@@ -136,7 +137,7 @@ describe('league zones', () => {
   const row = (position: number, name: string, id = position) => ({ position, team: { ...team(id), name } }) as unknown as Standing;
   const table = Array.from({ length: 18 }, (_, i) => row(i + 1, i === 10 ? 'Host FC' : `Team ${i + 1}`));
   it('marks playoffs, relegation and Copa with the host always in', () => {
-    const z = standingZones(table, { playoffs: { places: 8 }, relegation: { places: 2 }, copa: { places: 8, hostName: 'host fc', cutRound: 17 } });
+    const z = standingZones(table, { ...LEAGUE_RULES, copa: { ...LEAGUE_RULES.copa, hostName: 'host fc' } });
     const flags = (pos: number) => z.get(pos)!;
     expect(flags(1)).toEqual({ playoffs: true, relegation: false, copa: true });
     expect(flags(7).copa).toBe(true);
@@ -215,7 +216,7 @@ describe('insights', () => {
   });
   // 12 teams, wins 11..0 by position; rules: top 8 playoffs, bottom 2 relegated.
   const table = Array.from({ length: 12 }, (_, i) => row(i + 1, i + 1, 11 - i, i));
-  const rules = { playoffs: { places: 8 }, relegation: { places: 2 }, copa: { places: 8, hostName: 'none', cutRound: 17 } };
+  const rules = { ...LEAGUE_RULES, copa: { ...LEAGUE_RULES.copa, hostName: 'none' } };
 
   it('counts rounds played and the current round', () => {
     const ms = [
@@ -248,6 +249,13 @@ describe('insights', () => {
     expect(days.has('2026-12-20')).toBe(false);
     expect(weekOf('2026-12-11')).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    const dec = monthGrid('2026-12-19');
+    expect(dec.length).toBe(5);
+    expect(dec[0][0]).toBe('2026-11-30');
+    expect(dec[4][6]).toBe('2027-01-03');
+    expect(monthGrid('2027-02-10').flat()).toContain('2027-02-28');
+    expect(addMonths('2026-12-19', 1)).toBe('2027-01-01');
+    expect(addMonths('2027-01-31', -1)).toBe('2026-12-01');
     expect(defaultDay(days, '2026-12-12')).toBe('2026-12-12');
     expect(defaultDay(days, '2026-12-11')).toBe('2026-12-12');
     expect(defaultDay(days, '2027-01-05')).toBe('2026-12-13');

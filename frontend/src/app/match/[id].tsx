@@ -11,7 +11,7 @@ import { Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
 import { TeamLink } from '@/components/TeamLink';
 import { Card, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo } from '@/components/ui';
-import { plusMinusColor, signed } from '@/lib/colors';
+import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -34,11 +34,11 @@ function Scoreboard({ m }: { m: MatchDetail }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const lang = useLang();
-  const lead = (a: number | null, b: number | null) => (a != null && b != null && a > b ? colors.accent : colors.text);
+  const [hc, ac] = scoreColors(m.home.score, m.away.score, colors);
   const before = m.state === 'scheduled' || m.state === 'unscheduled';
   return (
     <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <TeamHead team={m.away.team} home={false} />
+      <TeamHead team={m.home.team} home />
       {before ? (
         <View style={{ alignItems: 'center', gap: space.xs, minWidth: 128 }} accessible
           accessibilityLabel={`${t('preview.tipOff')} ${m.date ?? ''} ${m.time ?? ''}`}>
@@ -52,30 +52,31 @@ function Scoreboard({ m }: { m: MatchDetail }) {
       ) : (
       <View style={{ alignItems: 'center', gap: space.xs, minWidth: 128 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-          <T v="display" num color={lead(m.away.score, m.home.score)}>{m.away.score ?? '–'}</T>
+          <T v="display" num color={hc}>{m.home.score ?? '–'}</T>
           <T v="title" muted>-</T>
-          <T v="display" num color={lead(m.home.score, m.away.score)}>{m.home.score ?? '–'}</T>
+          <T v="display" num color={ac}>{m.away.score ?? '–'}</T>
         </View>
         {s.live ? <LiveDot label={t('info.live')} /> : null}
         <T v="caption" num color={s.color}>{s.label}</T>
       </View>
       )}
-      <TeamHead team={m.home.team} home />
+      <TeamHead team={m.away.team} home={false} />
     </Card>
   );
 }
 
-function TeamStats({ away, home }: { away: BoxTotals; home: BoxTotals }) {
+/** Team totals side by side, home on the left. */
+function TeamStats({ home, away }: { home: BoxTotals; away: BoxTotals }) {
   const { t } = useTranslation();
   type Row = [string, string, string, number, number, boolean];
-  const shots = (k: 'fg' | 'fg2' | 'fg3' | 'ft'): Row => [t(`live.${k}`), `${away[k][0]}/${away[k][1]}`, `${home[k][0]}/${home[k][1]}`, away[k][0], home[k][0], true];
-  const count = (label: string, a: number, h: number, up = true): Row => [label, String(a), String(h), a, h, up];
+  const shots = (k: 'fg' | 'fg2' | 'fg3' | 'ft'): Row => [t(`live.${k}`), `${home[k][0]}/${home[k][1]}`, `${away[k][0]}/${away[k][1]}`, home[k][0], away[k][0], true];
+  const count = (label: string, l: number, r: number, up = true): Row => [label, String(l), String(r), l, r, up];
   return (
     <StatRows rows={[
       shots('fg'), shots('fg2'), shots('fg3'), shots('ft'),
-      count(t('live.reb'), away.rebounds, home.rebounds), count(t('live.stl'), away.steals, home.steals),
-      count(t('live.blk'), away.blocks, home.blocks), count(t('live.fouls'), away.fouls, home.fouls, false),
-      count(t('live.to'), away.turnovers, home.turnovers, false),
+      count(t('live.reb'), home.rebounds, away.rebounds), count(t('live.stl'), home.steals, away.steals),
+      count(t('live.blk'), home.blocks, away.blocks), count(t('live.fouls'), home.fouls, away.fouls, false),
+      count(t('live.to'), home.turnovers, away.turnovers, false),
     ]} />
   );
 }
@@ -201,20 +202,20 @@ export default function MatchScreen() {
       <Page refresh={refresh}>
         <Scoreboard m={m} />
         {before ? <MatchPreview m={m} /> : !b ? <EmptyState text={t(m.state === 'live' ? 'live.pending' : 'live.finalPending')} /> : <>
-          <Section title={t('live.teamStats')}><TeamStats away={b.away.totals} home={b.home.totals} /></Section>
+          <Section title={t('live.teamStats')}><TeamStats home={b.home.totals} away={b.away.totals} /></Section>
           {m.state === 'finished' ? (
             <Section title={t('live.boxScore')}>
               <View style={{ gap: space.md }}>
-                <BoxTable side={b.away} team={m.away.team} />
                 <BoxTable side={b.home} team={m.home.team} />
+                <BoxTable side={b.away} team={m.away.team} />
               </View>
             </Section>
           ) : <Section title={t('live.players')}>
             <Card style={{ paddingTop: 0 }}>
               <View style={{ flexDirection: 'row', gap: space.md }}>
-                <Column side={b.away} team={m.away.team} />
-                <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
                 <Column side={b.home} team={m.home.team} />
+                <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
+                <Column side={b.away} team={m.away.team} />
               </View>
             </Card>
           </Section>}

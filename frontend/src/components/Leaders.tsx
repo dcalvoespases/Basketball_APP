@@ -17,6 +17,9 @@ const STATS: { key: LeaderStat; label: string; hint: string }[] = [
   { key: 'points', label: 'info.leadersPoints', hint: 'info.leadersPointsHint' },
   { key: 'rebounds', label: 'info.leadersRebounds', hint: 'info.leadersReboundsHint' },
   { key: 'assists', label: 'info.leadersAssists', hint: 'info.leadersAssistsHint' },
+  { key: 'steals', label: 'info.leadersSteals', hint: 'info.leadersAssistsHint' },
+  { key: 'blocks', label: 'info.leadersBlocks', hint: 'info.leadersAssistsHint' },
+  { key: 'plus_minus', label: 'info.leadersPlusMinus', hint: 'info.leadersAssistsHint' },
 ];
 
 /** Top five of the league per stat as stage bars: the leader in orange, the bar length relative to the leader. */
@@ -44,7 +47,7 @@ export function LeadersView() {
             </View>
             {top.map((l, i) => (
               <PressableScale key={l.player.id} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={l.player.name} onPress={() => router.push(`/player/${l.player.id}`)}>
-                <StageBar label={`${l.player.number ? `${l.player.number}  ` : ''}${shortName(l.player.name)}`} value={l.value} max={max} display={formatNumber(l.value, lang, 1)} highlight={i === 0}
+                <StageBar label={`${l.player.number ? `${l.player.number}  ` : ''}${shortName(l.player.name)}`} value={l.value} max={max} display={`${s.key === 'plus_minus' && l.value > 0 ? '+' : ''}${formatNumber(l.value, lang, 1)}`} highlight={i === 0}
                   left={(
                     <View>
                       <Avatar uri={l.player.photo} name={l.player.name} size={30} />

@@ -64,6 +64,8 @@ def test_preview_has_standings_meetings_form_with_best_player_and_estimate(clien
     last = p["form"]["home"][0]
     assert len(p["form"]["home"]) <= 5 and last["result"] in ("W", "L")
     assert p["form"]["home"][[f["match_id"] for f in p["form"]["home"]].index(105375)]["best"]["name"]
+    best = p["form"]["home"][[f["match_id"] for f in p["form"]["home"]].index(105375)]["best"]
+    assert {"rebounds", "assists", "last_name", "number"} <= set(best)
 
 
 # ------------------------------------------------------------------ Google Calendar against a fake Google

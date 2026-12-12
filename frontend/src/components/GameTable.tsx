@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { GameRow } from '@/api/types';
-import { plusMinusColor, signed } from '@/lib/colors';
+import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -36,7 +36,9 @@ export function GameTable({ games }: { games: GameRow[] }) {
           </TeamLink>
           <View style={{ width: W.res, alignItems: 'center' }}>
             <T v="label" color={g.result === 'W' ? colors.plus : colors.minus} style={{ fontWeight: '700' }}>{g.result === 'W' ? t('common.win') : g.result === 'L' ? t('common.loss') : ''}</T>
-            <T v="tiny" muted num numberOfLines={1}>{g.score.team}-{g.score.opponent}</T>
+            <T v="tiny" num numberOfLines={1}>
+              <T v="tiny" num color={scoreColors(g.score.team, g.score.opponent, colors)[0]}>{g.score.team}</T>-<T v="tiny" num color={scoreColors(g.score.team, g.score.opponent, colors)[1]}>{g.score.opponent}</T>
+            </T>
           </View>
           <T v="tiny" num numberOfLines={1} style={{ width: W.min, textAlign: 'center' }}>{g.minutes ?? '—'}</T>
           <T v="label" num style={{ width: W.num, textAlign: 'center' }}>{g.points ?? '—'}</T>

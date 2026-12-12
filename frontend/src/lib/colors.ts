@@ -7,6 +7,12 @@ export function plusMinusColor(value: number | null | undefined, c: ThemeColors)
   return value > 0 ? c.plus : c.minus;
 }
 
+/** Text colours of a pair of scores: the winner's green, the loser's red; neutral when level or missing. */
+export function scoreColors(a: number | null | undefined, b: number | null | undefined, c: ThemeColors): [string, string] {
+  if (a == null || b == null || a === b) return [c.text, c.text];
+  return a > b ? [c.plus, c.minus] : [c.minus, c.plus];
+}
+
 /** "+12", "-3", "0"; one decimal (in the language's format) when the number has a fractional part. */
 export function signed(value: number | null | undefined, lang = 'en'): string {
   if (value == null) return '—';

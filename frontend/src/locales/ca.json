@@ -49,7 +49,8 @@
     "streak": "Ratxa",
     "favorite": "Equip preferit",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} victòries, {{losses}} derrotes, diferència de punts {{pm}}",
-    "legend": "PJ partits jugats, G guanyats, P perduts, +/- punts a favor menys en contra",
+    "legend": "PJ partits jugats, G guanyats, P perduts, +/- punts a favor menys en contra, Pts punts de classificació (2 per victòria, 1 per derrota)",
+    "points": "Pts",
     "nextMatches": "Propers partits",
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rei",
@@ -86,6 +87,9 @@
     "leadersPoints": "Punts",
     "leadersRebounds": "Rebots",
     "leadersAssists": "Assistències",
+    "leadersSteals": "Recuperacions",
+    "leadersBlocks": "Taps",
+    "leadersPlusMinus": "Millor +/-",
     "loadingLeaders": "Carregant totes les plantilles...",
     "leadersPointsHint": "per partit",
     "leadersReboundsHint": "per partit",
@@ -225,15 +229,8 @@
       "error": "No s'ha pogut registrar per a les notificacions",
       "needTeam": "Tria un equip preferit per rebre notificacions"
     },
-    "server": "Servidor",
-    "sameOrigin": "la mateixa adreça que aquesta pàgina",
-    "apiUrl": "Adreça de l'API",
-    "apiUrlHint": "Es defineix amb EXPO_PUBLIC_API_URL abans d'arrencar l'app",
     "about": "Quant a",
     "version": "Versió {{v}}",
-    "sources": "Fonts de dades",
-    "sourcesText": "Classificació, calendari, plantilles, estadístiques i tirs provenen de pàgines públiques d'acb.com (Lliga Endesa). Les notícies provenen de feeds públics de mitjans esportius espanyols; cada notícia mostra la font i obre l'article original.",
-    "disclaimer": "És una app personal no oficial. Les dades es llegeixen de pàgines públiques només per a ús personal i no està afiliada ni avalada per l'ACB ni per cap club. Els noms i escuts pertanyen als seus propietaris.",
     "notifHint": {
       "injury_all": "Qualsevol notícia de lesió d'un equip ACB",
       "round_done": "En acabar cada jornada: qui lidera i on és la línia de playoff",
@@ -276,7 +273,12 @@
     "dayCount": "{{done}} de {{total}} jugats",
     "noGames": "Cap partit aquest dia",
     "restDay": "Dia de descans a la lliga",
-    "nextGameDay": "Anar al proper dia amb partits"
+    "nextGameDay": "Anar al proper dia amb partits",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes següent",
+    "showMonth": "Mes",
+    "showWeek": "Setmana",
+    "favoritePlays": "Juga el teu equip"
   },
   "insight": {
     "inPlayoffs_one": "En llocs de playoff, {{count}} victòria per sobre del 9è",
@@ -352,21 +354,16 @@
   "preview": {
     "tipOff": "Inici",
     "estimate": "Resultat estimat",
-    "estimateHint": "A partir dels punts anotats i rebuts aquesta temporada ({{n}} partits) més {{adv}} punts d'avantatge de jugar a casa. No són quotes d'apostes.",
     "winChance": "Probabilitat de guanyar: visitant {{away}}%, local {{home}}%",
     "winChanceLabel": "Probabilitat de guanyar",
     "standings": "Classificació",
     "position": "Posició",
     "record": "Guanyats-perduts",
-    "venueRecord": "Balanç fora / a casa",
     "scored": "Punts anotats per partit",
     "allowed": "Punts rebuts per partit",
+    "last5": "Últims 5 partits",
     "streak": "Ratxa",
-    "h2h": "Enfrontaments anteriors",
-    "noH2H": "Encara no s'han enfrontat aquesta temporada.",
     "form": "Últims 5 partits",
-    "formHint": "Millor jugador de cada partit, per valoració",
-    "best": "Millor: {{name}} · {{val}} VAL · {{pts}} PTS",
     "noGames": "Encara sense partits"
   },
   "gcal": {
@@ -375,5 +372,6 @@
     "update": "Toca per actualitzar-lo",
     "connectError": "No s'ha pogut obrir l'accés a Google. Revisa la connexió i torna-ho a provar.",
     "addError": "No s'ha pogut afegir el partit a Google Calendar. Torna-ho a provar."
-  }
+  },
+  "pos": { "PG": "B", "SG": "E", "SF": "A", "PF": "AP", "C": "P" }
 }

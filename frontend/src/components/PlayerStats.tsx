@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -40,6 +41,7 @@ export function PlayerStats({ s }: { s: Stats }) {
 export function PointsChart({ games }: { games: GameRow[] }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const router = useRouter();
   const list = [...games].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')).slice(-12);
   const max = Math.max(1, ...list.map((g) => g.points ?? 0));
   const top = list.reduce<GameRow | null>((a, g) => ((g.points ?? -1) > (a?.points ?? -1) ? g : a), null);
@@ -50,7 +52,7 @@ export function PointsChart({ games }: { games: GameRow[] }) {
         <T v="label">{t('player.pointsByGame')}</T>
         {top ? <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{t('player.bestGame', { n: top.points ?? 0, opp: top.opponent?.short_name ?? '' })}</T> : null}
       </View>
-      <TrackBars max={max} bars={list.map((g) => ({
+      <TrackBars max={max} onPress={(id) => router.push(`/match/${id}`)} bars={list.map((g) => ({
         key: String(g.match_id), value: g.points, highlight: g === top, logo: g.opponent?.logo,
         label: g.opponent?.short_name ?? formatDate(g.date, lang, { weekday: undefined, month: undefined }),
       }))} />
@@ -58,12 +60,13 @@ export function PointsChart({ games }: { games: GameRow[] }) {
   );
 }
 
-/** Shot zones as stage bars, busiest first, with the FG% of each. */
-export function ZoneBars({ zones }: { zones: Zone[] }) {
+/** Shot zones as stage bars, busiest first, with the FG% of each; with a zone picked on the court, only its line. */
+export function ZoneBars({ zones, only }: { zones: Zone[]; only?: string | null }) {
   const lang = useLang();
-  const list = zones.filter((z) => z.attempts > 0).sort((a, b) => b.attempts - a.attempts);
-  const max = list[0]?.attempts ?? 0;
-  const bestPct = Math.max(...list.filter((z) => z.attempts >= 5).map((z) => z.pct ?? 0), 0);
+  const all = zones.filter((z) => z.attempts > 0).sort((a, b) => b.attempts - a.attempts);
+  const list = only ? all.filter((z) => z.zone === only) : all;
+  const max = all[0]?.attempts ?? 0;
+  const bestPct = Math.max(...all.filter((z) => z.attempts >= 5).map((z) => z.pct ?? 0), 0);
   return (
     <View style={{ gap: 2 }}>
       {list.map((z) => (

@@ -15,15 +15,21 @@ import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { Card, ErrorState, OfflineNotice, Section, Segmented, StandingsSkeleton, T, TeamLogo } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { plusMinusColor, signed } from '@/lib/colors';
+import { madridToday } from '@/lib/format';
 import { teamForm } from '@/lib/matches';
 import { standingZones, type RowZone } from '@/lib/zones';
 import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 
 type Mode = 'table' | 'leaders';
 
-function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone; form: ('W' | 'L')[]; favorite: boolean; onPress: () => void }) {
+/** League table points: 2 a win, 1 a loss. */
+const tablePoints = (s: Standing) => s.wins * LEAGUE_RULES.points.win + s.losses * LEAGUE_RULES.points.loss;
+/** The Copa del Rey mark shows until the cup's final has been played. */
+const copaOn = () => madridToday() <= LEAGUE_RULES.copa.lastDay;
+
+function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: RowZone; form: ('W' | 'L')[]; favorite: boolean; copa: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const pm = signed(s.plus_minus);
@@ -38,7 +44,7 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
-          {zone?.copa ? <View style={[styles.copa, { borderColor: colors.accent }]}><T v="tiny" color={colors.accent} style={{ fontSize: 9, lineHeight: 11 }}>C</T></View> : null}
+          {copa && zone?.copa ? <Icon name="trophy" size={13} color={colors.accent} /> : null}
           {favorite ? <Icon name="star" size={12} color={colors.accent} filled /> : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -51,6 +57,7 @@ function Row({ s, zone, form, favorite, onPress }: { s: Standing; zone?: RowZone
         <T v="label" num>{s.wins}-{s.losses}</T>
         <T v="caption" num color={plusMinusColor(s.plus_minus, colors)}>{pm}</T>
       </View>
+      <T v="heading" num style={{ width: 34, textAlign: 'right' }}>{tablePoints(s)}</T>
     </PressableScale>
   );
 }
@@ -76,11 +83,11 @@ function Legend() {
     <View style={{ marginTop: space.md, gap: space.sm, paddingHorizontal: space.xs }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
         {item(<View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: colors.accentFill }} />, `${t('standings.zonePlayoffs')} (1-${LEAGUE_RULES.playoffs.places})`)}
-        {item(<View style={[styles.copa, { borderColor: colors.accent }]}><T v="tiny" color={colors.accent} style={{ fontSize: 9, lineHeight: 11 }}>C</T></View>, t('standings.zoneCopa'))}
+        {copaOn() ? item(<Icon name="trophy" size={13} color={colors.accent} />, t('standings.zoneCopa')) : null}
         {item(<View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: colors.negative }} />, t('standings.zoneRelegation'))}
         {item(<FormStrip form={['W', 'L']} size={7} />, t('standings.form'))}
       </View>
-      <T v="caption" muted>{t('standings.copaNote', { host: LEAGUE_RULES.copa.hostName, n: LEAGUE_RULES.copa.places - 1, round: LEAGUE_RULES.copa.cutRound })}</T>
+      {copaOn() ? <T v="caption" muted>{t('standings.copaNote', { host: LEAGUE_RULES.copa.hostName, n: LEAGUE_RULES.copa.places - 1, round: LEAGUE_RULES.copa.cutRound })}</T> : null}
       <T v="caption" muted>{t('standings.legend')}</T>
     </View>
   );
@@ -111,7 +118,7 @@ export default function StandingsScreen() {
       <TabHeader title={t('standings.title')} subtitle={t('standings.subtitle', { playoffs: LEAGUE_RULES.playoffs.places, down: LEAGUE_RULES.relegation.places })} refresh={refresh} />
       <Page refresh={refresh}>
         {upcoming.length > 0 ? (
-          <Section title={t('standings.nextMatches')}>
+          <Section title={t('standings.nextMatches')} first>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xs }} style={{ marginHorizontal: -space.xs }}>
               {upcoming.map((m) => <MatchCard key={m.id} m={m} width={284} showDate highlightTeam={prefs.favoriteTeamId} />)}
             </ScrollView>
@@ -130,13 +137,16 @@ export default function StandingsScreen() {
                 <View style={styles.head}>
                   <T v="tiny" muted style={{ flex: 1, marginLeft: 24 + 30 + space.sm * 2 + 4 }}>{t('standings.team')}</T>
                   <T v="tiny" muted style={{ width: 56, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')} · ${t('standings.plusMinus')}`}</T>
+                  <T v="tiny" muted style={{ width: 34, textAlign: 'right' }}>{t('standings.points')}</T>
                 </View>
                 {standings.data.map((s, i) => (
                   <Fragment key={s.team.id}>
                     {i === n - LEAGUE_RULES.relegation.places ? <Cut label={t('standings.relegationLine')} color={colors.negative} /> : null}
+                    {i > 0 && i !== n - LEAGUE_RULES.relegation.places && i !== LEAGUE_RULES.playoffs.places
+                      ? <View style={[styles.line, { backgroundColor: colors.border }]} /> : null}
                     <Animated.View entering={enter(i)}>
                       <Row s={s} zone={zones.get(s.team.id)} form={forms.get(s.team.id) ?? []} favorite={s.team.id === prefs.favoriteTeamId}
-                        onPress={() => router.push(`/team/${s.team.id}`)} />
+                        copa={copaOn()} onPress={() => router.push(`/team/${s.team.id}`)} />
                     </Animated.View>
                     {i === LEAGUE_RULES.playoffs.places - 1 ? <Cut label={t('standings.playoffLine')} color={colors.accent} /> : null}
                   </Fragment>
@@ -156,5 +166,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingLeft: space.md, minHeight: 64, paddingVertical: 6 },
   zoneBar: { width: 3, height: 28, borderRadius: 2, marginRight: 2 },
-  copa: { width: 15, height: 15, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  line: { height: StyleSheet.hairlineWidth, marginLeft: space.lg + 24 + space.sm, marginRight: space.lg, borderRadius: 1 },
 });

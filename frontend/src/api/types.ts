@@ -45,7 +45,8 @@ export type MatchDetail = Match & { boxscore: { home: BoxSide; away: BoxSide } |
 export type FormGame = {
   match_id: number; date: string | null; is_home: boolean; opponent: TeamBrief | null;
   score: { team: number; opponent: number }; result: 'W' | 'L';
-  best: { player_id: number; name: string | null; number: string | null; photo: string | null; points: number; valuation: number } | null;
+  best: { player_id: number; name: string | null; last_name: string | null; number: string | null; photo: string | null;
+    points: number; rebounds: number | null; assists: number | null; valuation: number } | null;
 };
 /** Before a game: both teams' standings, earlier meetings, last five games and an estimated result. */
 export type MatchPreview = {

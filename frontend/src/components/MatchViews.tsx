@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import type { Match, TeamBrief } from '@/api/types';
+import { scoreColors } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
+import { Icon } from './Icon';
 import { TeamLink } from './TeamLink';
 import { CalendarButton } from './CalendarButton';
 import { PressableScale } from './motion';
@@ -33,16 +35,17 @@ const winner = (m: Match): 'home' | 'away' | null =>
   m.state !== 'finished' || m.home.score == null || m.away.score == null || m.home.score === m.away.score ? null : m.home.score > m.away.score ? 'home' : 'away';
 
 /** One side of a match: logo, name, home/away marker and score; a finished loser is dimmed. */
-function TeamLine({ team, score, win, dim, side, mine }: { team: TeamBrief | null; score: number | null; win: boolean; dim: boolean; side: 'home' | 'away'; mine: boolean }) {
+function TeamLine({ team, score, scoreColor, win, dim, side, mine }: { team: TeamBrief | null; score: number | null; scoreColor: string; win: boolean; dim: boolean; side: 'home' | 'away'; mine: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 }}>
       <TeamLink team={team} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <TeamLogo uri={team?.logo} size={24} />
         <T v="label" numberOfLines={1} muted={dim} style={{ flexShrink: 1, fontWeight: win || mine ? '700' : '500' }}>{team?.short_name ?? '—'}</T>
+        {mine ? <Icon name="star" size={13} color={colors.accentFill} filled /> : null}
         <HomeAway home={side === 'home'} />
       </TeamLink>
-      <T v="heading" num muted={dim} color={win ? colors.accent : undefined} style={{ minWidth: 34, textAlign: 'right' }}>{score ?? ''}</T>
+      <T v="heading" num color={scoreColor} style={{ minWidth: 34, textAlign: 'right' }}>{score ?? ''}</T>
     </View>
   );
 }
@@ -61,11 +64,14 @@ function TimeTile({ m }: { m: Match }) {
   );
 }
 
-/** A match as a card: time tile, then home and away with scores. The favorite team's games get an orange outline. */
+/** A match as a card: time tile, then home and away with scores (winner green, loser red). The favorite team's
+ * games get an orange outline and a star by its name. */
 export function MatchCard({ m, highlightTeam, width, showDate }: { m: Match; highlightTeam?: number | null; width?: number; showDate?: boolean }) {
   const lang = useLang();
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const w = winner(m);
+  const [hc, ac] = scoreColors(m.home.score, m.away.score, colors);
   const mine = (id?: number) => highlightTeam != null && id === highlightTeam;
   const hero = mine(m.home.team?.id) || mine(m.away.team?.id);
   return (
@@ -77,8 +83,8 @@ export function MatchCard({ m, highlightTeam, width, showDate }: { m: Match; hig
       <TimeTile m={m} />
       <View style={{ flex: 1, gap: 2 }}>
         {showDate && m.date ? <T v="tiny" muted>{formatDate(m.date, lang)} · {t('common.roundShort', { n: m.round })}</T> : null}
-        <TeamLine team={m.home.team} score={m.home.score} win={w === 'home'} dim={w === 'away'} side="home" mine={mine(m.home.team?.id)} />
-        <TeamLine team={m.away.team} score={m.away.score} win={w === 'away'} dim={w === 'home'} side="away" mine={mine(m.away.team?.id)} />
+        <TeamLine team={m.home.team} score={m.home.score} scoreColor={hc} win={w === 'home'} dim={w === 'away'} side="home" mine={mine(m.home.team?.id)} />
+        <TeamLine team={m.away.team} score={m.away.score} scoreColor={ac} win={w === 'away'} dim={w === 'home'} side="away" mine={mine(m.away.team?.id)} />
       </View>
       </PressableScale>
       <CalendarButton m={m} />

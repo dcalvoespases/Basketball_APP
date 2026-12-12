@@ -9,6 +9,7 @@ import { useCalendar, useFormerPlayers, useRoster, useTeamNews } from '@/api/hoo
 import type { CalendarEntry, FormerPlayer, RosterPlayer, TeamBrief } from '@/api/types';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useLang } from '@/state/prefs';
+import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
@@ -26,14 +27,14 @@ export function useTeamRefresh(teamId: number) {
   return useRefresh([() => qc.refetchQueries({ queryKey: ['team', teamId], type: 'active' })]);
 }
 
-function TeamLine({ team, score, me }: { team: TeamBrief | null; score: number | null; me: TeamBrief }) {
+function TeamLine({ team, score, color, me }: { team: TeamBrief | null; score: number | null; color: string; me: TeamBrief }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <TeamLink team={team} disabled={team?.id === me.id} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <TeamLogo uri={team?.logo} size={24} />
         <T v="label" numberOfLines={1} style={{ flexShrink: 1, fontWeight: team?.id === me.id ? '800' : '500' }}>{team?.short_name}</T>
       </TeamLink>
-      <T v="heading" num style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
+      <T v="heading" num color={color} style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
     </View>
   );
 }
@@ -46,6 +47,7 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const away = e.is_home ? e.opponent : me;
   const homeScore = e.score ? (e.is_home ? e.score.team : e.score.opponent) : null;
   const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
+  const [hc, ac] = scoreColors(homeScore, awayScore, colors);
   return (
     <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${e.match_id}`)}
       style={{ height: ROW_H, paddingVertical: 4 }}>
@@ -57,7 +59,7 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
           {e.state === 'live' ? <LiveDot label={t('info.live')} />
             : <T v="caption" num muted>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>}
         </View>
-        <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} me={me} /><TeamLine team={away} score={awayScore} me={me} /></View>
+        <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} color={hc} me={me} /><TeamLine team={away} score={awayScore} color={ac} me={me} /></View>
         <View style={{ alignItems: 'center', gap: 4, width: 30 }}>
           {e.result ? <ResultBadge result={e.result} /> : null}
           <HomeAway home={e.is_home} />
@@ -98,9 +100,9 @@ function RosterRow({ p, onPress, last, note }: { p: RosterPlayer; onPress: () =>
   const lang = useLang();
   const { colors } = useTheme();
   const a = p.averages;
-  const stat = (v: number | null | undefined, label: string) => (
-    <View style={{ width: 40, alignItems: 'center' }}>
-      <T v="label" num>{formatNumber(v, lang, 1)}</T>
+  const stat = (v: number | null | undefined, label: string, text?: string, color?: string) => (
+    <View style={{ width: 36, alignItems: 'center' }}>
+      <T v="label" num color={color}>{text ?? formatNumber(v, lang, 1)}</T>
       <T v="tiny" muted>{label}</T>
     </View>
   );
@@ -112,12 +114,15 @@ function RosterRow({ p, onPress, last, note }: { p: RosterPlayer; onPress: () =>
         <T v="label" numberOfLines={1}>{p.name}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T v="caption" muted num>#{p.number ?? '–'}</T>
-          <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{p.position.label ?? ''}</T>
+          {p.position.code ? <T v="caption" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
           {p.status?.state === 'injured' ? <Badge text={t('team.injured')} color={colors.negative} bg={colors.negativeBg} /> : null}
         </View>
         {note ? <T v="tiny" muted numberOfLines={2}>{note}</T> : null}
       </View>
-      {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
+      <View style={{ flexDirection: 'row' }}>
+        {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
+        {stat(a?.plus_minus, t('standings.plusMinus'), a?.plus_minus == null ? '—' : signed(a.plus_minus, lang), plusMinusColor(a?.plus_minus, colors))}
+      </View>
     </PressableScale>
   );
 }
@@ -156,8 +161,7 @@ export function RosterTab({ teamId }: { teamId: number }) {
       <Block>{active.map((p, i) => <RosterRow key={p.id} p={p} last={i === active.length - 1} onPress={() => open(p.id)} />)}</Block>
       {injured.length ? (
         <Block title={t('team.injuredList')}>
-          {injured.map((p, i) => <RosterRow key={p.id} p={p} last={i === injured.length - 1} onPress={() => open(p.id)}
-            note={p.status?.reason ?? undefined} />)}
+          {injured.map((p, i) => <RosterRow key={p.id} p={p} last={i === injured.length - 1} onPress={() => open(p.id)} />)}
         </Block>
       ) : null}
       {left.length ? (

@@ -21,6 +21,7 @@ import { SettingsButton } from '@/components/SettingsButton';
 import { PrefsProvider } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { Backdrop } from '@/components/Backdrop';
+import { ChangeVeil } from '@/components/ChangeVeil';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { FACES } from '@/theme/tokens';
 
@@ -53,7 +54,7 @@ function Shell() {
       <Stack screenOptions={{
         headerStyle: { backgroundColor: 'transparent' }, headerTransparent: false, headerTintColor: colors.text, headerTitleStyle: { fontFamily: FACES.display['700'], fontSize: 16 },
         headerShadowVisible: false, contentStyle: { backgroundColor: 'transparent' }, headerBackTitle: t('common.close'),
-        animation: 'slide_from_right', headerRight: () => <SettingsButton />,
+        animation: 'ios_from_right', fullScreenGestureEnabled: true, headerRight: () => <SettingsButton />,
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="team/[id]" options={{ title: '' }} />
@@ -62,6 +63,7 @@ function Shell() {
         <Stack.Screen name="google" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="settings" options={{ title: t('settings.title'), presentation: 'modal', headerRight: () => null }} />
       </Stack>
+      <ChangeVeil />
       <UpdateBanner />
     </View>
     </ThemeProvider>

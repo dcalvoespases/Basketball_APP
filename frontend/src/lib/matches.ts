@@ -47,7 +47,7 @@ export function groupByRound(matches: Match[]): RoundGroup[] {
   return out;
 }
 
-export type LeaderStat = 'points' | 'rebounds' | 'assists';
+export type LeaderStat = 'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'plus_minus';
 export type Leader = { player: RosterPlayer; teamId: number; value: number };
 
 /** Top `n` players by a per-game average across all rosters (players with fewer than `minGames` are skipped). */

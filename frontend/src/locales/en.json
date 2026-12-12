@@ -49,7 +49,8 @@
     "streak": "Streak",
     "favorite": "Favorite team",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} wins, {{losses}} losses, point difference {{pm}}",
-    "legend": "GP games played, W wins, L losses, +/- points scored minus conceded",
+    "legend": "GP games played, W wins, L losses, +/- points scored minus conceded, Pts table points (2 a win, 1 a loss)",
+    "points": "Pts",
     "nextMatches": "Next matches",
     "zonePlayoffs": "Playoffs",
     "zoneCopa": "Copa del Rey",
@@ -86,6 +87,9 @@
     "leadersPoints": "Points",
     "leadersRebounds": "Rebounds",
     "leadersAssists": "Assists",
+    "leadersSteals": "Steals",
+    "leadersBlocks": "Blocks",
+    "leadersPlusMinus": "Best +/-",
     "loadingLeaders": "Loading all rosters...",
     "leadersPointsHint": "per game",
     "leadersReboundsHint": "per game",
@@ -225,15 +229,8 @@
       "error": "Could not register for notifications",
       "needTeam": "Pick a favorite team to receive notifications"
     },
-    "server": "Server",
-    "sameOrigin": "same address as this page",
-    "apiUrl": "API address",
-    "apiUrlHint": "Set with EXPO_PUBLIC_API_URL before starting the app",
     "about": "About",
     "version": "Version {{v}}",
-    "sources": "Data sources",
-    "sourcesText": "Standings, calendar, rosters, statistics and shot data come from public pages of acb.com (Liga Endesa). News come from public feeds of Spanish sports media; every item shows its source and opens the original article.",
-    "disclaimer": "This is an unofficial personal app. Data is read from public pages for personal use only and is not affiliated with or endorsed by the ACB or any club. Team names and logos belong to their owners.",
     "notifHint": {
       "injury_all": "Any injury story about an ACB team",
       "round_done": "When a round ends: who leads, where the playoff line is",
@@ -276,7 +273,12 @@
     "dayCount": "{{done}} of {{total}} played",
     "noGames": "No games this day",
     "restDay": "Rest day in the league",
-    "nextGameDay": "Go to the next game day"
+    "nextGameDay": "Go to the next game day",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "showMonth": "Month",
+    "showWeek": "Week",
+    "favoritePlays": "Your team plays"
   },
   "insight": {
     "inPlayoffs_one": "In the playoff places, {{count}} win clear of 9th",
@@ -352,21 +354,16 @@
   "preview": {
     "tipOff": "Tip-off",
     "estimate": "Estimated result",
-    "estimateHint": "From this season's points scored and allowed ({{n}} games) plus {{adv}} points of home advantage. Not betting odds.",
     "winChance": "Win chance: away {{away}}%, home {{home}}%",
     "winChanceLabel": "Win chance",
     "standings": "Standings",
     "position": "Position",
     "record": "Won-lost",
-    "venueRecord": "Away / home record",
     "scored": "Points scored per game",
     "allowed": "Points allowed per game",
+    "last5": "Last 5 games",
     "streak": "Streak",
-    "h2h": "Earlier meetings",
-    "noH2H": "They have not met yet this season.",
     "form": "Last 5 games",
-    "formHint": "Best player of each game, by rating",
-    "best": "Best: {{name}} · {{val}} VAL · {{pts}} PTS",
     "noGames": "No games yet"
   },
   "gcal": {
@@ -375,5 +372,6 @@
     "update": "Tap to update it",
     "connectError": "Could not open the Google sign-in. Check the connection and try again.",
     "addError": "Could not add the game to Google Calendar. Try again."
-  }
+  },
+  "pos": { "PG": "PG", "SG": "SG", "SF": "SF", "PF": "PF", "C": "C" }
 }

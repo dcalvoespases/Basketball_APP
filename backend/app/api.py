@@ -517,7 +517,7 @@ def _form(conn, team_id: int, before: str | None, tm: dict) -> list[dict]:
     for m in rows:
         home = m["home_id"] == team_id
         mine, theirs = (m["home_score"], m["away_score"]) if home else (m["away_score"], m["home_score"])
-        b = conn.execute("SELECT g.player_id, g.points, g.valuation, p.name, p.number, p.photo FROM player_games g"
+        b = conn.execute("SELECT g.player_id, g.points, g.rebounds, g.assists, g.valuation, p.name, p.last_name, p.number, p.photo FROM player_games g"
                          " LEFT JOIN players p ON p.id=g.player_id WHERE g.match_id=? AND g.team_id=?"
                          " ORDER BY g.valuation DESC, g.points DESC LIMIT 1", (m["id"], team_id)).fetchone()
         out.append({
