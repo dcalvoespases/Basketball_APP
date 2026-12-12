@@ -31,7 +31,8 @@ CREATE INDEX IF NOT EXISTS ix_matches_status ON matches(status, details_synced);
 CREATE TABLE IF NOT EXISTS players (
   id INTEGER PRIMARY KEY, team_id INTEGER, name TEXT, first_name TEXT, last_name TEXT,
   number TEXT, position_raw TEXT, photo TEXT, photo_transparent TEXT,
-  bio_json TEXT, stats_json TEXT, stats_synced_at TEXT, updated_at TEXT
+  bio_json TEXT, stats_json TEXT, stats_synced_at TEXT, updated_at TEXT,
+  left_team_id INTEGER, left_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_players_team ON players(team_id);
 CREATE TABLE IF NOT EXISTS player_games (
@@ -102,6 +103,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     mcols = {r["name"] for r in conn.execute("PRAGMA table_info(matches)")}
     if mcols and "boxscore_json" not in mcols:
         conn.execute("ALTER TABLE matches ADD COLUMN boxscore_json TEXT")
+    pcols = {r["name"] for r in conn.execute("PRAGMA table_info(players)")}
+    if pcols and "left_team_id" not in pcols:  # a departure read from the news before acb.com shows it
+        conn.execute("ALTER TABLE players ADD COLUMN left_team_id INTEGER")
+        conn.execute("ALTER TABLE players ADD COLUMN left_at TEXT")
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(push_registrations)")}
     if cols and "types_json" not in cols:
         conn.executescript("""

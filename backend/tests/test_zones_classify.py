@@ -56,3 +56,13 @@ def test_player_matching_full_name_and_unique_surname():
     assert classify.match_player("Campazzo se lesiona", players) == 1      # unique surname >= 5 letters
     assert classify.match_player("Sada se lesiona", players) is None       # 4 letters: too ambiguous
     assert classify.match_player("Perez se lesiona", players) is None      # shared surname
+
+
+def test_departure_headlines():
+    title = "Mac McClung y FIATC Girona separan sus caminos"
+    assert classify.classify(title)[0] == "transfer" and classify.is_departure(title)
+    assert classify.is_departure("El Baskonia y su escolta acuerdan la rescisión del contrato")
+    assert classify.is_departure("Team parts ways with veteran guard")
+    assert not classify.is_departure("Punter sale del banquillo para anotar 20 puntos")
+    assert not classify.is_departure("El Unicaja ficha a un pívot")
+    assert not classify.is_departure("El Real Madrid parts ways with coach")  # a coach change, not a player

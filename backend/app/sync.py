@@ -25,6 +25,8 @@ NEWS_FEEDS = {
 ACB_NEWS_SITEMAP = f"{BASE}/sitemaps/noticias-recientes/sitemap.xml"
 ALWAYS_RELEVANT = {"AS", "ACB"}  # dedicated ACB feeds, no keyword filter needed
 ACB_WORDS = ("acb", "liga endesa", "copa del rey", "supercopa endesa")
+LEFT_DAYS = 30  # a departure read from the news holds this long; acb.com has caught up by then
+FRESH_NEWS = timedelta(hours=6)  # older items (first run, late feeds) do not trigger team refreshes
 _RETRY_AFTER = timedelta(minutes=30)
 
 
@@ -154,7 +156,9 @@ def upsert_player_basic(conn, p: dict, team_id: int | None, overwrite_team: bool
         "INSERT INTO players(id,team_id,name,first_name,last_name,number,position_raw,photo,photo_transparent,"
         "updated_at) VALUES (:id,:team_id,:name,:first_name,:last_name,:number,:position_raw,:photo,"
         ":photo_transparent,:now) ON CONFLICT(id) DO UPDATE SET"
-        " team_id=CASE WHEN :ow THEN excluded.team_id ELSE players.team_id END,"
+        # a departure from the news wins over acb.com still listing the player at that club
+        " team_id=CASE WHEN :ow AND NOT (players.left_team_id IS excluded.team_id AND players.left_at > :cut)"
+        " THEN excluded.team_id ELSE players.team_id END,"
         " name=COALESCE(excluded.name, players.name), first_name=COALESCE(excluded.first_name, players.first_name),"
         " last_name=COALESCE(excluded.last_name, players.last_name),"
         " number=COALESCE(excluded.number, players.number),"
@@ -162,7 +166,8 @@ def upsert_player_basic(conn, p: dict, team_id: int | None, overwrite_team: bool
         " photo=COALESCE(excluded.photo, players.photo),"
         " photo_transparent=COALESCE(excluded.photo_transparent, players.photo_transparent),"
         " updated_at=excluded.updated_at",
-        {**p, "team_id": team_id, "now": now, "ow": 1 if overwrite_team else 0})
+        {**p, "team_id": team_id, "now": now, "ow": 1 if overwrite_team else 0,
+         "cut": _iso(_now() - timedelta(days=LEFT_DAYS))})
 
 
 async def sync_team(ctx: Ctx, team_id: int) -> None:
@@ -433,7 +438,56 @@ def ingest_news(conn, items: list[dict], now: datetime | None = None) -> int:
     return added
 
 
+def reclassify_recent(conn, now: datetime | None = None) -> int:
+    """Re-read the headlines of the last week's general news with the current keywords (a new departure phrase
+    then also applies to news already stored). Returns how many changed category."""
+    since = _iso((now or _now()) - timedelta(days=7))
+    n = 0
+    for r in conn.execute("SELECT id, title FROM news WHERE category='general' AND published_at>=?",
+                          (since,)).fetchall():
+        category, recovery = classify.classify(r["title"])
+        if category != "general":
+            conn.execute("UPDATE news SET category=?, recovery=? WHERE id=?", (category, 1 if recovery else 0, r["id"]))
+            n += 1
+    return n
+
+
+def apply_departures(conn, now: datetime | None = None) -> set[int]:
+    """A headline saying a named player leaves a named club takes him off that roster at once, before acb.com
+    updates its squad page. Returns the teams that changed."""
+    since = _iso((now or _now()) - timedelta(days=LEFT_DAYS))
+    rows = conn.execute(
+        "SELECT n.title, n.published_at, p.id AS pid, p.team_id FROM news n JOIN players p ON p.id=n.player_id"
+        " JOIN news_teams nt ON nt.news_id=n.id AND nt.team_id=p.team_id"
+        " WHERE n.category='transfer' AND n.published_at>=? ORDER BY n.published_at", (since,)).fetchall()
+    changed = set()
+    for r in rows:
+        if classify.is_departure(r["title"]):
+            conn.execute("UPDATE players SET team_id=NULL, left_team_id=?, left_at=? WHERE id=?",
+                         (r["team_id"], r["published_at"], r["pid"]))
+            changed.add(r["team_id"])
+            log.info("player %s left team %s (news: %s)", r["pid"], r["team_id"], r["title"])
+    return changed
+
+
+def news_followups(conn, since: str, now: datetime | None = None) -> tuple[set[int], set[int]]:
+    """Teams and players to re-read after a news sync: those named in fresh news stored since `since`, and teams
+    with transfer news in the last two days whose roster is over 30 minutes old (acb.com updates late)."""
+    now = now or _now()
+    fresh = _iso(now - FRESH_NEWS)
+    rows = conn.execute("SELECT n.player_id, nt.team_id FROM news n LEFT JOIN news_teams nt ON nt.news_id=n.id"
+                        " WHERE n.created_at>=? AND n.published_at>=?", (since, fresh)).fetchall()
+    teams = {r["team_id"] for r in rows if r["team_id"]}
+    players = {r["player_id"] for r in rows if r["player_id"]}
+    teams |= {r["id"] for r in conn.execute(
+        "SELECT DISTINCT t.id FROM teams t JOIN news_teams nt ON nt.team_id=t.id JOIN news n ON n.id=nt.news_id"
+        " WHERE n.category='transfer' AND n.published_at>=? AND (t.roster_synced_at IS NULL OR t.roster_synced_at<?)",
+        (_iso(now - timedelta(days=2)), _iso(now - timedelta(minutes=30))))}
+    return teams, players
+
+
 async def sync_news(ctx: Ctx) -> None:
+    started = _iso(_now())
     items: list[dict] = []
     errors = []
     for source, url in NEWS_FEEDS.items():
@@ -455,4 +509,12 @@ async def sync_news(ctx: Ctx) -> None:
         raise SchemaError("no news items from any source: " + "; ".join(errors))
     with session(ctx.db_path) as conn:
         added = ingest_news(conn, items)
+        reclassify_recent(conn)
+        left = apply_departures(conn)
+        teams, players = news_followups(conn, started)
     log.info("news synced: %d new of %d items", added, len(items))
+    # bring every team and player the news is about up to date now, not at the next 6-hour roster pass
+    for tid in sorted(teams | left):
+        await run_job(ctx, f"team.{tid}", sync_team, tid)
+    for pid in sorted(players):
+        await run_job(ctx, f"player.{pid}", sync_player, pid)

@@ -13,6 +13,14 @@ TRANSFER = [
     r"rescisi[oó]n", r"cede a", r"cedido", r"incorpora", r"refuerzo", r"nuevo jugador", r"nuevo fichaje", r"continuar[aá] su carrera", r"sale del", r"cesi[oó]n", r"contrata", r"fitxa", r"renova", r"\bsigns?\b", r"signing",
     r"\bjoins?\b", r"\bextends?\b", r"traded?\b", r"\bwaives?\b", r"parts? ways",
 ]
+# a player leaving his club (a subset of transfers): Spanish, Catalan and English
+DEPARTURE = [
+    r"separan sus caminos", r"separen (els seus )?camins", r"desvincula", r"rescinde", r"rescisi[oó]n",
+    r"(deja|abandona) (el|la) (club|equipo|disciplina|entidad)", r"(deixa|abandona) (el|la) (club|equip|entitat)",
+    r"acuerdo de salida", r"(sale|se despide) del (club|equipo)", r"\bparts? ways\b", r"\bwaives?\b",
+]
+TRANSFER += DEPARTURE
+
 RECOVERY = [r"recuperad", r"recupera", r"reaparece", r"vuelve", r"alta m[eé]dica", r"regresa",
             r"\bback\b", r"returns?\b", r"torna", r"recuperat"]
 
@@ -26,6 +34,7 @@ _INJURY = re.compile("|".join(INJURY), re.I)
 _COACH = re.compile("|".join(COACH), re.I)
 _TRANSFER = re.compile("|".join(TRANSFER), re.I)
 _RECOVERY = re.compile("|".join(RECOVERY), re.I)
+_DEPARTURE = re.compile("|".join(DEPARTURE), re.I)
 
 # Extra aliases per ACB club id (clubId in team pages, not the per-edition team id).
 EXTRA_ALIASES = {
@@ -66,6 +75,11 @@ def classify(text: str) -> tuple[str, bool]:
     if _TRANSFER.search(text):
         return "transfer", False
     return "general", False
+
+
+def is_departure(title: str) -> bool:
+    """The headline says a player is leaving his club (not just a transfer rumour or a signing)."""
+    return bool(_DEPARTURE.search(title or "")) and not is_coach_change(title)
 
 
 def is_coach_change(title: str) -> bool:

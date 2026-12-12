@@ -148,3 +148,35 @@ def test_team_roster_comes_from_the_full_squad_page(seeded):
     with session(seeded.db_path) as conn:
         ids = {r[0] for r in conn.execute("SELECT id FROM players WHERE team_id=4476")}
     assert 39990001 in ids and 39990002 not in ids and len(ids) == 4
+
+
+def test_departure_news_takes_the_player_off_the_roster_before_acb_does(seeded):
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    published = (now - timedelta(minutes=35)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    started = (now - timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    title = "Alex Sample y el Real Madrid separan sus caminos"
+    with session(seeded.db_path) as conn:
+        conn.execute("UPDATE teams SET roster_synced_at='2026-01-01T00:00:00Z' WHERE id=4476")
+        sync.ingest_news(conn, [{"title": title, "text": title, "link": "https://example.test/x/left", "source": "AS",
+                                 "image": None, "published_at": published}], now)
+        assert sync.apply_departures(conn, now) == {4476}
+        assert sync.apply_departures(conn, now) == set()  # already applied
+        teams, players = sync.news_followups(conn, started, now)
+    assert teams == {4476} and players == {39990001}
+    asyncio.run(sync.sync_team(seeded, 4476))  # the acb.com squad page still lists him
+    with session(seeded.db_path) as conn:
+        p = conn.execute("SELECT team_id, left_team_id FROM players WHERE id=39990001").fetchone()
+        assert (p["team_id"], p["left_team_id"]) == (None, 4476)
+        assert conn.execute("SELECT COUNT(*) FROM players WHERE team_id=4476").fetchone()[0] == 3
+
+
+def test_recent_news_are_reclassified_with_new_keywords(seeded):
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 12, 15, tzinfo=timezone.utc)
+    with session(seeded.db_path) as conn:
+        conn.execute("INSERT INTO news(link,title,published_at,source,category,recovery,created_at) VALUES"
+                     " ('https://example.test/x/old','Mac McClung y FIATC Girona separan sus caminos',"
+                     " '2026-12-12T14:14:19Z','ACB','general',0,'2026-12-12T14:29:01Z')")
+        assert sync.reclassify_recent(conn, now) == 1
+        assert conn.execute("SELECT category FROM news WHERE link='https://example.test/x/old'").fetchone()[0] == "transfer"
