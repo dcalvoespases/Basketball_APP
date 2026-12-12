@@ -174,6 +174,15 @@ async def sync_team(ctx: Ctx, team_id: int) -> None:
     html = await ctx.fetcher.get(
         f"{BASE}/es/liga/equipos/{slug}-{row['club_id']}?editionId={ctx.settings.edition_id}", ttl=60)
     page = parsers.parse_team_page(html)
+    players = {p["id"]: p for p in page["players"]}
+    try:
+        squad = await ctx.fetcher.get(
+            f"{BASE}/es/liga/equipos/{slug}-{row['club_id']}/plantilla?editionId={ctx.settings.edition_id}", ttl=60)
+        players.update({p["id"]: p for p in parsers.parse_squad_page(squad)})
+        complete = True
+    except Exception as e:  # the short list still beats nothing, but then nobody is detached from the team
+        log.warning("team %s full squad unavailable: %s", team_id, e)
+        complete = False
     st = page["stadium"]
     with session(ctx.db_path) as conn:
         conn.execute(
@@ -181,14 +190,14 @@ async def sync_team(ctx: Ctx, team_id: int) -> None:
             " web_url=?, ticketing_url=?, social_json=?, roster_synced_at=? WHERE id=?",
             (st["name"], st["address"], st["capacity"], st["photo"], page["founded"], page["web_url"],
              page["ticketing_url"], json.dumps(page["social"]), _iso(_now()), team_id))
-        for p in page["players"]:
+        for p in players.values():
             upsert_player_basic(conn, p, team_id, overwrite_team=True)
-        ids = [p["id"] for p in page["players"]]
-        if len(ids) >= 5:  # players that left the roster are detached from the team, not deleted
+        ids = list(players)
+        if complete and len(ids) >= 5:  # players that left the squad are detached from the team, not deleted
             marks = ",".join("?" * len(ids))
             conn.execute(f"UPDATE players SET team_id=NULL WHERE team_id=? AND id NOT IN ({marks})",
                          (team_id, *ids))
-    log.info("team %s synced (%d players)", team_id, len(page["players"]))
+    log.info("team %s synced (%d players)", team_id, len(players))
 
 
 async def sync_all_teams(ctx: Ctx) -> None:

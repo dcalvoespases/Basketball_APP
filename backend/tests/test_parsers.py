@@ -36,6 +36,13 @@ def test_team_page_roster_and_stadium():
     assert p["photo"].startswith("https://") and p["position_raw"] == "Escolta"
 
 
+def test_squad_page_is_the_full_roster_without_inactive_licences():
+    squad = parsers.parse_squad_page(fx("squad.html"))
+    ids = [p["id"] for p in squad]
+    assert len(ids) == 4 and 39990001 in ids and 39990002 not in ids
+    assert squad[-1]["number"] == "77" and squad[-1]["position_raw"] == "Pívot"
+
+
 def test_player_page_bio_and_stats_include_plus_minus():
     d = parsers.parse_player_page(fx("player.html"))
     assert d["player"]["id"] == 20201774 and d["team_id"] == 4476

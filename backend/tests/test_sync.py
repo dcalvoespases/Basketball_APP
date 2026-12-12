@@ -142,3 +142,9 @@ def test_news_make_team_updates_and_coach_changes(seeded):
     assert set(evs) == {"team_news", "coach"}
     assert evs["team_news"]["team_id"] == 4476 and evs["team_news"]["notified"] == 0
     assert '"team": "Real Madrid"' in evs["coach"]["data_json"]
+
+
+def test_team_roster_comes_from_the_full_squad_page(seeded):
+    with session(seeded.db_path) as conn:
+        ids = {r[0] for r in conn.execute("SELECT id FROM players WHERE team_id=4476")}
+    assert 39990001 in ids and 39990002 not in ids and len(ids) == 4

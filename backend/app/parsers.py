@@ -160,6 +160,21 @@ def parse_team_page(html: str) -> dict:
     }
 
 
+def parse_squad_page(html: str) -> list[dict]:
+    """The full squad (the team's "plantilla" page). The team page's roster is a shortened list that leaves out
+    players who are still in the club, so this is the source of truth; players without an active licence are left out."""
+    page = Page(html)
+    roster = page.get("currentRoster", lambda v: isinstance(v, dict) and isinstance(v.get("players"), list))
+    _need(roster is not None, "team squad not found")
+    out = []
+    for e in roster["players"]:
+        p = e.get("player") if isinstance(e, dict) else None
+        _need(isinstance(p, dict) and "id" in p, "squad player id")
+        if e.get("isLicenseActive") is not False:
+            out.append(_player_basic(p))
+    return out
+
+
 def _player_basic(p: dict) -> dict:
     return {
         "id": p["id"],

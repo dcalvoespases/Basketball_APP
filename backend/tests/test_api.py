@@ -45,7 +45,7 @@ def test_team_calendar_local_time_home_away_and_result(client):
 
 def test_roster_has_photo_number_position_and_averages(client):
     r = client.get("/api/v1/teams/4476/roster", params={"lang": "es"}).json()
-    assert len(r) == 3
+    assert len(r) == 4  # the full squad, including a player the short team-page list leaves out
     llull = [p for p in r if p["id"] == 20201774][0]
     assert llull["averages"]["points"] == 6.5 and llull["photo"].startswith("https://")
     assert r[0]["position"]["label"] == "Escolta"
