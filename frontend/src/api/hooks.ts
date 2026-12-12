@@ -1,4 +1,4 @@
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
@@ -145,13 +145,11 @@ export function usePlayer(id: number) {
 export const usePlayerGames = (id: number, enabled: boolean) =>
   useQuery({ queryKey: ['player', id, 'games'], queryFn: () => api<GameRow[]>(`/players/${id}/games`), staleTime: 5 * MIN, enabled });
 
-/** All rosters at once (18 small requests), only fetched when the Leaders section is open. */
-export function useAllRosters(teamIds: number[], enabled: boolean) {
+/** Every rostered player with season averages in one request; only fetched when the Leaders section is open. */
+export function useRosteredPlayers() {
   const lang = useLang();
-  return useQueries({
-    queries: teamIds.map((id) => ({
-      queryKey: ['team', id, 'roster', lang], queryFn: () => api<RosterPlayer[]>(`/teams/${id}/roster`, { lang }),
-      staleTime: 30 * MIN, enabled,
-    })),
+  return useQuery({
+    queryKey: ['players', 'rostered', lang], queryFn: () => api<(RosterPlayer & { team_id: number })[]>('/players', { lang }),
+    staleTime: 30 * MIN,
   });
 }

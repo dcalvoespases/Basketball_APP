@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { useAllRosters, useTeams } from '@/api/hooks';
+import { useRosteredPlayers, useTeams } from '@/api/hooks';
+import type { RosterPlayer } from '@/api/types';
 import { leaders, type LeaderStat } from '@/lib/matches';
 import { formatNumber, initialName } from '@/lib/format';
 import { useLang } from '@/state/prefs';
@@ -28,12 +29,15 @@ export function LeadersView() {
   const lang = useLang();
   const router = useRouter();
   const teams = useTeams();
-  const ids = useMemo(() => (teams.data ?? []).map((x) => x.id), [teams.data]);
-  const rosters = useAllRosters(ids, ids.length > 0);
+  const players = useRosteredPlayers();
   const byId = useMemo(() => new Map((teams.data ?? []).map((x) => [x.id, x])), [teams.data]);
-  const loaded = useMemo(() => ids.map((teamId, i) => ({ teamId, players: rosters[i]?.data ?? [] })), [ids, rosters]);
-  if (teams.isError && !teams.data) return <ErrorState onRetry={() => teams.refetch()} />;
-  if (!ids.length || rosters.some((r) => r.isPending)) return <View><T v="caption" muted style={{ textAlign: 'center' }}>{t('info.loadingLeaders')}</T><SkeletonRows n={5} /></View>;
+  const loaded = useMemo(() => {
+    const m = new Map<number, RosterPlayer[]>();
+    for (const p of players.data ?? []) m.set(p.team_id, [...(m.get(p.team_id) ?? []), p]);
+    return [...m].map(([teamId, list]) => ({ teamId, players: list }));
+  }, [players.data]);
+  if (players.isError && !players.data) return <ErrorState onRetry={() => players.refetch()} />;
+  if (players.isPending) return <View><T v="caption" muted style={{ textAlign: 'center' }}>{t('info.loadingLeaders')}</T><SkeletonRows n={5} /></View>;
   return (
     <View style={{ gap: space.md }}>
       {STATS.map((s) => {

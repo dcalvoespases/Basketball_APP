@@ -154,7 +154,7 @@ export const elevation = {
 
 /** Three voices: a wide display face for titles and hero numbers, a grotesque for reading, a mono for figures in tables. */
 export const FACES = {
-  display: { '500': 'Unbounded_500Medium', '600': 'Unbounded_600SemiBold', '700': 'Unbounded_700Bold', '800': 'Unbounded_800ExtraBold' },
+  display: { '700': 'Unbounded_700Bold', '800': 'Unbounded_800ExtraBold' }, // display text only comes in these two weights
   sans: { '400': 'Archivo_400Regular', '500': 'Archivo_500Medium', '600': 'Archivo_600SemiBold', '700': 'Archivo_700Bold' },
   mono: { '400': 'MartianMono_400Regular', '500': 'MartianMono_500Medium', '600': 'MartianMono_600SemiBold' },
 } as const;

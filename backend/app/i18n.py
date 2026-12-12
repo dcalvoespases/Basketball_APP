@@ -12,8 +12,9 @@ def _load(lang: str) -> dict:
     return json.loads((LOCALES / f"{lang}.json").read_text(encoding="utf-8"))
 
 
-def available() -> list[str]:
-    return sorted(p.stem for p in LOCALES.glob("*.json"))
+@lru_cache(maxsize=None)  # read once: every translated label asks for it
+def available() -> tuple[str, ...]:
+    return tuple(sorted(p.stem for p in LOCALES.glob("*.json")))
 
 
 def norm_lang(lang: str | None, default: str = FALLBACK) -> str:

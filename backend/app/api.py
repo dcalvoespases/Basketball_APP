@@ -1,4 +1,6 @@
 """HTTP API, prefix /api/v1. JSON only; labels are localized through ?lang=es|ca|en."""
+import functools
+import inspect
 import json
 import math
 import re
@@ -8,6 +10,9 @@ from typing import Iterator
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse, Response
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 
 from . import classify, i18n, push
@@ -16,7 +21,26 @@ from .events import TODO, match_state, render_event
 from .zones import aggregate_zones
 
 MADRID = ZoneInfo("Europe/Madrid")
-router = APIRouter(prefix="/api/v1")
+class _Json(JSONResponse):
+    """The endpoints build plain dicts and lists, so they go straight to json.dumps; anything else (a model, a
+    date) still goes through FastAPI's generic encoder, which on its own takes as long as building a big list."""
+    def render(self, content) -> bytes:
+        return json.dumps(content, ensure_ascii=False, separators=(",", ":"), default=jsonable_encoder).encode()
+
+
+class _DirectJsonRoute(APIRoute):
+    def __init__(self, path, endpoint, **kwargs):
+        if not inspect.iscoroutinefunction(endpoint):
+            plain = endpoint
+
+            @functools.wraps(plain)  # keeps the signature, so parameters and docs are unchanged
+            def endpoint(*args, **kw):
+                out = plain(*args, **kw)
+                return out if isinstance(out, Response) else _Json(out)
+        super().__init__(path, endpoint, **kwargs)
+
+
+router = APIRouter(prefix="/api/v1", route_class=_DirectJsonRoute)
 
 
 # ------------------------------------------------------------------ plumbing
@@ -359,6 +383,13 @@ def _player_row(conn, pid: int):
     if not r:
         raise HTTPException(404, "player not found")
     return r
+
+
+@router.get("/players")
+def players_on_rosters(lang: str = Lang, conn=Conn):
+    """Every player on a current roster with season averages and team id, in one call (the league leaders)."""
+    rows = conn.execute("SELECT * FROM players WHERE team_id IS NOT NULL ORDER BY team_id, id").fetchall()
+    return [{**_player_compact(r, lang), "team_id": r["team_id"]} for r in rows]
 
 
 @router.get("/players/{player_id}")

@@ -257,3 +257,10 @@ def test_season_start_switches_in_august():
     assert season_start(datetime(2026, 12, 11, tzinfo=timezone.utc)) == "2026-08-01T00:00:00Z"
     assert season_start(datetime(2027, 5, 1, tzinfo=timezone.utc)) == "2026-08-01T00:00:00Z"
     assert season_start(datetime(2027, 9, 1, tzinfo=timezone.utc)) == "2027-08-01T00:00:00Z"
+
+
+def test_all_rostered_players_in_one_call(client):
+    r = client.get("/api/v1/players").json()
+    assert all(p["team_id"] is not None and "averages" in p for p in r)
+    assert sum(p["team_id"] == 4476 for p in r) == 4  # the same players as that team's roster
+    assert {p["id"] for p in r if p["team_id"] == 4476} == {p["id"] for p in client.get("/api/v1/teams/4476/roster").json()}
