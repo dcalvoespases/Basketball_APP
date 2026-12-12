@@ -1,19 +1,17 @@
 import type { ApiEvent, EventType, NewsItem } from '@/api/types';
 
-export type FeedFilter = 'all' | 'trade' | 'injury' | 'match';
+/** The same groups, in the same order, as the News tab. */
+export type FeedFilter = 'all' | 'transfer' | 'injury' | 'general';
 export type FeedItem =
   | { kind: 'news'; key: string; at: string; news: NewsItem }
   | { kind: 'event'; key: string; at: string; event: ApiEvent };
 
-const MATCH_EVENTS: EventType[] = ['match_start', 'quarter_end', 'match_end', 'top_player'];
 /** Events made from a news story: the story itself is already in the feed. */
 const NEWS_EVENTS: EventType[] = ['trade', 'injury', 'team_news', 'coach'];
 
-function bucket(item: FeedItem): FeedFilter | 'other' {
-  if (item.kind === 'news') return item.news.category === 'transfer' ? 'trade' : item.news.category === 'injury' ? 'injury' : 'other';
-  if (item.event.type === 'trade') return 'trade';
-  if (item.event.type === 'injury') return 'injury';
-  return MATCH_EVENTS.includes(item.event.type) ? 'match' : 'other';
+function bucket(item: FeedItem): FeedFilter {
+  if (item.kind === 'news') return item.news.category === 'transfer' ? 'transfer' : item.news.category === 'injury' ? 'injury' : 'general';
+  return item.event.type === 'trade' ? 'transfer' : item.event.type === 'injury' ? 'injury' : 'general';
 }
 
 /** Merge events and news newest first. News-made events (trade, injury, team news, coach) duplicate a story and are dropped. */

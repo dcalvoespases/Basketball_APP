@@ -71,12 +71,6 @@
     "feed": "Notícies",
     "matches": "Partits",
     "leaders": "Líders",
-    "filter": {
-      "all": "Tot",
-      "trade": "Fitxatges",
-      "injury": "Lesions",
-      "match": "Partits"
-    },
     "feedEmpty": "No hi ha notícies en aquest filtre",
     "upcoming": "Propers",
     "recent": "Últims resultats",
@@ -134,7 +128,8 @@
     "injuredList": "Lesionats",
     "leftList": "Han marxat",
     "leftTo": "Ara a {{team}}",
-    "leftUnknown": "Ha deixat el club"
+    "leftUnknown": "Ha deixat el club",
+    "traded": "Traspassat"
   },
   "player": {
     "plusMinus": "+/- per partit",
@@ -373,5 +368,11 @@
     "connectError": "No s'ha pogut obrir l'accés a Google. Revisa la connexió i torna-ho a provar.",
     "addError": "No s'ha pogut afegir el partit a Google Calendar. Torna-ho a provar."
   },
-  "pos": { "PG": "B", "SG": "E", "SF": "A", "PF": "AP", "C": "P" }
+  "pos": {
+    "PG": "B",
+    "SG": "E",
+    "SF": "A",
+    "PF": "AP",
+    "C": "P"
+  }
 }

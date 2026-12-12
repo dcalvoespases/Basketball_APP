@@ -7,6 +7,7 @@ import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useShare
 import { TODO_MARKER } from '@/api/types';
 import { shortName } from '@/lib/format';
 import { tick } from '@/lib/haptics';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { FACES, radius, space, tabular, touch, type } from '@/theme/tokens';
 
@@ -254,6 +255,22 @@ export function openLink(url: string) {
 }
 
 /** "H"/"A" (localized) in the home or away colour, used wherever a game is marked as home or away. */
+/** A team's name with a filled star after it when it is the favourite team; the same everywhere a team is named. */
+export function TeamName({ team, v = 'label', lines = 1, center, muted, style }: {
+  team: { id: number; name: string; short_name?: string | null } | null | undefined;
+  v?: Variant; lines?: number; center?: boolean; muted?: boolean; style?: StyleProp<TextStyle>;
+}) {
+  const { prefs } = usePrefs();
+  const { colors } = useTheme();
+  const fav = !!team && team.id === prefs.favoriteTeamId;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, justifyContent: center ? 'center' : undefined }}>
+      <T v={v} numberOfLines={lines} muted={muted} style={[{ flexShrink: 1 }, center && { textAlign: 'center' }, style]}>{team?.short_name || team?.name || '—'}</T>
+      {fav ? <Icon name="star" size={v === 'heading' ? 15 : 12} color={colors.accentFill} filled /> : null}
+    </View>
+  );
+}
+
 export function HomeAway({ home }: { home: boolean }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -346,5 +363,5 @@ const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: touch - 6, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   center: { alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.md },
   button: { minHeight: touch, paddingHorizontal: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, alignSelf: 'flex-start' },
+  badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }, // centred by its row or column
 });

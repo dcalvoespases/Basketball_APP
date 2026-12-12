@@ -88,7 +88,7 @@ export type PlayerStatus = {
 export type Position = { code: string | null; label: string | null; raw: string | null };
 
 export type RosterPlayer = {
-  id: number; name: string; number: string | null; photo: string | null; photo_transparent: string | null;
+  id: number; name: string; first_name?: string | null; number: string | null; photo: string | null; photo_transparent: string | null;
   position: Position; averages: Stats | null; status: PlayerStatus | null;
 };
 

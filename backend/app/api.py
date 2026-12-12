@@ -247,8 +247,8 @@ def team_calendar(team_id: int, status: str | None = Query(None, description="sc
 def _player_compact(r, lang, status=None) -> dict:
     stats = _json(r["stats_json"], None)
     return {
-        "id": r["id"], "name": r["name"], "number": r["number"], "photo": r["photo"],
-        "photo_transparent": r["photo_transparent"], "position": position(r["position_raw"], lang),
+        "id": r["id"], "name": r["name"], "first_name": (r["first_name"] or "").strip() or None,
+        "number": r["number"], "photo": r["photo"], "photo_transparent": r["photo_transparent"], "position": position(r["position_raw"], lang),
         "averages": _stats_view(stats["averages"]) if stats else None,
         "status": status,
     }

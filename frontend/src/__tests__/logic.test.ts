@@ -127,8 +127,8 @@ describe('feed', () => {
     expect(all.map((i) => i.key)).toEqual(['n2', 'n1', 'e2', 'e3', 'n3']);
   });
   it('filters by bucket', () => {
-    expect(buildFeed(events, items, 'match').map((i) => i.key)).toEqual(['e2']);
-    expect(buildFeed(events, items, 'trade').map((i) => i.key)).toEqual(['e3', 'n3']);
+    expect(buildFeed(events, items, 'general').map((i) => i.key)).toEqual(['n2', 'e2']);
+    expect(buildFeed(events, items, 'transfer').map((i) => i.key)).toEqual(['e3', 'n3']);
     expect(buildFeed(events, items, 'injury').map((i) => i.key)).toEqual(['n1']);
   });
 });
@@ -276,6 +276,9 @@ describe('initialName', () => {
     expect(initialName('Joel Parra')).toBe('J. Parra');
     expect(initialName(' Alberto  Díaz Ortiz ')).toBe('A. Díaz Ortiz');
     expect(initialName('Neymar')).toBe('Neymar');
+    expect(initialName('Juan Pablo Vaulet', 'Juan Pablo')).toBe('J. Vaulet');
+    expect(initialName('Otis Livingston', 'Otis Antoine')).toBe('O. Livingston');
+    expect(initialName('Jonathan Kasibabu', 'Jonathan Kasibabu')).toBe('J. Kasibabu'); // the surname is never dropped
   });
 });
 

@@ -63,6 +63,8 @@ def test_departure_headlines():
     assert classify.classify(title)[0] == "transfer" and classify.is_departure(title)
     assert classify.is_departure("El Baskonia y su escolta acuerdan la rescisión del contrato")
     assert classify.is_departure("Team parts ways with veteran guard")
+    assert classify.is_departure("Mac McClung abandona Girona")
+    assert not classify.is_departure("Tavares abandona el partido con molestias")
     assert not classify.is_departure("Punter sale del banquillo para anotar 20 puntos")
     assert not classify.is_departure("El Unicaja ficha a un pívot")
     assert not classify.is_departure("El Real Madrid parts ways with coach")  # a coach change, not a player

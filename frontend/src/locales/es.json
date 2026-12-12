@@ -71,12 +71,6 @@
     "feed": "Noticias",
     "matches": "Partidos",
     "leaders": "Líderes",
-    "filter": {
-      "all": "Todo",
-      "trade": "Fichajes",
-      "injury": "Lesiones",
-      "match": "Partidos"
-    },
     "feedEmpty": "No hay noticias en este filtro",
     "upcoming": "Próximos",
     "recent": "Últimos resultados",
@@ -134,7 +128,8 @@
     "injuredList": "Lesionados",
     "leftList": "Han salido",
     "leftTo": "Ahora en {{team}}",
-    "leftUnknown": "Ha dejado el club"
+    "leftUnknown": "Ha dejado el club",
+    "traded": "Traspasado"
   },
   "player": {
     "plusMinus": "+/- por partido",
@@ -373,5 +368,11 @@
     "connectError": "No se ha podido abrir el acceso a Google. Revisa la conexión y vuelve a intentarlo.",
     "addError": "No se ha podido añadir el partido a Google Calendar. Vuelve a intentarlo."
   },
-  "pos": { "PG": "B", "SG": "E", "SF": "A", "PF": "AP", "C": "P" }
+  "pos": {
+    "PG": "B",
+    "SG": "E",
+    "SF": "A",
+    "PF": "AP",
+    "C": "P"
+  }
 }

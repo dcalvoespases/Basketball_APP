@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useAllRosters, useTeams } from '@/api/hooks';
 import { leaders, type LeaderStat } from '@/lib/matches';
-import { formatNumber, shortName } from '@/lib/format';
+import { formatNumber, initialName } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { space } from '@/theme/tokens';
 
@@ -47,7 +47,7 @@ export function LeadersView() {
             </View>
             {top.map((l, i) => (
               <PressableScale key={l.player.id} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={l.player.name} onPress={() => router.push(`/player/${l.player.id}`)}>
-                <StageBar label={`${l.player.number ? `${l.player.number}  ` : ''}${shortName(l.player.name)}`} value={l.value} max={max} display={`${s.key === 'plus_minus' && l.value > 0 ? '+' : ''}${formatNumber(l.value, lang, 1)}`} highlight={i === 0}
+                <StageBar label={`${l.player.number ? `${l.player.number}  ` : ''}${initialName(l.player.name, l.player.first_name)}`} value={l.value} max={max} display={`${s.key === 'plus_minus' && l.value > 0 ? '+' : ''}${formatNumber(l.value, lang, 1)}`} highlight={i === 0}
                   left={(
                     <View>
                       <Avatar uri={l.player.photo} name={l.player.name} size={30} />

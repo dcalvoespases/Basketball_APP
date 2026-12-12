@@ -13,7 +13,7 @@ import { radius, space } from '@/theme/tokens';
 
 import { CalendarButton } from './CalendarButton';
 import { PressableScale } from './motion';
-import { Avatar, Card, ErrorState, HomeAway, ResultBadge, Section, Skeleton, T, TeamLogo } from './ui';
+import { Avatar, Card, ErrorState, HomeAway, ResultBadge, Section, Skeleton, T, TeamLogo, TeamName } from './ui';
 
 // Home on the left and away on the right, everywhere on the game screen.
 
@@ -128,9 +128,9 @@ function FormRow({ g, last }: { g: FormGame; last: boolean }) {
       <ResultBadge result={g.result} />
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <HomeAway home={g.is_home} />
           <TeamLogo uri={g.opponent?.logo} size={18} />
-          <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{g.opponent?.short_name ?? '—'}</T>
+          <TeamName team={g.opponent} />
+          <HomeAway home={g.is_home} />
         </View>
         {b ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -173,7 +173,7 @@ function Form({ team, games }: { team: TeamBrief | null; games: FormGame[] }) {
     <Card style={{ paddingVertical: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.xs }}>
         <TeamLogo uri={team?.logo} size={22} />
-        <T v="label" numberOfLines={1} style={{ flex: 1 }}>{team?.short_name ?? '—'}</T>
+        <View style={{ flex: 1, flexDirection: 'row' }}><TeamName team={team} /></View>
         <FormDots games={[...games].reverse()} />
       </View>
       {games.length ? games.map((g, i) => <FormRow key={g.match_id} g={g} last={i === games.length - 1} />)

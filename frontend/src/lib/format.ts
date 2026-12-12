@@ -57,10 +57,16 @@ export function ageFromBirth(raw: string | null | undefined, now: number = Date.
   return age;
 }
 
-/** First initial and the rest of the name: "Joel Parra" -> "J. Parra", "Alberto Díaz Ortiz" -> "A. Díaz Ortiz". */
-export function initialName(name: string): string {
-  const [first, ...rest] = name.trim().split(/\s+/);
-  return rest.length ? `${first[0]}. ${rest.join(' ')}` : first;
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** First initial and the surname: "Joel Parra" -> "J. Parra", "Alberto Díaz Ortiz" -> "A. Díaz Ortiz". With the
+ * first name(s) known, every one of them goes: "Juan Pablo Vaulet" (first name "Juan Pablo") -> "J. Vaulet". */
+export function initialName(name: string, firstName?: string | null): string {
+  const w = name.trim().split(/\s+/);
+  const given = new Set(norm(firstName ?? '').split(' ').filter(Boolean));
+  let k = 1;
+  while (k < w.length - 1 && given.has(norm(w[k]))) k++; // keep at least one word as the surname
+  return w.length > 1 ? `${w[0][0]}. ${w.slice(k).join(' ')}` : w[0];
 }
 
 /** Surname for a tight row, keeping suffixes with it: "Kendrick Perry Jr." -> "Perry Jr.". */

@@ -17,7 +17,7 @@ import { PressableScale } from './motion';
 import { NewsRow } from './NewsViews';
 import { bouncy, Page, Pullable, useRefresh } from './Screen';
 import { TeamLink } from './TeamLink';
-import { Avatar, Badge, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo } from './ui';
+import { Avatar, Badge, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo, TeamName } from './ui';
 
 const ROW_H = 80;
 
@@ -32,7 +32,7 @@ function TeamLine({ team, score, color, me }: { team: TeamBrief | null; score: n
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <TeamLink team={team} disabled={team?.id === me.id} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <TeamLogo uri={team?.logo} size={24} />
-        <T v="label" numberOfLines={1} style={{ flexShrink: 1, fontWeight: team?.id === me.id ? '800' : '500' }}>{team?.short_name}</T>
+        <TeamName team={team} style={{ fontWeight: team?.id === me.id ? '800' : '500' }} />
       </TeamLink>
       <T v="heading" num color={color} style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
     </View>
@@ -95,7 +95,7 @@ function MatchList({ team, which }: { team: TeamBrief; which: 'upcoming' | 'play
 export const CalendarTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="upcoming" />;
 export const GamesTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="played" />;
 
-function RosterRow({ p, onPress, last, note }: { p: RosterPlayer; onPress: () => void; last: boolean; note?: string }) {
+function RosterRow({ p, onPress, last, note, noteColor }: { p: RosterPlayer; onPress: () => void; last: boolean; note?: string; noteColor?: string }) {
   const { t } = useTranslation();
   const lang = useLang();
   const { colors } = useTheme();
@@ -111,13 +111,13 @@ function RosterRow({ p, onPress, last, note }: { p: RosterPlayer; onPress: () =>
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
       <Avatar uri={p.photo} name={p.name} size={38} />
       <View style={{ width: 96, gap: 2 }}>
-        <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{initialName(p.name)}</T>
+        <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{initialName(p.name, p.first_name)}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', rowGap: 2 }}>
           <T v="tiny" muted num>#{p.number ?? '–'}</T>
           {p.position.code ? <T v="tiny" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
           {p.status?.state === 'injured' ? <Badge text={t('team.injured')} color={colors.negative} bg={colors.negativeBg} /> : null}
         </View>
-        {note ? <T v="tiny" muted numberOfLines={2}>{note}</T> : null}
+        {note ? <T v="tiny" muted={!noteColor} color={noteColor} numberOfLines={2}>{note}</T> : null}
       </View>
       <View style={{ flex: 1, maxWidth: 210, flexDirection: 'row', justifyContent: 'space-between' }}>
         {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
@@ -137,14 +137,15 @@ function Block({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-/** Why a player is no longer in the squad: the club he joined, the transfer headline, or just "left". */
+/** Why a player is no longer in the squad: the club he joined, "Traded" when a transfer story says he left, or just "left". */
 function leftReason(p: FormerPlayer, t: TFunction): string {
   if (p.reason.type === 'team' && p.reason.team) return t('team.leftTo', { team: p.reason.team.short_name });
-  return p.reason.headline ?? t('team.leftUnknown');
+  return p.reason.type === 'news' ? t('team.traded') : t('team.leftUnknown');
 }
 
 export function RosterTab({ teamId }: { teamId: number }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const router = useRouter();
   const roster = useRoster(teamId);
   const former = useFormerPlayers(teamId);
@@ -166,7 +167,8 @@ export function RosterTab({ teamId }: { teamId: number }) {
       ) : null}
       {left.length ? (
         <Block title={t('team.leftList')}>
-          {left.map((p, i) => <RosterRow key={p.id} p={p} last={i === left.length - 1} onPress={() => open(p.id)} note={leftReason(p, t)} />)}
+          {left.map((p, i) => <RosterRow key={p.id} p={p} last={i === left.length - 1} onPress={() => open(p.id)} note={leftReason(p, t)}
+            noteColor={p.reason.type === 'news' ? colors.away : undefined} />)}
         </Block>
       ) : null}
       <OfflineNotice offline={roster.isError} />

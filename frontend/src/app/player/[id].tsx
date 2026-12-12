@@ -14,7 +14,7 @@ import { PressableScale, Swap } from '@/components/motion';
 import { NewsRow } from '@/components/NewsViews';
 import { Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
-import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ageFromBirth, formatBirthDate, formatNumber } from '@/lib/format';
 import { useLang } from '@/state/prefs';
@@ -112,7 +112,7 @@ export default function PlayerScreen() {
             <T v="display" accessibilityRole="header" style={{ fontSize: 22, lineHeight: 27, textTransform: 'uppercase' }}>{p.name}</T>
             {p.team ? (
               <PressableScale accessibilityRole="link" onPress={() => router.push(`/team/${p.team!.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch }}>
-                <TeamLogo uri={p.team.logo} size={24} /><T v="label" muted>{p.team.name}</T>
+                <TeamLogo uri={p.team.logo} size={24} /><TeamName team={{ ...p.team, short_name: null }} muted />
               </PressableScale>
             ) : null}
             {chips.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>{chips.map((c) => <InfoChip key={c} text={c} />)}</View> : null}

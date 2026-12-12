@@ -10,7 +10,7 @@ import { PressableScale } from '@/components/motion';
 import { Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
 import { TeamLink } from '@/components/TeamLink';
-import { Card, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Card, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
 import { useLang } from '@/state/prefs';
@@ -23,7 +23,7 @@ function TeamHead({ team, home }: { team: TeamBrief | null; home: boolean }) {
   return (
     <TeamLink team={team} style={{ flex: 1, alignItems: 'center', gap: space.xs }}>
       <TeamLogo uri={team?.logo} size={56} />
-      <T v="label" numberOfLines={2} style={{ textAlign: 'center' }}>{team?.short_name ?? '—'}</T>
+      <TeamName team={team} lines={2} center />
       <HomeAway home={home} />
     </TeamLink>
   );
@@ -107,7 +107,7 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
     <Card style={{ paddingHorizontal: space.md, paddingVertical: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm }}>
         <TeamLogo uri={team?.logo} size={22} />
-        <T v="label" numberOfLines={1} style={{ flex: 1 }}>{team?.short_name ?? '—'}</T>
+        <View style={{ flex: 1, flexDirection: 'row' }}><TeamName team={team} /></View>
         {side.coach ? <T v="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>{side.coach}</T> : null}
       </View>
       <View style={{ flexDirection: 'row' }}>
@@ -162,7 +162,7 @@ function Column({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: space.md }}>
         <TeamLogo uri={team?.logo} size={22} />
-        <T v="label" numberOfLines={1} style={{ flex: 1 }}>{team?.short_name ?? '—'}</T>
+        <View style={{ flex: 1, flexDirection: 'row' }}><TeamName team={team} /></View>
         <T v="tiny" muted>{t('live.pts')}</T>
       </View>
       {side.on_court.length ? <>

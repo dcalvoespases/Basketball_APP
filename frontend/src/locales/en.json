@@ -71,12 +71,6 @@
     "feed": "Feed",
     "matches": "Matches",
     "leaders": "Leaders",
-    "filter": {
-      "all": "All",
-      "trade": "Trades",
-      "injury": "Injuries",
-      "match": "Matches"
-    },
     "feedEmpty": "No news in this filter",
     "upcoming": "Upcoming",
     "recent": "Recent results",
@@ -134,7 +128,8 @@
     "injuredList": "Injured",
     "leftList": "Left",
     "leftTo": "Now at {{team}}",
-    "leftUnknown": "Left the club"
+    "leftUnknown": "Left the club",
+    "traded": "Traded"
   },
   "player": {
     "plusMinus": "+/- per game",
@@ -373,5 +368,11 @@
     "connectError": "Could not open the Google sign-in. Check the connection and try again.",
     "addError": "Could not add the game to Google Calendar. Try again."
   },
-  "pos": { "PG": "PG", "SG": "SG", "SF": "SF", "PF": "PF", "C": "C" }
+  "pos": {
+    "PG": "PG",
+    "SG": "SG",
+    "SF": "SF",
+    "PF": "PF",
+    "C": "C"
+  }
 }

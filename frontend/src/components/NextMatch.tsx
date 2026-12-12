@@ -11,14 +11,14 @@ import { radius, space } from '@/theme/tokens';
 
 import { FormStrip } from './Charts';
 import { TeamLink } from './TeamLink';
-import { Card, LiveDot, T, TeamLogo } from './ui';
+import { Card, LiveDot, T, TeamLogo, TeamName } from './ui';
 
 function Side({ team, standing, form, side }: { team: TeamBrief | null; standing?: Standing; form: ('W' | 'L')[]; side: 'home' | 'away' }) {
   const { t } = useTranslation();
   return (
     <TeamLink team={team} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
       <TeamLogo uri={team?.logo} size={52} />
-      <T v="label" numberOfLines={1} style={{ textAlign: 'center' }}>{team?.short_name}</T>
+      <TeamName team={team} center />
       {standing ? <T v="caption" muted num>#{standing.position} · {standing.wins}-{standing.losses}</T> : null}
       <FormStrip form={form} size={8} />
       <T v="tiny" muted>{t(side === 'home' ? 'common.home' : 'common.away')}</T>
@@ -54,11 +54,11 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
         <T v="caption" muted>{t('info.headToHead')}</T>
         {prior.length === 0 ? <T v="label">{t('info.noMeeting')}</T> : prior.map((m) => (
           <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-            <TeamLink team={m.home.team}><T v="label">{m.home.team?.short_name}</T></TeamLink>
+            <TeamLink team={m.home.team}><TeamName team={m.home.team} /></TeamLink>
             <T v="label" num>
               <T v="label" num color={scoreColors(m.home.score, m.away.score, colors)[0]}>{m.home.score}</T>-<T v="label" num color={scoreColors(m.home.score, m.away.score, colors)[1]}>{m.away.score}</T>
             </T>
-            <TeamLink team={m.away.team}><T v="label">{m.away.team?.short_name}</T></TeamLink>
+            <TeamLink team={m.away.team}><TeamName team={m.away.team} /></TeamLink>
           </View>
         ))}
       </View>

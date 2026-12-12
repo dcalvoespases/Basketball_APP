@@ -10,7 +10,7 @@ import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { EmptyState, ErrorState, OfflineNotice, SkeletonRows, TextTabs } from '@/components/ui';
 import { space } from '@/theme/tokens';
 
-const CATS = ['all', 'transfer', 'injury', 'general'] as const; // same order as the Today feed filters
+const CATS = ['all', 'transfer', 'injury', 'general'] as const; // the Today feed filters use the same list
 type Cat = (typeof CATS)[number];
 
 /** News about every team, newest first, as a quiet text-first feed. */

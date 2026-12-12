@@ -10,7 +10,7 @@ import { PressableScale, Swap } from '@/components/motion';
 import { RefreshButton } from '@/components/Screen';
 import { SettingsButton } from '@/components/SettingsButton';
 import { CalendarTab, GamesTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
-import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { tableStatus } from '@/lib/insights';
 import { formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
@@ -43,7 +43,7 @@ export default function TeamScreen() {
       <Stack.Screen options={{ headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View>, headerTitle: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <TeamLogo uri={d?.logo} size={30} />
-          <T v="heading" numberOfLines={1}>{d?.name ?? ''}</T>
+          {d ? <TeamName team={d} v="heading" /> : null}
         </View>) }} />
       {team.isPending ? <View style={{ padding: space.lg }}><Skeleton height={84} /></View>
         : !d ? <ErrorState onRetry={() => team.refetch()} />

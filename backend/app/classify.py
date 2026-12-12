@@ -17,6 +17,8 @@ TRANSFER = [
 DEPARTURE = [
     r"separan sus caminos", r"separen (els seus )?camins", r"desvincula", r"rescinde", r"rescisi[oó]n",
     r"(deja|abandona) (el|la) (club|equipo|disciplina|entidad)", r"(deixa|abandona) (el|la) (club|equip|entitat)",
+    # "abandona Girona", but not leaving a game, the court or the team hotel
+    r"\babandona (?!(el |la )?(partido|encuentro|pista|cancha|campo|concentraci|partit))",
     r"acuerdo de salida", r"(sale|se despide) del (club|equipo)", r"\bparts? ways\b", r"\bwaives?\b",
 ]
 TRANSFER += DEPARTURE

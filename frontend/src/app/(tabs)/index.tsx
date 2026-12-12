@@ -12,7 +12,7 @@ import { LeadersView } from '@/components/Leaders';
 import { MatchCard } from '@/components/MatchViews';
 import { enter, PressableScale, Swap } from '@/components/motion';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { Card, ErrorState, OfflineNotice, Section, Segmented, StandingsSkeleton, T, TeamLogo } from '@/components/ui';
+import { Card, ErrorState, OfflineNotice, Section, Segmented, StandingsSkeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { madridToday } from '@/lib/format';
@@ -45,9 +45,8 @@ function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: R
       </View>
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{s.team.short_name || s.team.name}</T>
+          <TeamName team={s.team} />
           {copa && zone?.copa ? <Icon name="trophy" size={13} color={colors.accent} /> : null}
-          {favorite ? <Icon name="star" size={12} color={colors.accent} filled /> : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <FormStrip form={form} size={7} />

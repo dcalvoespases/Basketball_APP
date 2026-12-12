@@ -13,7 +13,7 @@ import { NextMatchCard } from '@/components/NextMatch';
 import { EventRow, NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { useStatusLine } from '@/components/useStatusLine';
-import { Card, EmptyState, ErrorState, OfflineNotice, Section, Skeleton, SkeletonRows, T, TeamLogo, TextTabs } from '@/components/ui';
+import { Card, EmptyState, ErrorState, OfflineNotice, Section, Skeleton, SkeletonRows, T, TeamLogo, TeamName, TextTabs } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { buildFeed, type FeedFilter } from '@/lib/feed';
 import { formatDate, formatNumber, madridToday } from '@/lib/format';
@@ -42,7 +42,7 @@ function TeamHero({ teamId, standings, matches }: { teamId: number; standings: S
       <View style={{ flex: 1, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <TeamLogo uri={row.team.logo} size={26} />
-          <T v="label" numberOfLines={1} style={{ flex: 1 }}>{row.team.short_name}</T>
+          <View style={{ flex: 1, flexDirection: 'row' }}><TeamName team={row.team} /></View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
           <T v="display" num>{s.wins}-{s.losses}</T>
@@ -90,7 +90,7 @@ function SeasonCard({ matches, hero }: { matches: Match[]; hero: boolean }) {
   );
 }
 
-const FILTERS: FeedFilter[] = ['all', 'trade', 'injury', 'match'];
+const FILTERS: FeedFilter[] = ['all', 'transfer', 'injury', 'general'];
 
 export default function TodayScreen() {
   const { t } = useTranslation();
@@ -148,7 +148,7 @@ export default function TodayScreen() {
             <T v="label" color={colors.accent}>{t('common.viewAll')}</T>
           </PressableScale>
         )}>
-          <TextTabs<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`info.filter.${f}`) }))} />
+          <TextTabs<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`news.${f}`) }))} />
           {feed.length === 0 && (news.isPending || events.isPending) ? <SkeletonRows n={4} height={72} />
             : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
             : <Swap k={filter} style={{ gap: space.sm, marginTop: space.xs }}>{feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}</Swap>}
