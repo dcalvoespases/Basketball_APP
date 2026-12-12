@@ -24,9 +24,9 @@ COPY --from=build /install /usr/local
 WORKDIR /app
 COPY backend/app ./app
 COPY --from=web /web/dist ./web
-USER app
 VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+# A volume mounted by Fly.io starts owned by root: take /data over, then drop to the unprivileged user for the server.
+CMD ["sh", "-c", "chown app /data && exec setpriv --reuid=app --regid=app --clear-groups uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000"]
