@@ -37,6 +37,17 @@
     ],
     "ios": {
       "bundleIdentifier": "com.acbbasketball.app"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "bd4b9f5d-f8d2-466d-b522-fa0948c0b5a1"
+      }
+    },
+    "owner": "dcalvoespases"
   }
 }
