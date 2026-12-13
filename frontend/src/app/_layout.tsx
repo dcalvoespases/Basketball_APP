@@ -78,7 +78,9 @@ function Shell() {
         <Stack.Screen name="player/[id]" options={{ title: '' }} />
         <Stack.Screen name="match/[id]" options={{ title: '' }} />
         <Stack.Screen name="google" options={{ headerShown: false, animation: 'none' }} />
-        <Stack.Screen name="settings" options={{ title: t('settings.title'), presentation: 'modal', headerRight: () => null }} />
+        {/* a solid sheet sliding up over a still main screen: transparent screens sliding sideways showed both at once */}
+        <Stack.Screen name="settings" options={{ title: t('settings.title'), presentation: 'modal', headerRight: () => null,
+          animation: 'slide_from_bottom', headerStyle: { backgroundColor: colors.bgTop }, contentStyle: { backgroundColor: colors.bgTop } }} />
       </Stack>
       <ChangeVeil />
       <UpdateBanner />

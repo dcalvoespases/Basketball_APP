@@ -116,8 +116,8 @@ export default function StandingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabHeader title={t('standings.title')} subtitle={t('standings.subtitle', { playoffs: LEAGUE_RULES.playoffs.places, down: LEAGUE_RULES.relegation.places })} refresh={refresh} />
-      <Page refresh={refresh}>
+      <TabHeader title={t('standings.title')} refresh={refresh} />
+      <Page refresh={refresh} tight>
         {upcoming.length > 0 ? (
           <Section title={t('standings.nextMatches')} first>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xs }} style={{ marginHorizontal: -space.xs }}>
