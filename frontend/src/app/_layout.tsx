@@ -25,7 +25,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useLiveFeed } from '@/api/hooks';
 import { installNotificationHandler } from '@/lib/push';
-import { SettingsButton } from '@/components/SettingsButton';
 import { PrefsProvider } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { Backdrop } from '@/components/Backdrop';
@@ -71,16 +70,13 @@ function Shell() {
       <Stack screenOptions={{
         headerStyle: { backgroundColor: 'transparent' }, headerTransparent: false, headerTintColor: colors.text, headerTitleStyle: { fontFamily: FACES.display['700'], fontSize: 16 },
         headerShadowVisible: false, contentStyle: { backgroundColor: 'transparent' }, headerBackTitle: t('common.close'),
-        animation: 'ios_from_right', fullScreenGestureEnabled: true, headerRight: () => <SettingsButton />,
+        animation: 'ios_from_right', fullScreenGestureEnabled: true,
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="team/[id]" options={{ title: '' }} />
         <Stack.Screen name="player/[id]" options={{ title: '' }} />
         <Stack.Screen name="match/[id]" options={{ title: '' }} />
         <Stack.Screen name="google" options={{ headerShown: false, animation: 'none' }} />
-        {/* a solid sheet sliding up over a still main screen: transparent screens sliding sideways showed both at once */}
-        <Stack.Screen name="settings" options={{ title: t('settings.title'), presentation: 'modal', headerRight: () => null,
-          animation: 'slide_from_bottom', headerStyle: { backgroundColor: colors.bgTop }, contentStyle: { backgroundColor: colors.bgTop } }} />
       </Stack>
       <ChangeVeil />
       <UpdateBanner />
