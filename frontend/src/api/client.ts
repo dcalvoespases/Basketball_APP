@@ -29,12 +29,12 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export async function api<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
+export async function api<T>(path: string, params: Record<string, string | number | undefined> = {}, timeoutMs = 20000): Promise<T> {
   const qs = Object.entries(params).filter(([, v]) => v !== undefined && v !== '')
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&');
   const url = `${API_BASE_URL}/api/v1${path}${qs ? `?${qs}` : ''}`;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json', ...keyHeader } });
     if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);

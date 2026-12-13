@@ -63,7 +63,8 @@ async def send_pending(db_path, client: httpx.AsyncClient, url: str, max_age_sec
         for ev in events:
             event_ids.append(ev["id"])
             teams = _event_teams(conn, ev)
-            story = json.loads(ev["data_json"] or "{}").get("link") or f"event:{ev['id']}"
+            link = json.loads(ev["data_json"] or "{}").get("link")
+            story = link or f"event:{ev['id']}"
             for reg in regs:
                 # one story tagged with two teams makes two events: a device gets it once
                 if (reg["token"], story) in seen or not wants(_types(reg), reg["favorite_team_id"], ev["type"], teams):
@@ -73,7 +74,7 @@ async def send_pending(db_path, client: httpx.AsyncClient, url: str, max_age_sec
                 messages.append({
                     "to": reg["token"], "sound": "default", "title": text["title"], "body": text["body"],
                     "data": {"event_id": ev["id"], "type": ev["type"], "match_id": ev["match_id"],
-                             "team_id": ev["team_id"]},
+                             "team_id": ev["team_id"], "link": link},  # a news alert opens its article
                 })
     if not event_ids:
         return 0

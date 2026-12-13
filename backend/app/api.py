@@ -437,6 +437,15 @@ def player_games(player_id: int, conn=Conn):
 
 # ------------------------------------------------------------------ matches
 
+@router.get("/live/wait")
+async def live_wait(request: Request, since: int = -1, timeout: float = Query(25, ge=0, le=50)):
+    """Long poll: answers as soon as a live game changes after version `since`, or after `timeout` seconds.
+    `live` is false when no game is on, so the app can stop waiting until later."""
+    feed = request.app.state.live
+    await feed.wait(since, timeout)
+    return {"version": feed.version, "live": feed.active}
+
+
 @router.get("/matches")
 def matches(status: str | None = Query(None, description="upcoming|scheduled|live|finished"),
             round: int | None = None, team: int | None = None, limit: int = Query(100, ge=1, le=400),

@@ -1,4 +1,5 @@
 import { LEAGUE_RULES } from '@/config/leagueRules';
+import { isLiveKey } from '@/api/hooks';
 import { resolveBaseUrl } from '@/api/client';
 import type { ApiEvent, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
 import { standingZones } from '@/lib/zones';
@@ -203,7 +204,9 @@ describe('push', () => {
   });
   it('opens the right screen for a tapped notification', () => {
     expect(notificationTarget({ type: 'new_leader', team_id: 3 })).toBe('/');
-    expect(notificationTarget({ type: 'match_end', match_id: 9, team_id: null })).toBe('/today');
+    expect(notificationTarget({ type: 'match_end', match_id: 9, team_id: null })).toBe('/match/9');
+    expect(notificationTarget({ type: 'trade', team_id: 3, link: 'https://acb.com/es/liga/noticias/x-1' })).toBe('https://acb.com/es/liga/noticias/x-1');
+    expect(notificationTarget({ type: 'team_news', team_id: 3, link: 'javascript:alert(1)' })).toBe('/team/3'); // only web links open
     expect(notificationTarget({ type: 'team_news', match_id: null, team_id: 3 })).toBe('/team/3');
     expect(notificationTarget(undefined)).toBeNull();
   });
@@ -302,5 +305,17 @@ describe('live scores', () => {
     expect(liveEnded([1, 2], [2])).toBe(true);
     expect(liveEnded([2], [2, 3])).toBe(false);
     expect(liveEnded([], [])).toBe(false);
+  });
+});
+
+describe('live feed', () => {
+  it('refreshes only the queries that show live data', () => {
+    expect(isLiveKey(['match', 1, 'en'])).toBe(true);
+    expect(isLiveKey(['matches', 'live', 'en'])).toBe(true);
+    expect(isLiveKey(['team', 4, 'calendar', 'en'])).toBe(true);
+    expect(isLiveKey(['events', 'en'])).toBe(true);
+    expect(isLiveKey(['matches', 'all', 'en'])).toBe(false);
+    expect(isLiveKey(['news', 'en'])).toBe(false);
+    expect(isLiveKey(['team', 4, 'roster', 'en'])).toBe(false);
   });
 });

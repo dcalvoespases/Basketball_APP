@@ -129,7 +129,8 @@
     "leftList": "Left",
     "leftTo": "Now at {{team}}",
     "leftUnknown": "Left the club",
-    "traded": "Traded"
+    "traded": "Traded",
+    "player": "Player"
   },
   "player": {
     "plusMinus": "+/- per game",

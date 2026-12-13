@@ -3,6 +3,7 @@ warning and leaves the stored data untouched (nothing is ever wiped)."""
 import asyncio
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
@@ -30,6 +31,31 @@ FRESH_NEWS = timedelta(hours=6)  # older items (first run, late feeds) do not tr
 _RETRY_AFTER = timedelta(minutes=30)
 
 
+BOX_SECONDS = 15  # while a game is live its (heavier) box score page is re-read at most this often
+
+
+class LiveFeed:
+    """A version number for live data: bumped whenever a live game changes, so waiting apps hear of it at once."""
+
+    def __init__(self):
+        self.version = 0
+        self.active = False  # a game is live or about to start
+        self._changed = asyncio.Event()
+
+    def bump(self) -> None:
+        self.version += 1
+        self._changed.set()
+        self._changed = asyncio.Event()
+
+    async def wait(self, since: int, timeout: float) -> None:
+        if since != self.version or not self.active:
+            return
+        try:
+            await asyncio.wait_for(self._changed.wait(), timeout)
+        except asyncio.TimeoutError:
+            pass
+
+
 @dataclass
 class Ctx:
     settings: Settings
@@ -37,6 +63,9 @@ class Ctx:
     db_path: object
     league_dirty: asyncio.Event = field(default_factory=asyncio.Event)
     match_attempts: dict = field(default_factory=dict)
+    live: LiveFeed = field(default_factory=LiveFeed)
+    push_dirty: asyncio.Event = field(default_factory=asyncio.Event)  # new events: send pushes now
+    box_at: dict = field(default_factory=dict)  # match id -> monotonic time of the last live box score
 
 
 def _now() -> datetime:
@@ -188,6 +217,14 @@ async def sync_team(ctx: Ctx, team_id: int) -> None:
     except Exception as e:  # the short list still beats nothing, but then nobody is detached from the team
         log.warning("team %s full squad unavailable: %s", team_id, e)
         complete = False
+    try:  # every player's season numbers in one page, long before the player pages are all read
+        team_stats = parsers.parse_team_stats_page(await ctx.fetcher.get(
+            f"{BASE}/es/liga/equipos/{slug}-{row['club_id']}/estadisticas?editionId={ctx.settings.edition_id}", ttl=60))
+    except OfflineError:
+        raise
+    except Exception as e:  # the player pages fill them in later anyway
+        log.warning("team %s stats page unavailable: %s", team_id, e)
+        team_stats = {}
     st = page["stadium"]
     with session(ctx.db_path) as conn:
         conn.execute(
@@ -197,6 +234,8 @@ async def sync_team(ctx: Ctx, team_id: int) -> None:
              page["ticketing_url"], json.dumps(page["social"]), _iso(_now()), team_id))
         for p in players.values():
             upsert_player_basic(conn, p, team_id, overwrite_team=True)
+        conn.executemany("UPDATE players SET stats_json=? WHERE id=?",
+                         [(json.dumps(s), pid) for pid, s in team_stats.items() if pid in players])
         ids = list(players)
         if complete and len(ids) >= 5:  # players that left the squad are detached from the team, not deleted
             marks = ",".join("?" * len(ids))
@@ -298,14 +337,14 @@ def _team_names(conn) -> dict[int, str]:
     return {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM teams")}
 
 
-async def fetch_match(ctx: Ctx, match_id: int) -> dict:
-    html = await ctx.fetcher.get(f"{LIVE}/es/partidos/match-{match_id}/resumen", ttl=5)
+async def fetch_match(ctx: Ctx, match_id: int, lane: str | None = None) -> dict:
+    html = await ctx.fetcher.get(f"{LIVE}/es/partidos/match-{match_id}/resumen", ttl=2, lane=lane)
     return parsers.parse_match_page(html)
 
 
-async def sync_boxscore(ctx: Ctx, match_id: int, header: dict) -> None:
-    """Full box score (live screen): refreshed on every poll while live, fetched once when final."""
-    html = await ctx.fetcher.get(f"{LIVE}/es/partidos/match-{match_id}/estadisticas", ttl=5)
+async def sync_boxscore(ctx: Ctx, match_id: int, header: dict, lane: str | None = None) -> None:
+    """Full box score (live screen): refreshed every BOX_SECONDS while live, fetched once when final."""
+    html = await ctx.fetcher.get(f"{LIVE}/es/partidos/match-{match_id}/estadisticas", ttl=2, lane=lane)
     teams = parsers.parse_statistics_page(html)
     sides = {"home": teams.get(header["home_team_id"]), "away": teams.get(header["away_team_id"])}
     if not all(sides.values()):
@@ -314,25 +353,37 @@ async def sync_boxscore(ctx: Ctx, match_id: int, header: dict) -> None:
         conn.execute("UPDATE matches SET boxscore_json=? WHERE id=?", (json.dumps(sides), match_id))
 
 
-async def sync_match(ctx: Ctx, match_id: int) -> None:
-    """Fetch one match center page, store state, details (if final), the full box score and events."""
-    parsed = await fetch_match(ctx, match_id)
+_SIGNATURE = "SELECT status, home_score, away_score, quarter, time_left FROM matches WHERE id=?"
+
+
+async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
+    """Fetch one match center page, store state, details (if final), the full box score and events.
+    Any change to the score, clock or state bumps the live version so waiting apps refresh at once."""
+    parsed = await fetch_match(ctx, match_id, lane)
     if parsed["header"]["match_id"] != match_id:
         raise SchemaError(f"match page id mismatch {parsed['header']['match_id']} != {match_id}")
     with session(ctx.db_path) as conn:
         was_final = conn.execute("SELECT status FROM matches WHERE id=?", (match_id,)).fetchone()
+        before = conn.execute(_SIGNATURE, (match_id,)).fetchone()
         stored = store_match_details(conn, parsed)
+        changed = tuple(before or ()) != tuple(conn.execute(_SIGNATURE, (match_id,)).fetchone() or ())
         evs = events.compute_match_events(parsed["header"], parsed["players"], _team_names(conn))
         start = conn.execute("SELECT start_utc FROM matches WHERE id=?", (match_id,)).fetchone()
         events.store_match_events(conn, match_id, evs, start["start_utc"] if start else None)
+    ctx.push_dirty.set()  # any new match event goes out now, not at the next push check
     state = events.match_state(parsed["header"]["status"])
-    if state == "live" or (state == "finished" and not _has_boxscore(ctx, match_id)):
+    box_due = state == "live" and time.monotonic() - ctx.box_at.get(match_id, float("-inf")) >= BOX_SECONDS
+    if box_due or (state == "finished" and not _has_boxscore(ctx, match_id)):
         try:
-            await sync_boxscore(ctx, match_id, parsed["header"])
+            await sync_boxscore(ctx, match_id, parsed["header"], lane)
+            ctx.box_at[match_id] = time.monotonic()
+            changed = True
         except OfflineError:
             raise
         except Exception as e:  # the score is already stored; the box score is a bonus
             log.warning("box score of match %s failed: %s", match_id, e)
+    if changed:
+        ctx.live.bump()
     if parsed["header"]["status"] == "FINALIZED" and not (was_final and was_final["status"] == "FINALIZED"):
         ctx.league_dirty.set()  # standings changed
     if not stored and parsed["header"]["status"] == "FINALIZED":
@@ -374,11 +425,10 @@ async def poll_live(ctx: Ctx) -> int:
         ids = [r["id"] for r in conn.execute(
             "SELECT id FROM matches WHERE status!='FINALIZED' AND status!='UNSCHEDULED' AND start_utc BETWEEN ? AND ?",
             (lo, hi))]
-    n = 0
-    for mid in ids:
-        if await run_job(ctx, f"live.{mid}", sync_match, mid):
-            n += 1
-    return n
+    ctx.live.active = bool(ids)
+    # all games side by side, on the live lane: they never wait behind the background jobs' queue
+    done = await asyncio.gather(*(run_job(ctx, f"live.{mid}", sync_match, mid, "live") for mid in ids))
+    return sum(done)
 
 
 # --------------------------------------------------------------------- news
