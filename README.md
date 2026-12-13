@@ -96,7 +96,7 @@ iwr https://fly.io/install.ps1 -useb | iex          # install flyctl, then open 
 fly auth signup                                      # or: fly auth login (add a card in the dashboard)
 $env:FLY_APP = "acb-<something-unique>"              # the app name; the URL becomes https://<name>.fly.dev
 fly apps create $env:FLY_APP
-fly volumes create acb_data --size 1 --region cdg --yes
+fly volumes create acb_data --size 1 --region fra --yes
 # random API key, kept in a variable so it never appears in the history; reused for the APK below
 $b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $k = ($b | % { $_.ToString('x2') }) -join ''
 fly secrets set APP_KEY=$k --stage
@@ -109,7 +109,7 @@ curl -L https://fly.io/install.sh | sh
 fly auth signup
 export FLY_APP=acb-<something-unique>
 fly apps create "$FLY_APP"
-fly volumes create acb_data --size 1 --region cdg --yes
+fly volumes create acb_data --size 1 --region fra --yes
 k=$(openssl rand -hex 24)
 fly secrets set "APP_KEY=$k" --stage
 fly deploy
