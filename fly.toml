@@ -2,7 +2,7 @@
 # The app name is not stored here (public repo): set it in the shell first, e.g. PowerShell
 #   $env:FLY_APP = "your-app-name"      Bash: export FLY_APP=your-app-name
 # then: fly deploy
-primary_region = "cdg"
+primary_region = "fra"
 
 [build]
   dockerfile = "backend/Dockerfile"
