@@ -13,7 +13,7 @@ import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { elevation, radius, touch } from '@/theme/tokens';
 
-const ICONS: Record<string, IconName> = { index: 'bars', today: 'pulse', calendar: 'calendar', news: 'news' };
+const ICONS: Record<string, IconName> = { index: 'bars', today: 'pulse', calendar: 'calendar', news: 'news', settings: 'gear' };
 
 const SLIDE = 18; // px a tab screen glides in from, toward the side of the tab it came from
 
@@ -26,7 +26,7 @@ const glide: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> =
 });
 const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: RNEasing.bezier(0.22, 1, 0.36, 1) } } as const;
 
-const PAD = 6, GAP = 4;
+const PAD = 5, GAP = 2;
 
 /** Floating black pill (in both themes). The lit tab sits on a lighter plate that slides from tab to tab, and
  * the icon and label of each tab fade between dim and lit as it passes, like a scoreboard. */
@@ -71,7 +71,8 @@ function TabFace({ at, i, icon, label, lit }: { at: SharedValue<number>; i: numb
   const face = (color: string, text: string) => (
     <>
       <Icon name={icon} size={20} color={color} />
-      <T v="tiny" color={text} numberOfLines={1}>{label}</T>
+      {/* five tabs: long labels (Classificació) shrink a little instead of being cut */}
+      <T v="tiny" color={text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T>
     </>
   );
   return (
@@ -97,6 +98,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="today" options={{ title: t('tabs.today') }} />
       <Tabs.Screen name="calendar" options={{ title: t('tabs.calendar') }} />
       <Tabs.Screen name="news" options={{ title: t('tabs.news') }} />
+      <Tabs.Screen name="settings" options={{ title: t('tabs.settings') }} />
     </Tabs>
   );
 }

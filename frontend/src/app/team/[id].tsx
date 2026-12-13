@@ -8,7 +8,6 @@ import { TickRing } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { PressableScale, Swap } from '@/components/motion';
 import { RefreshButton } from '@/components/Screen';
-import { SettingsButton } from '@/components/SettingsButton';
 import { CalendarTab, GamesTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
 import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { tableStatus } from '@/lib/insights';
@@ -40,7 +39,7 @@ export default function TeamScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View>, headerTitle: () => (
+      <Stack.Screen options={{ headerRight: () => <RefreshButton refresh={refresh} />, headerTitle: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <TeamLogo uri={d?.logo} size={30} />
           {d ? <TeamName team={d} v="heading" /> : null}

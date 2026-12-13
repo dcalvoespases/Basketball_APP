@@ -10,7 +10,6 @@ import { maxContentWidth, space, touch } from '@/theme/tokens';
 
 import { Icon } from './Icon';
 import { DUR, EXPO_OUT, PressableScale } from './motion';
-import { SettingsButton } from './SettingsButton';
 import { T } from './ui';
 
 /** Props that make every scroll view elastic (iOS bounce, Android stretch/glow). */
@@ -64,7 +63,6 @@ export function TabHeader({ title, subtitle, refresh }: { title: string; subtitl
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           {refresh ? <RefreshButton refresh={refresh} /> : null}
-          <SettingsButton />
         </View>
       </View>
     </View>

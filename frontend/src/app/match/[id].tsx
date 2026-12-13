@@ -8,7 +8,6 @@ import { MatchPreview, StatRows } from '@/components/MatchPreview';
 import { useMatchStatus } from '@/components/MatchViews';
 import { PressableScale } from '@/components/motion';
 import { Page, RefreshButton, useRefresh } from '@/components/Screen';
-import { SettingsButton } from '@/components/SettingsButton';
 import { TeamLink } from '@/components/TeamLink';
 import { Card, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
@@ -191,7 +190,7 @@ export default function MatchScreen() {
   const refresh = useRefresh([q.refetch]);
   const m = q.data;
   const title = m ? t('common.roundShort', { n: m.round }) : '';
-  const header = <Stack.Screen options={{ title, headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View> }} />;
+  const header = <Stack.Screen options={{ title, headerRight: () => <RefreshButton refresh={refresh} /> }} />;
   if (q.isPending) return <>{header}<Page refresh={refresh}><Skeleton height={150} /><Skeleton height={320} /></Page></>;
   if (!m) return <>{header}<Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></>;
   const b = m.boxscore;

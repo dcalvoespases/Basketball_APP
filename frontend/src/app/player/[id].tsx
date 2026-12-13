@@ -13,7 +13,6 @@ import { Icon } from '@/components/Icon';
 import { PressableScale, Swap } from '@/components/motion';
 import { NewsRow } from '@/components/NewsViews';
 import { Page, RefreshButton, useRefresh } from '@/components/Screen';
-import { SettingsButton } from '@/components/SettingsButton';
 import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ageFromBirth, formatBirthDate, formatNumber } from '@/lib/format';
@@ -81,7 +80,7 @@ export default function PlayerScreen() {
   const p = q.data;
   const selected = useMemo(() => p?.hot_zones.zones.find((z) => z.zone === zone) ?? null, [p, zone]);
 
-  const header = <Stack.Screen options={{ title: p?.name ?? '', headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><RefreshButton refresh={refresh} /><SettingsButton /></View> }} />;
+  const header = <Stack.Screen options={{ title: p?.name ?? '', headerRight: () => <RefreshButton refresh={refresh} /> }} />;
   if (q.isPending) return <>{header}<Page refresh={refresh}><Skeleton height={120} /><Skeleton height={180} /><Skeleton height={240} /></Page></>;
   if (!p) return <>{header}<Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></>;
   const hasNews = !!news.data?.length; // no news: the tab is not shown at all
