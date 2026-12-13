@@ -57,7 +57,6 @@
     "zoneRelegation": "Relegation",
     "copaNote": "Copa: host {{host}} plus the {{n}} best teams after round {{round}} (provisional until then).",
     "homeAway": "Home {{h}} · Away {{a}}",
-    "subtitle": "Top {{playoffs}} reach the playoffs, bottom {{down}} go down",
     "table": "Table",
     "playoffLine": "playoff line",
     "relegationLine": "relegation line"

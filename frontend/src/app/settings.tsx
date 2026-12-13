@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTeams } from '@/api/hooks';
 import type { NotifType } from '@/api/types';
 import { Icon } from '@/components/Icon';
+import { Backdrop } from '@/components/Backdrop';
 import { Page } from '@/components/Screen';
 import { PressableScale } from '@/components/motion';
 import { Card, Section, Segmented, T, TeamLogo } from '@/components/ui';
@@ -90,6 +91,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      <Backdrop />
       <Page>
         <Section title={t('settings.language')}>
           <Segmented<LangCode> value={lang} onChange={(l) => update({ language: l })}

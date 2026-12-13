@@ -57,7 +57,9 @@ export function TabHeader({ title, subtitle, refresh }: { title: string; subtitl
     <View style={{ paddingTop: insets.top + space.sm, paddingBottom: space.xs }}>
       <View style={{ width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingLeft: space.lg, paddingRight: space.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexShrink: 1 }}>
-          <T v="display" accessibilityRole="header" numberOfLines={1} style={{ textTransform: 'uppercase' }}>{title}</T>
+          {/* 23 px fits the longest title (CLASSIFICACIÓ); shrinks further on narrow phones instead of cutting */}
+          <T v="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+            style={{ textTransform: 'uppercase', fontSize: 23, lineHeight: 28 }}>{title}</T>
           {subtitle ? <T v="caption" muted numberOfLines={2}>{subtitle}</T> : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -114,11 +116,11 @@ export function Pullable({ refresh, children }: { refresh?: RefreshControlProps;
   );
 }
 
-export function Page({ children, refresh }: { children: ReactNode; refresh?: RefreshControlProps }) {
+export function Page({ children, refresh, tight }: { children: ReactNode; refresh?: RefreshControlProps; tight?: boolean }) {
   return (
     <Pullable refresh={refresh}>
       <ScrollView style={{ flex: 1 }} {...bouncy} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: 130, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.lg, paddingTop: tight ? space.xs : space.lg, paddingBottom: 130, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </Pullable>

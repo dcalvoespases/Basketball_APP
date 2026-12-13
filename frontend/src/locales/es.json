@@ -57,7 +57,6 @@
     "zoneRelegation": "Descenso",
     "copaNote": "Copa: anfitrión {{host}} más los {{n}} mejores equipos tras la jornada {{round}} (provisional hasta entonces).",
     "homeAway": "Local {{h}} · Visitante {{a}}",
-    "subtitle": "Los {{playoffs}} primeros van al playoff, los {{down}} últimos descienden",
     "table": "Tabla",
     "playoffLine": "línea de playoff",
     "relegationLine": "línea de descenso"
