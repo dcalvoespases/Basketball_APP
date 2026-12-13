@@ -95,22 +95,37 @@ function MatchList({ team, which }: { team: TeamBrief; which: 'upcoming' | 'play
 export const CalendarTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="upcoming" />;
 export const GamesTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="played" />;
 
+const AVATAR = 38, NAME_W = 96;
+const statCols = { flex: 1, maxWidth: 210, flexDirection: 'row', justifyContent: 'space-between' } as const;
+
+/** Column guide on top of a roster list: the rows below carry only the numbers. */
+function RosterHeader() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const label = (text: string) => <T v="tiny" muted style={{ minWidth: 33, textAlign: 'center' }}>{text}</T>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 30, paddingHorizontal: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+      <T v="tiny" muted style={{ width: AVATAR + space.sm + NAME_W }}>{t('team.player')}</T>
+      <View style={statCols}>{label(t('team.pts'))}{label(t('team.reb'))}{label(t('team.ast'))}{label(t('standings.plusMinus'))}</View>
+    </View>
+  );
+}
+
 function RosterRow({ p, onPress, last, note, noteColor }: { p: RosterPlayer; onPress: () => void; last: boolean; note?: string; noteColor?: string }) {
   const { t } = useTranslation();
   const lang = useLang();
   const { colors } = useTheme();
   const a = p.averages;
   const stat = (v: number | null | undefined, label: string, text?: string, color?: string) => (
-    <View style={{ minWidth: 33, alignItems: 'center' }}>
+    <View style={{ minWidth: 33, alignItems: 'center' }} accessible accessibilityLabel={`${label} ${text ?? formatNumber(v, lang, 1)}`}>
       <T v="caption" num color={color} style={{ fontSize: 12, fontWeight: '600' }}>{text ?? formatNumber(v, lang, 1)}</T>
-      <T v="tiny" muted>{label}</T>
     </View>
   );
   return (
     <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <Avatar uri={p.photo} name={p.name} size={38} />
-      <View style={{ width: 96, gap: 2 }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+      <Avatar uri={p.photo} name={p.name} size={AVATAR} />
+      <View style={{ width: NAME_W, gap: 2 }}>
         <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{initialName(p.name, p.first_name)}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', rowGap: 2 }}>
           <T v="tiny" muted num>#{p.number ?? '–'}</T>
@@ -119,7 +134,7 @@ function RosterRow({ p, onPress, last, note, noteColor }: { p: RosterPlayer; onP
         </View>
         {note ? <T v="tiny" muted={!noteColor} color={noteColor} numberOfLines={2}>{note}</T> : null}
       </View>
-      <View style={{ flex: 1, maxWidth: 210, flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={statCols}>
         {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
         {stat(a?.plus_minus, t('standings.plusMinus'), a?.plus_minus == null ? '—' : signed(a.plus_minus, lang), plusMinusColor(a?.plus_minus, colors))}
       </View>
@@ -159,14 +174,16 @@ export function RosterTab({ teamId }: { teamId: number }) {
   const open = (id: number) => router.push(`/player/${id}`);
   return (
     <Page refresh={refresh}>
-      <Block>{active.map((p, i) => <RosterRow key={p.id} p={p} last={i === active.length - 1} onPress={() => open(p.id)} />)}</Block>
+      <Block><RosterHeader />{active.map((p, i) => <RosterRow key={p.id} p={p} last={i === active.length - 1} onPress={() => open(p.id)} />)}</Block>
       {injured.length ? (
         <Block title={t('team.injuredList')}>
+          <RosterHeader />
           {injured.map((p, i) => <RosterRow key={p.id} p={p} last={i === injured.length - 1} onPress={() => open(p.id)} />)}
         </Block>
       ) : null}
       {left.length ? (
         <Block title={t('team.leftList')}>
+          <RosterHeader />
           {left.map((p, i) => <RosterRow key={p.id} p={p} last={i === left.length - 1} onPress={() => open(p.id)} note={leftReason(p, t)}
             noteColor={p.reason.type === 'news' ? colors.away : undefined} />)}
         </Block>

@@ -51,8 +51,16 @@ async def backfill_loop(ctx: Ctx):
 
 
 async def live_loop(ctx: Ctx):
+    """Every few seconds while a game is live (or about to start), every LIVE_IDLE_SECONDS otherwise."""
     await asyncio.sleep(10)
-    await _every(ctx.settings.live_seconds, sync.poll_live, ctx)
+    while True:
+        try:
+            await sync.poll_live(ctx)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # a loop must never die
+            log.exception("live poll crashed, continuing")
+        await asyncio.sleep(ctx.settings.live_seconds if ctx.live.active else ctx.settings.live_idle_seconds)
 
 
 async def news_loop(ctx: Ctx):
@@ -63,8 +71,20 @@ async def news_loop(ctx: Ctx):
 
 
 async def push_loop(ctx: Ctx):
+    """Sends pending notifications as soon as a sync stores new events, and every PUSH_CHECK_SECONDS anyway."""
     async with httpx.AsyncClient() as client:
-        await _every(ctx.settings.push_seconds, push.send_pending, ctx.db_path, client, ctx.settings.expo_push_url)
+        while True:
+            ctx.push_dirty.clear()
+            try:
+                await push.send_pending(ctx.db_path, client, ctx.settings.expo_push_url)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("push loop crashed, continuing")
+            try:
+                await asyncio.wait_for(ctx.push_dirty.wait(), timeout=ctx.settings.push_seconds)
+            except asyncio.TimeoutError:
+                pass
 
 
 def start(ctx: Ctx) -> list[asyncio.Task]:

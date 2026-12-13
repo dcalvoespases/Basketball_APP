@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useLiveFeed } from '@/api/hooks';
 import { installNotificationHandler } from '@/lib/push';
 import { SettingsButton } from '@/components/SettingsButton';
 import { PrefsProvider } from '@/state/prefs';
@@ -51,6 +52,7 @@ if (Platform.OS !== 'web') {
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, throttleTime: 2000, key: 'rq-cache.v1' });
 
 function Shell() {
+  useLiveFeed();
   const { colors, scheme } = useTheme();
   const { t } = useTranslation();
   const [fontsReady, fontError] = useFonts({

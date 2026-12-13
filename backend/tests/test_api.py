@@ -264,3 +264,8 @@ def test_all_rostered_players_in_one_call(client):
     assert all(p["team_id"] is not None and "averages" in p for p in r)
     assert sum(p["team_id"] == 4476 for p in r) == 4  # the same players as that team's roster
     assert {p["id"] for p in r if p["team_id"] == 4476} == {p["id"] for p in client.get("/api/v1/teams/4476/roster").json()}
+
+
+def test_live_wait_answers_at_once_when_nothing_is_live(client):
+    r = client.get("/api/v1/live/wait", params={"since": 0, "timeout": 20}).json()
+    assert r == {"version": 0, "live": False}

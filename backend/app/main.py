@@ -15,7 +15,7 @@ from .api import router
 from .config import Settings, load_settings
 from .db import init_db
 from .fetcher import Fetcher
-from .sync import Ctx
+from .sync import Ctx, LiveFeed
 
 
 class WebApp(StaticFiles):
@@ -46,8 +46,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         tasks, fetcher = [], None
         if settings.scheduler_enabled and not settings.offline:
-            fetcher = Fetcher(settings.user_agent, settings.min_interval, settings.offline)
-            tasks = scheduler.start(Ctx(settings, fetcher, settings.db_path))
+            fetcher = Fetcher(settings.user_agent, settings.min_interval, settings.offline,
+                              lanes={"live": settings.live_min_interval})
+            tasks = scheduler.start(Ctx(settings, fetcher, settings.db_path, live=app.state.live))
         elif settings.offline:
             logging.getLogger("acb").info("ACB_OFFLINE=1: serving stored data only, no network sync")
         yield
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="ACB app backend", version="1.0", lifespan=lifespan)
     app.state.settings = settings
+    app.state.live = LiveFeed()  # shared by the live sync (bumps it) and /live/wait (waits on it)
     app.state.db_path = settings.db_path
     app.state.google_states = {}  # sign-ins in progress (one-time state -> device)
     app.state.google_transport = None  # tests swap in a fake Google

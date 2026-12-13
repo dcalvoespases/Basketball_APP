@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { focusManager, keepPreviousData, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
@@ -9,6 +9,37 @@ import { liveEnded, withLive } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
 
 const MIN = 60_000;
+
+/** Queries that show live game data: refetched the moment the backend reports a change. */
+export const isLiveKey = (k: QueryKey) =>
+  k[0] === 'match' || k[0] === 'events' || (k[0] === 'matches' && k[1] === 'live') || (k[0] === 'team' && k[2] === 'calendar');
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Keeps one request open to the backend, which answers as soon as a live game changes (score, clock, quarter,
+ *  box score); the screens showing live data then refetch at once instead of at their next poll. While no game is
+ *  on it only checks every 30 s, and nothing runs while the app is in the background. */
+export function useLiveFeed() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    let stopped = false;
+    (async () => {
+      let since = -1;
+      while (!stopped) {
+        if (!focusManager.isFocused()) { await pause(2000); continue; }
+        try {
+          const r = await api<{ version: number; live: boolean }>('/live/wait', { since, timeout: 25 }, 35_000);
+          if (since !== -1 && r.version !== since) qc.invalidateQueries({ predicate: (q) => isLiveKey(q.queryKey) });
+          since = r.version;
+          if (!r.live) await pause(30_000);
+        } catch {
+          await pause(5000); // offline or the server restarting: the regular polls still run meanwhile
+        }
+      }
+    })();
+    return () => { stopped = true; };
+  }, [qc]);
+}
 const opts = { placeholderData: keepPreviousData } as const;
 
 export const useStandings = () =>

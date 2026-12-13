@@ -129,7 +129,8 @@
     "leftList": "Han marxat",
     "leftTo": "Ara a {{team}}",
     "leftUnknown": "Ha deixat el club",
-    "traded": "Traspassat"
+    "traded": "Traspassat",
+    "player": "Jugador"
   },
   "player": {
     "plusMinus": "+/- per partit",

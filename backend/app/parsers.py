@@ -160,6 +160,20 @@ def parse_team_page(html: str) -> dict:
     }
 
 
+def parse_team_stats_page(html: str) -> dict[int, dict]:
+    """Season stats of every player of one team (the team's "estadisticas" page), keyed by player id, in the same
+    shape as a player page's stats: one request fills the whole roster instead of one per player."""
+    page = Page(html)
+    stats = page.get("teamStats", lambda v: isinstance(v, dict) and isinstance(v.get("players"), list))
+    _need(stats is not None, "team stats not found")
+    out = {}
+    for e in stats["players"]:
+        p = e.get("player") if isinstance(e, dict) else None
+        if isinstance(p, dict) and "id" in p and isinstance(e.get("averages"), dict):
+            out[p["id"]] = {"totals": e.get("totals"), "averages": e.get("averages"), "per40": e.get("per40")}
+    return out
+
+
 def parse_squad_page(html: str) -> list[dict]:
     """The full squad (the team's "plantilla" page). The team page's roster is a shortened list that leaves out
     players who are still in the club, so this is the source of truth; players without an active licence are left out."""

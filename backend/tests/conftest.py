@@ -21,6 +21,7 @@ class FakeFetcher(Fetcher):
     """Serves saved fixtures instead of the network (matched by URL substring)."""
 
     ROUTES = {
+        "/equipos/real-madrid-9/estadisticas": "team_stats.html",  # before "/estadisticas" (a game's box score)
         "/estadisticas": "statistics.html",  # before "/partidos/", which also matches its URL
         "clasificacion": "standings.html", "calendario": "calendar.html", "/equipos?": "teams.html",
         "/equipos/real-madrid-9/plantilla": "squad.html", "/equipos/real-madrid-9": "team.html", "/jugadores/": "player.html", "/partidos/": "match.html",
@@ -31,7 +32,7 @@ class FakeFetcher(Fetcher):
         super().__init__("test", 0, offline=False, client=object())  # client unused
         self.requested: list[str] = []
 
-    async def get(self, url, ttl=0):
+    async def get(self, url, ttl=0, lane=None):
         self.requested.append(url)
         for key, name in self.ROUTES.items():
             if key in url:

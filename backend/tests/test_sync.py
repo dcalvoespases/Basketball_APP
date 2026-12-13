@@ -180,3 +180,72 @@ def test_recent_news_are_reclassified_with_new_keywords(seeded):
                      " '2026-12-12T14:14:19Z','ACB','general',0,'2026-12-12T14:29:01Z')")
         assert sync.reclassify_recent(conn, now) == 1
         assert conn.execute("SELECT category FROM news WHERE link='https://example.test/x/old'").fetchone()[0] == "transfer"
+
+
+def test_live_changes_bump_the_feed_and_wake_waiters(seeded):
+    from datetime import datetime, timedelta, timezone
+    start = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with session(seeded.db_path) as conn:
+        conn.execute("UPDATE matches SET status='IN_PROGRESS', start_utc=?, home_score=0, away_score=0"
+                     " WHERE id=105375", (start,))
+
+    async def go():
+        seeded.live.active = True
+        v = seeded.live.version
+        waiter = asyncio.create_task(seeded.live.wait(v, 5))
+        await asyncio.sleep(0)
+        assert await sync.poll_live(seeded) == 1
+        await asyncio.wait_for(waiter, 1)  # woken by the change, long before the 5 s timeout
+        return v
+
+    v = asyncio.run(go())
+    assert seeded.live.version > v and seeded.push_dirty.is_set()
+    asyncio.run(sync.poll_live(seeded))
+    assert seeded.live.active is False  # the game is final now: the next poll finds nothing live
+
+
+def test_fetcher_live_lane_does_not_wait_behind_the_background_queue():
+    import time as _t
+    from app.fetcher import Fetcher
+
+    class Client:
+        async def get(self, url):
+            class R:
+                text = "ok"
+
+                def raise_for_status(self):
+                    pass
+            return R()
+
+    f = Fetcher("t", min_interval=1.0, client=Client(), lanes={"live": 0.0})
+
+    async def go():
+        await f.get("https://www.acb.com/a")
+        t0 = _t.monotonic()
+        await f.get("https://live.acb.com/b", lane="live")  # the background gap does not apply
+        fast = _t.monotonic() - t0
+        t0 = _t.monotonic()
+        await f.get("https://www.acb.com/c")  # same site as the first request, no lane: waits its turn
+        return fast, _t.monotonic() - t0
+
+    fast, slow = asyncio.run(go())
+    assert fast < 0.2 and slow > 0.5
+
+
+def test_team_sync_fills_every_players_stats_from_one_page(ctx):
+    asyncio.run(sync.sync_teams_list(ctx))
+    asyncio.run(sync.sync_team(ctx, 4476))
+    with session(ctx.db_path) as conn:
+        rows = {r["id"]: r for r in conn.execute("SELECT id, stats_json, stats_synced_at FROM players WHERE team_id=4476")}
+    import json
+    assert json.loads(rows[39990001]["stats_json"])["averages"]["points"] == 12.4
+    assert json.loads(rows[30005547]["stats_json"])["averages"]["plusMinus"] == -1.0
+    assert rows[39990001]["stats_synced_at"] is None  # the player page (bio) is still read later
+    assert any("/estadisticas" in u for u in ctx.fetcher.requested)
+
+
+def test_team_stats_parser_keys_players_by_id():
+    from app import parsers
+    from tests.conftest import fixture_text
+    out = parsers.parse_team_stats_page(fixture_text("team_stats.html"))
+    assert set(out) == {39990001, 30005547} and out[39990001]["averages"]["numGames"] == 7

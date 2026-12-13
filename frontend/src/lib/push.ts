@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { post } from '@/api/client';
 import { router } from 'expo-router';
@@ -24,11 +24,13 @@ export const enabledTypes = (notif: Record<NotifType, boolean>): NotifType[] =>
 export const wantsPush = (fav: number | null, types: NotifType[]): boolean =>
   types.some((t) => !TEAM_TYPES.includes(t) || fav != null);
 
-/** Where a tapped notification leads: the team for team news, the table for league news, today's games for a match. */
+/** Where a tapped notification leads: a news alert to its article (a web address), a game alert to that game,
+ *  league news to the table, anything else about a team to the team. */
 export function notificationTarget(data: Record<string, unknown> | undefined): string | null {
-  const type = data?.type, team = data?.team_id, match = data?.match_id;
+  const type = data?.type, team = data?.team_id, match = data?.match_id, link = data?.link;
+  if (typeof link === 'string' && /^https?:\/\//.test(link)) return link;
   if (type === 'round_done' || type === 'new_leader' || type === 'copa_set') return '/';
-  if (typeof match === 'number') return '/today';
+  if (typeof match === 'number') return `/match/${match}`;
   if (typeof team === 'number') return `/team/${team}`;
   return null;
 }
@@ -42,7 +44,8 @@ export function installNotificationHandler() {
     });
     N.addNotificationResponseReceivedListener((r) => {
       const to = notificationTarget(r.notification.request.content.data as Record<string, unknown>);
-      if (to) router.push(to as never);
+      if (to?.startsWith('http')) Linking.openURL(to).catch(() => undefined);
+      else if (to) router.push(to as never);
     });
   }).catch(() => undefined);
 }

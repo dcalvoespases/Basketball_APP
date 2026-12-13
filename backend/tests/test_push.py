@@ -138,3 +138,21 @@ def test_old_registrations_are_migrated_and_keep_receiving_team_alerts(tmp_path)
         assert (row["token"], row["favorite_team_id"], row["types_json"]) == ("ExponentPushToken[old]", 4476, None)
         assert push._types(row) == push.LEGACY_TYPES
         push.register(conn, "ExponentPushToken[new]", None, "en", ["copa_set"])  # favorite now optional
+
+
+def test_news_push_carries_the_article_link(seeded):
+    link = "https://acb.com/es/liga/noticias/example-story-1"
+    with session(seeded.db_path) as conn:
+        conn.execute("DELETE FROM events")
+        push.register(conn, TOKEN, 4476, "en", ["team_news"])
+        conn.execute("INSERT INTO events(key,type,team_id,data_json,created_at,notified) VALUES (?,?,?,?,?,0)",
+                     ("news:1:4476", "team_news", 4476,
+                      json.dumps({"headline": "Story", "link": link, "team": "Real Madrid"}), now_iso()))
+    sent = []
+
+    def handler(request):
+        sent.extend(json.loads(request.content))
+        return httpx.Response(200, json={"data": [{"status": "ok"}]})
+
+    assert run_send(seeded, handler) == 1
+    assert sent[0]["data"]["link"] == link and sent[0]["data"]["team_id"] == 4476
