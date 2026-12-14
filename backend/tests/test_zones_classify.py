@@ -68,3 +68,9 @@ def test_departure_headlines():
     assert not classify.is_departure("Punter sale del banquillo para anotar 20 puntos")
     assert not classify.is_departure("El Unicaja ficha a un pívot")
     assert not classify.is_departure("El Real Madrid parts ways with coach")  # a coach change, not a player
+
+
+def test_a_headline_that_also_announces_an_arrival_is_not_a_departure():
+    assert classify.is_departure("Mac McClung y FIATC Girona separan sus caminos")
+    assert not classify.is_departure("Alex rescinde con el Madrid y ficha por el Bilbao")
+    assert not classify.is_departure("El base abandona el Madrid y llega a Bilbao")

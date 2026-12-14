@@ -24,16 +24,18 @@ export function useLiveFeed() {
   useEffect(() => {
     let stopped = false;
     (async () => {
-      let since = -1;
+      let since = -1, wait = 5000;
       while (!stopped) {
         if (!focusManager.isFocused()) { await pause(2000); continue; }
         try {
           const r = await api<{ version: number; live: boolean }>('/live/wait', { since, timeout: 25 }, 35_000);
           if (since !== -1 && r.version !== since) qc.invalidateQueries({ predicate: (q) => isLiveKey(q.queryKey) });
           since = r.version;
+          wait = 5000;
           if (!r.live) await pause(30_000);
         } catch {
-          await pause(5000); // offline or the server restarting: the regular polls still run meanwhile
+          await pause(wait); // offline, a wrong key or the server restarting: slower and slower, up to a minute
+          wait = Math.min(wait * 2, 60_000);
         }
       }
     })();
@@ -69,8 +71,6 @@ export function useLiveMatches() {
   });
 }
 
-/** All matches with live scores kept fresh: the live list polls every 20 s and replaces the same games;
- *  when a game leaves the live list (it just ended) the full list is reloaded at once for its final score. */
 /** One match with the full box score; refreshed every 15 s while it is live. */
 export function useMatch(id: number) {
   const lang = useLang();
@@ -89,6 +89,8 @@ export function useMatchPreview(id: number, enabled: boolean) {
   });
 }
 
+/** All matches with live scores kept fresh: the live list polls every 20 s and replaces the same games;
+ *  when a game leaves the live list (it just ended) the full list is reloaded at once for its final score. */
 export function useMatchesWithLive() {
   const all = useAllMatches();
   const live = useLiveMatches();

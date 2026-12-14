@@ -74,7 +74,7 @@ function GoogleSection() {
           <Pressable accessibilityRole="button" onPress={g.disconnect} hitSlop={8}>
             <T v="label" color={colors.negative}>{t('settings.googleDisconnect')}</T>
           </Pressable>
-        ) : g.busy === 'connect' ? <ActivityIndicator color={colors.accent} /> : <Icon name="chevron" color={colors.textMuted} />}
+        ) : g.isBusy('connect') ? <ActivityIndicator color={colors.accent} /> : <Icon name="chevron" color={colors.textMuted} />}
       </Card>
     </Section>
   );

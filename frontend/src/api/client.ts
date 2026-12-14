@@ -5,7 +5,7 @@ const API_PORT = 8000;
 
 type Env = { env: string | undefined; os: string; hostUri: string | null | undefined; dev: boolean };
 
-/** Base URL without the /api/v1 suffix. An empty string means "same origin" (exported web build served by the backend). */
+/** Base URL without the /api suffix. An empty string means "same origin" (exported web build served by the backend). */
 export function resolveBaseUrl({ env, os, hostUri, dev }: Env): string {
   if (env !== undefined) return env.replace(/\/+$/, '');
   if (os === 'web') return dev ? `http://localhost:${API_PORT}` : ''; // exported web build is served by the backend itself
@@ -32,7 +32,7 @@ export class ApiError extends Error {
 export async function api<T>(path: string, params: Record<string, string | number | undefined> = {}, timeoutMs = 20000): Promise<T> {
   const qs = Object.entries(params).filter(([, v]) => v !== undefined && v !== '')
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&');
-  const url = `${API_BASE_URL}/api/v1${path}${qs ? `?${qs}` : ''}`;
+  const url = `${API_BASE_URL}/api${path}${qs ? `?${qs}` : ''}`;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -45,7 +45,7 @@ export async function api<T>(path: string, params: Record<string, string | numbe
 }
 
 export function post(path: string, body: unknown): Promise<Response> {
-  return fetch(`${API_BASE_URL}/api/v1${path}`, {
+  return fetch(`${API_BASE_URL}/api${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeader }, body: JSON.stringify(body),
   });
 }

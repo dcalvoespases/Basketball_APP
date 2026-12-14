@@ -2,7 +2,7 @@
 
 ## What the app is
 
-A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa): standings, calendar and results, a screen for every game (preview with an estimated result before it, live box score during it, full player stats after it), teams and rosters, player pages with shot hot zones and last games, news, adding upcoming games to Google Calendar, and push notifications in three groups: favorite-team updates (match start, end of quarter, final score, top scorer, transfers, team news), injuries (your team's, or every team's) and major ACB updates (round summaries and new leader, the Copa del Rey line-up, coach changes). The backend reads the public acb.com pages and a few news feeds, stores everything in SQLite and serves a stable JSON API under `/api/v1`. Texts it generates (labels, notifications) are available in English, Spanish and Catalan.
+A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa): standings, calendar and results, a screen for every game (preview with an estimated result before it, live box score during it, full player stats after it), teams and rosters, player pages with shot hot zones and last games, news, adding upcoming games to Google Calendar, and push notifications in three groups: favorite-team updates (match start, end of quarter, final score, top scorer, transfers, team news), injuries (your team's, or every team's) and major ACB updates (round summaries and new leader, the Copa del Rey line-up, coach changes). The backend reads the public acb.com pages and a few news feeds, stores everything in SQLite and serves a stable JSON API under `/api`. Texts it generates (labels, notifications) are available in English, Spanish and Catalan.
 
 ## Technologies
 
@@ -39,7 +39,7 @@ python -m uvicorn app.main:create_app --factory --reload --port 8000
 
 Open <http://localhost:8000/docs> for the interactive API. On Windows, if port 8000 is refused ("access forbidden" error), use another port such as 8011 in both the backend command and `EXPO_PUBLIC_API_URL`. The first start syncs standings, calendar, teams, news and then, in the background at one request every 2 seconds per site, the rosters with every player's season stats (one statistics page per team, about 2 minutes), the player pages and the box score and shots of every finished match (about 15 minutes for a full season so far; the app is usable from the first seconds). While a game is live (or starts within 15 minutes) the backend reads it from live.acb.com every 5 seconds on its own fast lane, never queued behind the background jobs, and the app keeps one request open (`/live/wait`) that the backend answers the moment a score, clock or quarter changes, so open screens refresh at once; notifications about the game go out as soon as they are stored. Every news check (every 10 minutes) also re-reads the roster of each team named in fresh news, and a headline saying a player leaves a club ("separan sus caminos", "rescinde", "parts ways"...) takes him off that roster at once, even while acb.com still lists him. Data lives in `backend/data/acb.db` (git-ignored). Optional settings are environment variables, listed in `.env.example` (for example `ACB_OFFLINE=1` never touches the network).
 
-Main endpoints: `/api/v1/health`, `standings`, `teams`, `teams/{id}`, `teams/{id}/calendar`, `teams/{id}/roster`, `teams/{id}/news`, `players` (everyone on a roster, for the league leaders), `players/{id}`, `players/{id}/games`, `matches`, `matches/{id}`, `live/wait` (long poll: answers when a live game changes), `news`, `events`, `push/register`. Add `?lang=es|ca|en` to get generated labels in that language.
+Main endpoints: `/api/health`, `standings`, `teams`, `teams/{id}`, `teams/{id}/calendar`, `teams/{id}/roster`, `teams/{id}/news`, `players` (everyone on a roster, for the league leaders), `players/{id}`, `players/{id}/games`, `matches`, `matches/{id}`, `live/wait` (long poll: answers when a live game changes), `news`, `events`, `push/register`. Add `?lang=es|ca|en` to get generated labels in that language.
 
 Frontend (needs Node 20+; the backend above must be running). The app has five tabs: Standings (opens first), Today, Calendar, News and, at the far right, Settings (language, theme: system, light or dark, favorite team, notifications, Google Calendar). Black or white base with orange details; wins and good numbers are green, losses and bad numbers red, home games orange and away games blue. A faint basketball court runs down the right edge of every screen. Standings colours the playoff, Copa del Rey and relegation places from `frontend/src/config/leagueRules.ts` (the sources of those rules are in that file; edit it if the rules change). The app speaks Catalan, Spanish and English (Settings tab, or the device language by default). Texts live in `frontend/src/locales/*.json`; a new language is one more JSON file plus one line in `frontend/src/i18n/languages.ts`.
 
@@ -65,7 +65,7 @@ npm run typecheck; npm run lint
 npx expo start --web
 ```
 
-API address: set `EXPO_PUBLIC_API_URL` in `frontend/.env` (no `/api/v1`, no trailing slash). If it is not set, the web app in development uses `http://localhost:8000`, a phone running the dev server uses the same computer that serves the bundle on port 8000, and the exported web build uses its own origin. The value is read when Metro starts or the build runs, so restart after changing it, and do not set it when exporting the build for the backend to serve.
+API address: set `EXPO_PUBLIC_API_URL` in `frontend/.env` (no `/api`, no trailing slash). If it is not set, the web app in development uses `http://localhost:8000`, a phone running the dev server uses the same computer that serves the bundle on port 8000, and the exported web build uses its own origin. The value is read when Metro starts or the build runs, so restart after changing it, and do not set it when exporting the build for the backend to serve.
 
 On a real phone with Expo Go: put the phone and the PC on the same Wi-Fi (or use Tailscale on both), start the backend listening on all interfaces (`python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000`), set `EXPO_PUBLIC_API_URL=http://<PC LAN IP or Tailscale name>:8000`, run `npx expo start` and scan the QR code. Push notifications need a physical device and a development build (Expo Go on Android has no remote push); on web and simulators the app simply skips registration. The notification switches in Settings are sent to the backend with the device's push token, and the backend only sends the types that are on. League-wide alerts work without a favorite team.
 
@@ -79,7 +79,7 @@ cd frontend && npx expo export --platform web      # Bash
 cd frontend; npx expo export --platform web        # PowerShell
 ```
 
-The backend serves `frontend/dist` (or the folder in `FRONTEND_DIR`) at `/` when it exists, so after exporting, <http://localhost:8000> shows the app and `/api/v1` the data. The Docker image does this export itself.
+The backend serves `frontend/dist` (or the folder in `FRONTEND_DIR`) at `/` when it exists, so after exporting, <http://localhost:8000> shows the app and `/api` the data. The Docker image does this export itself.
 
 ## Deployment
 
@@ -101,7 +101,7 @@ fly volumes create acb_data --size 1 --region fra --yes
 $b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $k = ($b | % { $_.ToString('x2') }) -join ''
 fly secrets set APP_KEY=$k --stage
 fly deploy
-curl.exe https://$env:FLY_APP.fly.dev/api/v1/health
+curl.exe https://$env:FLY_APP.fly.dev/api/health
 ```
 
 ```bash
@@ -113,7 +113,7 @@ fly volumes create acb_data --size 1 --region fra --yes
 k=$(openssl rand -hex 24)
 fly secrets set "APP_KEY=$k" --stage
 fly deploy
-curl "https://$FLY_APP.fly.dev/api/v1/health"
+curl "https://$FLY_APP.fly.dev/api/health"
 ```
 
 The first full sync (players, shots, news) takes a while; standings and calendar arrive in minutes. Follow it with `fly logs`. **Update the backend:** set `FLY_APP` again in a new terminal and run `fly deploy`. The database lives on the `acb_data` volume and survives deploys. With `APP_KEY` set, the API answers only requests carrying it (the APK does), so the web page at the Fly address does not load data; use the APK or the local setup.
@@ -189,13 +189,13 @@ Docker Compose on the development PC (Docker Desktop), not exposed to the Intern
 Set-Content .env "BACKEND_PORT=8011"
 docker compose up -d --build        # builds API + web frontend and starts; also the command to update and to republish the frontend
 docker compose logs -f backend      # follow the first sync (about 15 minutes for players, news and shots)
-curl http://localhost:8011/api/v1/health
+curl http://localhost:8011/api/health
 ```
 
 ```bash
 echo "BACKEND_PORT=8011" > .env
 docker compose up -d --build
-curl http://localhost:8011/api/v1/health
+curl http://localhost:8011/api/health
 ```
 
 The web app is then at <http://localhost:8011> (same address as the API). Without a `.env`, the port is 8000. Data lives in the `acb-data` Docker volume, so rebuilding the image never touches it; `docker compose down -v` would delete it. Stop with `docker compose down`; it restarts by itself with Docker (`restart: unless-stopped`).

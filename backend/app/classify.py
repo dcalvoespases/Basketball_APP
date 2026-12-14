@@ -37,6 +37,8 @@ _COACH = re.compile("|".join(COACH), re.I)
 _TRANSFER = re.compile("|".join(TRANSFER), re.I)
 _RECOVERY = re.compile("|".join(RECOVERY), re.I)
 _DEPARTURE = re.compile("|".join(DEPARTURE), re.I)
+# a headline that also announces an arrival ("rescinde con el Madrid y ficha por el Bilbao") is not a plain departure
+_ARRIVAL = re.compile(r"fich[aó] por|ficha con|\bllega a\b|se incorpora|\bsigns? (with|for)\b|\bjoins\b|nuevo jugador", re.I)
 
 # Extra aliases per ACB club id (clubId in team pages, not the per-edition team id).
 EXTRA_ALIASES = {
@@ -81,7 +83,8 @@ def classify(text: str) -> tuple[str, bool]:
 
 def is_departure(title: str) -> bool:
     """The headline says a player is leaving his club (not just a transfer rumour or a signing)."""
-    return bool(_DEPARTURE.search(title or "")) and not is_coach_change(title)
+    t = title or ""
+    return bool(_DEPARTURE.search(t)) and not _ARRIVAL.search(t) and not is_coach_change(t)
 
 
 def is_coach_change(title: str) -> bool:

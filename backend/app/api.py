@@ -1,4 +1,4 @@
-"""HTTP API, prefix /api/v1. JSON only; labels are localized through ?lang=es|ca|en."""
+"""HTTP API, prefix /api. JSON only; labels are localized through ?lang=es|ca|en."""
 import functools
 import inspect
 import json
@@ -40,7 +40,7 @@ class _DirectJsonRoute(APIRoute):
         super().__init__(path, endpoint, **kwargs)
 
 
-router = APIRouter(prefix="/api/v1", route_class=_DirectJsonRoute)
+router = APIRouter(prefix="/api", route_class=_DirectJsonRoute)
 
 
 # ------------------------------------------------------------------ plumbing

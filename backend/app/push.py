@@ -79,7 +79,7 @@ async def send_pending(db_path, client: httpx.AsyncClient, url: str, max_age_sec
     if not event_ids:
         return 0
 
-    sent, failed, dead = 0, False, []
+    sent, failed, dead, failed_events = 0, False, [], set()
     for i in range(0, len(messages), CHUNK):
         chunk = messages[i:i + CHUNK]
         try:
@@ -91,13 +91,13 @@ async def send_pending(db_path, client: httpx.AsyncClient, url: str, max_age_sec
                     dead.append(msg["to"])
         except (httpx.HTTPError, ValueError) as e:
             failed = True
+            failed_events.update(msg["data"]["event_id"] for msg in chunk)  # only these are retried; the rest went out
             log.warning("Expo push failed (%s); will retry", e)
     with session(db_path) as conn:
         if dead:
             conn.executemany("DELETE FROM push_registrations WHERE token=?", [(t,) for t in dead])
-        if not failed:
-            conn.executemany("UPDATE events SET notified=1 WHERE id=?", [(i,) for i in event_ids])
-        else:  # keep retrying recent events, drop stale ones
+        conn.executemany("UPDATE events SET notified=1 WHERE id=?", [(i,) for i in event_ids if i not in failed_events])
+        if failed:  # keep retrying recent events whose messages failed, drop stale ones
             conn.execute("UPDATE events SET notified=1 WHERE notified=0 AND created_at < "
                          "strftime('%Y-%m-%dT%H:%M:%SZ','now',?)", (f"-{int(max_age_seconds)} seconds",))
     return sent
