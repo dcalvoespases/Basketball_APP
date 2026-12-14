@@ -180,6 +180,13 @@ npx eas-cli@latest build --platform android --profile apk
 
 For a Play Store release, create the same kind of Android client with the SHA-1 that Google Play shows under *App signing* (Play re-signs the app with its own key).
 
+## Privacy
+
+The app has no accounts, no ads and no analytics.
+- **What the backend stores:** the public ACB data it reads, and, for the notifications you switch on in Settings, an anonymous push token for your phone with your favorite team, language and the types of alert you chose. Nothing else about you.
+- **Google Calendar (optional):** if you connect it in Settings, the app asks Google for permission to add events to your calendar and nothing else. The sign-in token stays in your phone's secure storage; it is never sent to the backend or to anyone else. *Disconnect* in Settings deletes it and revokes the access, and you can also remove it at any time in your Google account's security settings.
+- **Contact:** open an issue in this repository.
+
 ### Local (development PC)
 
 Docker Compose on the development PC (Docker Desktop), not exposed to the Internet; to use it from a phone, install Tailscale on the PC and the phone (no router ports opened).
