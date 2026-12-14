@@ -56,7 +56,6 @@ export type MatchPreview = {
   form: { home: FormGame[]; away: FormGame[] };
   estimate: { home: number; away: number; home_win_pct: number; away_win_pct: number; home_advantage: number; games: number } | null;
 };
-export type GoogleStatus = { available: boolean; connected: boolean; email: string | null; match_ids: number[] };
 
 export type TeamDetail = TeamBrief & {
   founded: number | null; web_url: string | null;

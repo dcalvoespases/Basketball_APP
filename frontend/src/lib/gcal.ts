@@ -1,109 +1,126 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
-import * as Linking from 'expo-linking';
+import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import Constants from 'expo-constants';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
 
-import { API_BASE_URL, ApiError, keyHeader } from '@/api/client';
-import type { GoogleStatus } from '@/api/types';
-import { useLang } from '@/state/prefs';
+import type { Match } from '@/api/types';
 
-const KEY = 'device-id.v1';
-let device: Promise<string> | null = null;
+import {
+  authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, EVENTS_URL, redirectUri, REVOKE_URL, TOKEN_URL,
+} from './gcalCore';
 
-/** A random id for this install: the server keeps this phone's Google connection under it. */
-export function deviceId(): Promise<string> {
-  device ??= AsyncStorage.getItem(KEY).then(async (v) => {
-    if (v) return v;
-    const id = Crypto.randomUUID().replace(/-/g, '');
-    await AsyncStorage.setItem(KEY, id);
-    return id;
-  });
-  return device;
+/** Google Calendar lives on the phone: the user signs in to Google from the app (PKCE, no client secret), the
+ * refresh token stays in the phone's secure storage, and games go straight from the app to Google Calendar.
+ * The OAuth client id is public by design; it is set at build time (EXPO_PUBLIC_GOOGLE_CLIENT_ID). */
+const CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? ''; // read literally so Expo can inline it
+const PACKAGE = Constants.expoConfig?.android?.package ?? 'com.acbbasketball.app';
+const KEY = 'gcal.account.v1', ADDED = 'gcal.added.v1';
+
+/** Needs a phone build: the web build cannot keep a secret-free Google sign-in. */
+export const gcalAvailable = Platform.OS !== 'web' && !!CLIENT_ID;
+
+type State = { loaded: boolean; email: string | null; added: Record<number, string>; busy: number | 'connect' | null };
+let state: State = { loaded: false, email: null, added: {}, busy: null };
+let refreshToken: string | null = null;
+let access: { token: string; until: number } | null = null;
+const listeners = new Set<() => void>();
+const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+
+async function load() {
+  if (state.loaded || !gcalAvailable) return;
+  state = { ...state, loaded: true };
+  try {
+    const raw = await SecureStore.getItemAsync(KEY);
+    if (raw) { const a = JSON.parse(raw) as { refresh: string; email: string | null }; refreshToken = a.refresh; set({ email: a.email ?? '' }); }
+    set({ added: JSON.parse((await AsyncStorage.getItem(ADDED)) ?? '{}') as Record<number, string> });
+  } catch { /* nothing saved yet */ }
 }
 
-async function google<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}/api/v1/google${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Device-Id': await deviceId(), ...keyHeader },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);
-  return (await res.json()) as T;
+async function form(url: string, body: Record<string, string>) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body).toString() });
+  return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, string> };
 }
 
-export function notify(message: string) {
-  if (Platform.OS === 'web') window.alert(message); // Alert does nothing on web
-  else Alert.alert(message);
+async function accessToken(): Promise<string> {
+  if (access && access.until > Date.now() + 30_000) return access.token;
+  if (!refreshToken) throw new Error('not_connected');
+  const r = await form(TOKEN_URL, { client_id: CLIENT_ID, refresh_token: refreshToken, grant_type: 'refresh_token' });
+  if (!r.ok) { if (r.status === 400 || r.status === 401) await forget(); throw new Error('not_connected'); } // access removed in Google
+  access = { token: r.json.access_token, until: Date.now() + Number(r.json.expires_in ?? 3000) * 1000 };
+  return access.token;
 }
 
-/** Google Calendar for this phone: whether it is connected, which games are in it, connect and add. */
+async function forget() {
+  refreshToken = null; access = null;
+  await SecureStore.deleteItemAsync(KEY).catch(() => undefined);
+  await AsyncStorage.removeItem(ADDED).catch(() => undefined);
+  set({ email: null, added: {} });
+}
+
+async function signIn(): Promise<boolean> {
+  const random = (n: number) => base64Url(btoa(String.fromCharCode(...Crypto.getRandomBytes(n))));
+  const verifier = random(32);
+  const challenge = base64Url(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 }));
+  const state_ = random(16);
+  const redirect = redirectUri(PACKAGE);
+  const res = await WebBrowser.openAuthSessionAsync(authUrl({ clientId: CLIENT_ID, redirect, challenge, state: state_ }), redirect);
+  if (res.type !== 'success') return false; // the user closed the sign-in
+  const code = codeFromRedirect(res.url, state_);
+  if (!code) throw new Error('bad_redirect');
+  const t = await form(TOKEN_URL, { client_id: CLIENT_ID, code, code_verifier: verifier, redirect_uri: redirect, grant_type: 'authorization_code' });
+  if (!t.ok || !t.json.refresh_token) throw new Error('no_token');
+  const email = emailFromIdToken(t.json.id_token);
+  refreshToken = t.json.refresh_token;
+  access = { token: t.json.access_token, until: Date.now() + Number(t.json.expires_in ?? 3000) * 1000 };
+  await SecureStore.setItemAsync(KEY, JSON.stringify({ refresh: refreshToken, email }));
+  set({ email: email ?? '' });
+  return true;
+}
+
+async function addGame(m: Match): Promise<void> {
+  if (!m.start_utc || !m.home.team || !m.away.team) throw new Error('no_time');
+  const id = eventId(m.id);
+  const body = eventBody(m.home.team.name, m.away.team.name, m.start_utc, id);
+  const call = async (method: string, url: string) => {
+    const r = await fetch(url, { method, headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return r;
+  };
+  let r = await call('POST', EVENTS_URL);
+  if (r.status === 409) r = await call('PATCH', `${EVENTS_URL}/${id}`); // already there (or deleted there): update, which also restores it
+  if (!r.ok) throw new Error(`calendar_${r.status}`);
+  const added = { ...state.added, [m.id]: id };
+  set({ added });
+  await AsyncStorage.setItem(ADDED, JSON.stringify(added));
+}
+
+function notify(message: string) { Alert.alert(message); }
+
+/** Google Calendar for this phone: connect and disconnect from Settings, add games from the game cards. */
 export function useGoogleCalendar() {
-  const qc = useQueryClient();
   const { t } = useTranslation();
-  const lang = useLang();
-  const status = useQuery({
-    queryKey: ['google', 'status'], queryFn: () => google<GoogleStatus>('/status'),
-    staleTime: 60_000, refetchOnWindowFocus: true, // on web, coming back from the sign-in tab
-  });
-  const [busy, setBusy] = useState<number | 'connect' | null>(null);
-  const pending = useRef<number | null>(null); // the game tapped before connecting: added once connected
-
+  const s = useSyncExternalStore(subscribe, () => state);
+  if (!s.loaded) void load();
   const connect = useCallback(async () => {
-    setBusy('connect');
-    try {
-      const back = Platform.OS === 'web' ? undefined : Linking.createURL('google');
-      const { url } = await google<{ url: string }>('/connect', { return_url: back, lang });
-      if (Platform.OS === 'web') window.open(url, '_blank');
-      else await WebBrowser.openAuthSessionAsync(url, back);
-      await qc.invalidateQueries({ queryKey: ['google', 'status'] });
-    } catch {
-      notify(t('gcal.connectError'));
-    } finally {
-      setBusy(null);
-    }
-  }, [lang, qc, t]);
-
-  const add = useCallback(async (matchId: number) => {
-    if (!status.data?.connected) {
-      pending.current = matchId;
-      return connect();
-    }
-    setBusy(matchId);
-    try {
-      await google('/events', { match_id: matchId });
-      await qc.invalidateQueries({ queryKey: ['google', 'status'] });
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) { // access removed in the Google account: sign in again
-        pending.current = matchId;
-        await qc.invalidateQueries({ queryKey: ['google', 'status'] });
-        return connect();
-      }
-      notify(t('gcal.addError'));
-    } finally {
-      setBusy(null);
-    }
-  }, [connect, qc, status.data?.connected, t]);
-
-  useEffect(() => {
-    if (status.data?.connected && pending.current != null) {
-      const id = pending.current;
-      pending.current = null;
-      add(id);
-    }
-  }, [status.data?.connected, add]);
-
+    set({ busy: 'connect' });
+    try { await signIn(); } catch { notify(t('gcal.connectError')); } finally { set({ busy: null }); }
+  }, [t]);
+  const add = useCallback(async (m: Match) => {
+    set({ busy: m.id });
+    try { await addGame(m); }
+    catch (e) { notify(t(e instanceof Error && e.message === 'not_connected' ? 'gcal.connectError' : 'gcal.addError')); }
+    finally { set({ busy: null }); }
+  }, [t]);
   const disconnect = useCallback(async () => {
-    await google('/disconnect', {}).catch(() => undefined);
-    await qc.invalidateQueries({ queryKey: ['google', 'status'] });
-  }, [qc]);
-
-  const s = status.data;
+    if (refreshToken) await form(REVOKE_URL, { token: refreshToken }).catch(() => undefined); // best effort
+    await forget();
+  }, []);
   return {
-    available: !!s?.available, connected: !!s?.connected, email: s?.email ?? null, busy,
-    added: (id: number) => !!s?.match_ids.includes(id), add, connect, disconnect,
+    available: gcalAvailable, connected: s.email !== null, email: s.email, busy: s.busy,
+    added: (id: number) => id in s.added, add, connect, disconnect,
   };
 }

@@ -1,17 +1,50 @@
 {
   "language_name": "Català",
   "event": {
-    "match_start": {"title": "Comença el partit", "body": "{home} - {away} ha començat"},
-    "quarter_end": {"title": "Final del quart {quarter}", "body": "{home} {home_score} - {away_score} {away}"},
-    "match_end": {"title": "Final del partit", "body": "{home} {home_score} - {away_score} {away}"},
-    "top_player": {"title": "Màxim anotador: {team}", "body": "{player} lidera amb {points} punts"},
-    "injury": {"title": "Novetats de lesions", "body": "{headline}"},
-    "trade": {"title": "Novetats de fitxatges", "body": "{headline}"},
-    "team_news": {"title": "{team}", "body": "{headline}"},
-    "coach": {"title": "Canvi d'entrenador", "body": "{headline}"},
-    "round_done": {"title": "Jornada {round} acabada", "body": "{leader} lidera amb {record}. Línia de playoff: {eighth} ({eighth_record})"},
-    "new_leader": {"title": "Nou líder: {leader}", "body": "Després de la jornada {round}, {leader} mana amb {record}. Línia de playoff: {eighth} ({eighth_record})"},
-    "copa_set": {"title": "Classificats per a la Copa del Rei", "body": "{teams}"}
+    "match_start": {
+      "title": "Comença el partit",
+      "body": "{home} - {away} ha començat"
+    },
+    "quarter_end": {
+      "title": "Final del quart {quarter}",
+      "body": "{home} {home_score} - {away_score} {away}"
+    },
+    "match_end": {
+      "title": "Final del partit",
+      "body": "{home} {home_score} - {away_score} {away}"
+    },
+    "top_player": {
+      "title": "Màxim anotador: {team}",
+      "body": "{player} lidera amb {points} punts"
+    },
+    "injury": {
+      "title": "Novetats de lesions",
+      "body": "{headline}"
+    },
+    "trade": {
+      "title": "Novetats de fitxatges",
+      "body": "{headline}"
+    },
+    "team_news": {
+      "title": "{team}",
+      "body": "{headline}"
+    },
+    "coach": {
+      "title": "Canvi d'entrenador",
+      "body": "{headline}"
+    },
+    "round_done": {
+      "title": "Jornada {round} acabada",
+      "body": "{leader} lidera amb {record}. Línia de playoff: {eighth} ({eighth_record})"
+    },
+    "new_leader": {
+      "title": "Nou líder: {leader}",
+      "body": "Després de la jornada {round}, {leader} mana amb {record}. Línia de playoff: {eighth} ({eighth_record})"
+    },
+    "copa_set": {
+      "title": "Classificats per a la Copa del Rei",
+      "body": "{teams}"
+    }
   },
   "status": {
     "scheduled": "Programat",
@@ -20,7 +53,11 @@
     "unscheduled": "Data per confirmar"
   },
   "position": {
-    "PG": "Base", "SG": "Escorta", "SF": "Aler", "PF": "Ala-pivot", "C": "Pivot"
+    "PG": "Base",
+    "SG": "Escorta",
+    "SF": "Aler",
+    "PF": "Ala-pivot",
+    "C": "Pivot"
   },
   "zone": {
     "restricted_area": "Zona restringida",
@@ -34,7 +71,13 @@
     "wing_three_right": "Triple des de l'ala dreta",
     "top_three": "Triple frontal"
   },
-  "category": {"injury": "Lesions", "transfer": "Fitxatges", "general": "General"},
-  "player_status": {"healthy": "Disponible", "injured": "Lesionat"},
-  "google": {"connected_title": "Google Calendar connectat", "connected": "Connectat com a {email}. Pots tancar aquesta pestanya i tornar a l'app.", "failed_title": "No s'ha pogut connectar", "failed": "Google Calendar no s'ha connectat. Tanca aquesta pestanya i torna-ho a provar des de l'app."}
+  "category": {
+    "injury": "Lesions",
+    "transfer": "Fitxatges",
+    "general": "General"
+  },
+  "player_status": {
+    "healthy": "Disponible",
+    "injured": "Lesionat"
+  }
 }

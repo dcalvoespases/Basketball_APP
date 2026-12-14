@@ -2,10 +2,13 @@
   "expo": {
     "name": "ACB Basketball",
     "slug": "acb-basketball",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "acbbasketball",
+    "scheme": [
+      "acbbasketball",
+      "com.acbbasketball.app"
+    ],
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.acbbasketball.app",

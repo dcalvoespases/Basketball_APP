@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import gcal, scheduler
+from . import scheduler
 from .api import router
 from .config import Settings, load_settings
 from .db import init_db
@@ -60,16 +60,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.live = LiveFeed()  # shared by the live sync (bumps it) and /live/wait (waits on it)
     app.state.db_path = settings.db_path
-    app.state.google_states = {}  # sign-ins in progress (one-time state -> device)
-    app.state.google_transport = None  # tests swap in a fake Google
     if settings.app_key:  # a server reachable from the internet: only apps built with the key may use the API
         key = settings.app_key.encode()
 
         @app.middleware("http")
         async def require_app_key(request: Request, call_next):
             path = request.url.path
-            # Google's sign-in returns the browser to the callback, which cannot carry the key (it checks its own state)
-            if (path.startswith("/api/") and path not in ("/api/v1/health", "/api/v1/google/callback")
+            if (path.startswith("/api/") and path != "/api/v1/health"
                     and request.method != "OPTIONS"
                     and not hmac.compare_digest(request.headers.get("x-app-key", "").encode(), key)):
                 return JSONResponse({"detail": "missing or wrong X-App-Key header"}, status_code=401)
@@ -79,7 +76,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"],
                        allow_headers=["*"])
     app.include_router(router)
-    app.include_router(gcal.router)
     if (settings.frontend_dir / "index.html").is_file():  # optional: only when the web build exists
         app.mount("/", WebApp(directory=settings.frontend_dir), name="web")
     return app

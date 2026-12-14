@@ -55,7 +55,7 @@ function TeamPicker({ visible, onClose }: { visible: boolean; onClose: () => voi
   );
 }
 
-/** Connect or disconnect the Google account that "Add to Google Calendar" uses; hidden if the server has no Google set up. */
+/** Connect or disconnect the Google account that "Add to Google Calendar" uses (phone builds with a Google client id). */
 function GoogleSection() {
   const { t } = useTranslation();
   const { colors } = useTheme();

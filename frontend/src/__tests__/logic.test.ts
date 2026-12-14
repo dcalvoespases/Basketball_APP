@@ -1,4 +1,5 @@
 import { LEAGUE_RULES } from '@/config/leagueRules';
+import { authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, redirectUri } from '@/lib/gcalCore';
 import { isLiveKey } from '@/api/hooks';
 import { resolveBaseUrl } from '@/api/client';
 import type { ApiEvent, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
@@ -317,5 +318,37 @@ describe('live feed', () => {
     expect(isLiveKey(['matches', 'all', 'en'])).toBe(false);
     expect(isLiveKey(['news', 'en'])).toBe(false);
     expect(isLiveKey(['team', 4, 'roster', 'en'])).toBe(false);
+  });
+});
+
+describe('google calendar (on the phone)', () => {
+  it('builds the sign-in address with PKCE and a redirect to the app itself', () => {
+    const u = new URL(authUrl({ clientId: 'cid', redirect: redirectUri('com.acbbasketball.app'), challenge: 'ch', state: 'st' }));
+    expect(u.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(u.searchParams.get('redirect_uri')).toBe('com.acbbasketball.app:/oauth2redirect');
+    expect(u.searchParams.get('scope')).toContain('calendar.events');
+    expect(u.searchParams.get('access_type')).toBe('offline');
+  });
+  it('takes the code only from our own sign-in', () => {
+    expect(codeFromRedirect('com.acbbasketball.app:/oauth2redirect?state=st&code=abc', 'st')).toBe('abc');
+    expect(codeFromRedirect('com.acbbasketball.app:/oauth2redirect?state=other&code=abc', 'st')).toBeNull();
+    expect(codeFromRedirect('com.acbbasketball.app:/oauth2redirect?state=st&error=access_denied', 'st')).toBeNull();
+  });
+  it('turns base64 into the URL-safe form', () => expect(base64Url('a+b/c==')).toBe('a-b_c'));
+  it('reads the email from an ID token', () => {
+    const payload = btoa(JSON.stringify({ email: 'fan@example.com' })).replace(/=+$/, '');
+    expect(emailFromIdToken(`x.${payload}.y`)).toBe('fan@example.com');
+    expect(emailFromIdToken(undefined)).toBeNull();
+  });
+  it('makes an orange 2 h 30 event with one 30-minute reminder and a stable id', () => {
+    const id = eventId(105474);
+    expect(id).toBe('acb105474');
+    expect(/^[a-v0-9]{5,}$/.test(id)).toBe(true);
+    const e = eventBody('Manresa', 'Valencia', '2026-12-13T17:00:00Z', id);
+    expect(e.summary).toBe('Manresa vs Valencia');
+    expect(e.start.dateTime).toBe('2026-12-13T17:00:00.000Z');
+    expect(e.end.dateTime).toBe('2026-12-13T19:30:00.000Z');
+    expect(e.colorId).toBe('6');
+    expect(e.reminders.overrides).toEqual([{ method: 'popup', minutes: 30 }]);
   });
 });
