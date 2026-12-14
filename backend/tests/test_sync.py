@@ -249,3 +249,17 @@ def test_team_stats_parser_keys_players_by_id():
     from tests.conftest import fixture_text
     out = parsers.parse_team_stats_page(fixture_text("team_stats.html"))
     assert set(out) == {39990001, 30005547} and out[39990001]["averages"]["numGames"] == 7
+
+
+def test_a_story_naming_two_clubs_does_not_take_a_player_off_his_new_club(seeded):
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    published = (now - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    title = "Alex Sample rescinde con Real Madrid y Kids&Us Manresa"  # two clubs: could be an arrival
+    with session(seeded.db_path) as conn:
+        conn.execute("INSERT INTO news(link,title,published_at,source,category,player_id,created_at)"
+                     " VALUES ('https://example.test/x/two',?,?,'AS','transfer',39990001,?)", (title, published, published))
+        nid = conn.execute("SELECT id FROM news WHERE link='https://example.test/x/two'").fetchone()[0]
+        conn.executemany("INSERT INTO news_teams(news_id, team_id) VALUES (?,?)", [(nid, 4476), (nid, 4471)])
+        assert sync.apply_departures(conn, now) == set()
+        assert conn.execute("SELECT team_id FROM players WHERE id=39990001").fetchone()[0] == 4476

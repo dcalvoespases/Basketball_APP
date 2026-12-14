@@ -19,7 +19,7 @@ export function CalendarButton({ m, wide }: { m: Match; wide?: boolean }) {
   const g = useGoogleCalendar();
   if (!g.available || !g.connected || m.state !== 'scheduled' || !m.start_utc || !m.time) return null;
   const added = g.added(m.id);
-  const busy = g.busy === m.id;
+  const busy = g.isBusy(m.id);
   const label = t(added ? 'gcal.added' : 'gcal.add');
   const icon = busy ? <ActivityIndicator size="small" color={colors.accent} />
     : <Icon name={added ? 'check' : 'calendar'} size={18} color={added ? colors.accent : wide ? colors.onAccent : colors.textMuted} />;

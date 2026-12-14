@@ -335,6 +335,11 @@ describe('google calendar (on the phone)', () => {
     expect(codeFromRedirect('com.acbbasketball.app:/oauth2redirect?state=st&error=access_denied', 'st')).toBeNull();
   });
   it('turns base64 into the URL-safe form', () => expect(base64Url('a+b/c==')).toBe('a-b_c'));
+  it('derives the PKCE challenge exactly as the standard says (RFC 7636 test vector)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const digest = require('crypto').createHash('sha256').update('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk').digest('base64');
+    expect(base64Url(digest)).toBe('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+  });
   it('reads the email from an ID token', () => {
     const payload = btoa(JSON.stringify({ email: 'fan@example.com' })).replace(/=+$/, '');
     expect(emailFromIdToken(`x.${payload}.y`)).toBe('fan@example.com');

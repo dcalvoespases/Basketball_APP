@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
 
@@ -23,12 +23,14 @@ const KEY = 'gcal.account.v1', ADDED = 'gcal.added.v1';
 /** Needs a phone build: the web build cannot keep a secret-free Google sign-in. */
 export const gcalAvailable = Platform.OS !== 'web' && !!CLIENT_ID;
 
-type State = { loaded: boolean; email: string | null; added: Record<number, string>; busy: number | 'connect' | null };
-let state: State = { loaded: false, email: null, added: {}, busy: null };
+type Busy = number | 'connect';
+type State = { loaded: boolean; email: string | null; added: Record<number, string>; busy: Busy[] };
+let state: State = { loaded: false, email: null, added: {}, busy: [] };
 let refreshToken: string | null = null;
 let access: { token: string; until: number } | null = null;
 const listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
+const busy = (id: Busy, on: boolean) => set({ busy: on ? [...state.busy, id] : state.busy.filter((b) => b !== id) });
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 async function load() {
@@ -50,7 +52,10 @@ async function accessToken(): Promise<string> {
   if (access && access.until > Date.now() + 30_000) return access.token;
   if (!refreshToken) throw new Error('not_connected');
   const r = await form(TOKEN_URL, { client_id: CLIENT_ID, refresh_token: refreshToken, grant_type: 'refresh_token' });
-  if (!r.ok) { if (r.status === 400 || r.status === 401) await forget(); throw new Error('not_connected'); } // access removed in Google
+  if (!r.ok) {
+    if (r.json.error === 'invalid_grant') await forget(); // access removed in the Google account (not a misconfigured client or a bad network)
+    throw new Error(r.json.error === 'invalid_grant' ? 'not_connected' : `token_${r.status}`);
+  }
   access = { token: r.json.access_token, until: Date.now() + Number(r.json.expires_in ?? 3000) * 1000 };
   return access.token;
 }
@@ -87,8 +92,11 @@ async function addGame(m: Match): Promise<void> {
   const id = eventId(m.id);
   const body = eventBody(m.home.team.name, m.away.team.name, m.start_utc, id);
   const call = async (method: string, url: string) => {
-    const r = await fetch(url, { method, headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    return r;
+    const send = async () => fetch(url, { method, headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await send();
+    if (r.status !== 401) return r;
+    access = null; // the token expired on the way: get a fresh one and try once more
+    return send();
   };
   let r = await call('POST', EVENTS_URL);
   if (r.status === 409) r = await call('PATCH', `${EVENTS_URL}/${id}`); // already there (or deleted there): update, which also restores it
@@ -104,23 +112,23 @@ function notify(message: string) { Alert.alert(message); }
 export function useGoogleCalendar() {
   const { t } = useTranslation();
   const s = useSyncExternalStore(subscribe, () => state);
-  if (!s.loaded) void load();
+  useEffect(() => { void load(); }, []);
   const connect = useCallback(async () => {
-    set({ busy: 'connect' });
-    try { await signIn(); } catch { notify(t('gcal.connectError')); } finally { set({ busy: null }); }
+    busy('connect', true);
+    try { await signIn(); } catch { notify(t('gcal.connectError')); } finally { busy('connect', false); }
   }, [t]);
   const add = useCallback(async (m: Match) => {
-    set({ busy: m.id });
+    busy(m.id, true);
     try { await addGame(m); }
     catch (e) { notify(t(e instanceof Error && e.message === 'not_connected' ? 'gcal.connectError' : 'gcal.addError')); }
-    finally { set({ busy: null }); }
+    finally { busy(m.id, false); }
   }, [t]);
   const disconnect = useCallback(async () => {
     if (refreshToken) await form(REVOKE_URL, { token: refreshToken }).catch(() => undefined); // best effort
     await forget();
   }, []);
   return {
-    available: gcalAvailable, connected: s.email !== null, email: s.email, busy: s.busy,
+    available: gcalAvailable, connected: s.email !== null, email: s.email, isBusy: (id: Busy) => s.busy.includes(id),
     added: (id: number) => id in s.added, add, connect, disconnect,
   };
 }

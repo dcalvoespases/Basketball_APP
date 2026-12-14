@@ -40,7 +40,7 @@ class Settings:
     expo_push_url: str
     log_level: str
     frontend_dir: Path
-    app_key: str = ""  # when set, /api/v1 (except /health) needs the X-App-Key header
+    app_key: str = ""  # when set, /api (except /health) needs the X-App-Key header
 
 
 def load_settings() -> Settings:

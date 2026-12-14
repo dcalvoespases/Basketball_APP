@@ -156,3 +156,26 @@ def test_news_push_carries_the_article_link(seeded):
 
     assert run_send(seeded, handler) == 1
     assert sent[0]["data"]["link"] == link and sent[0]["data"]["team_id"] == 4476
+
+
+def test_a_failed_chunk_only_retries_its_own_events(seeded, monkeypatch):
+    monkeypatch.setattr(push, "CHUNK", 1)
+    with session(seeded.db_path) as conn:
+        conn.execute("DELETE FROM events")
+        push.register(conn, TOKEN, 4476, "en", ["team_news"])
+        for n in (1, 2):
+            conn.execute("INSERT INTO events(key,type,team_id,data_json,created_at,notified) VALUES (?,?,?,?,?,0)",
+                         (f"news:{n}:4476", "team_news", 4476,
+                          json.dumps({"headline": f"S{n}", "link": f"https://example.test/{n}", "team": "Real Madrid"}), now_iso()))
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        if len(calls) == 2:  # the second chunk fails
+            return httpx.Response(500)
+        return httpx.Response(200, json={"data": [{"status": "ok"}]})
+
+    run_send(seeded, handler)
+    with session(seeded.db_path) as conn:
+        done = {r["key"]: r["notified"] for r in conn.execute("SELECT key, notified FROM events")}
+    assert done == {"news:1:4476": 1, "news:2:4476": 0}  # the delivered one is never sent twice

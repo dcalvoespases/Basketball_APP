@@ -374,9 +374,9 @@ async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
     state = events.match_state(parsed["header"]["status"])
     box_due = state == "live" and time.monotonic() - ctx.box_at.get(match_id, float("-inf")) >= BOX_SECONDS
     if box_due or (state == "finished" and not _has_boxscore(ctx, match_id)):
+        ctx.box_at[match_id] = time.monotonic()  # also when it fails: a broken page is retried every BOX_SECONDS, not every poll
         try:
             await sync_boxscore(ctx, match_id, parsed["header"], lane)
-            ctx.box_at[match_id] = time.monotonic()
             changed = True
         except OfflineError:
             raise
@@ -509,7 +509,9 @@ def apply_departures(conn, now: datetime | None = None) -> set[int]:
     rows = conn.execute(
         "SELECT n.title, n.published_at, p.id AS pid, p.team_id FROM news n JOIN players p ON p.id=n.player_id"
         " JOIN news_teams nt ON nt.news_id=n.id AND nt.team_id=p.team_id"
-        " WHERE n.category='transfer' AND n.published_at>=? ORDER BY n.published_at", (since,)).fetchall()
+        # a story naming two clubs may be about his arrival at the second one: only single-club stories count
+        " WHERE n.category='transfer' AND n.published_at>=?"
+        " AND (SELECT COUNT(*) FROM news_teams x WHERE x.news_id=n.id)=1 ORDER BY n.published_at", (since,)).fetchall()
     changed = set()
     for r in rows:
         if classify.is_departure(r["title"]):

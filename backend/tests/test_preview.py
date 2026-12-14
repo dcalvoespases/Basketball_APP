@@ -24,7 +24,7 @@ def _scheduled(conn, home=4475, away=4471, start="2099-01-10T18:00:00Z", mid=999
 
 
 def test_finished_boxscore_lines_carry_every_stat(client):
-    b = client.get("/api/v1/matches/105375").json()["boxscore"]
+    b = client.get("/api/matches/105375").json()["boxscore"]
     p = b["home"]["bench"][0]
     for k in ("minutes", "points", "rebounds", "assists", "steals", "blocks", "turnovers", "fouls",
               "plus_minus", "rating", "fg2", "fg3", "ft", "started"):
@@ -53,11 +53,11 @@ def test_preview_has_standings_meetings_form_with_best_player_and_estimate(clien
     with session(seeded.db_path) as conn:
         mid = _scheduled(conn)
         ranked = _scheduled(conn, home=4476, away=4478, mid=999002)  # the standings fixture has these teams
-    r = client.get(f"/api/v1/matches/{ranked}/preview").json()
+    r = client.get(f"/api/matches/{ranked}/preview").json()
     assert r["standings"]["home"]["team"]["id"] == 4476 and r["standings"]["away"]["team"]["id"] == 4478
     e = r["estimate"]
     assert 50 < e["home"] < 130 and 50 < e["away"] < 130 and e["home_win_pct"] + e["away_win_pct"] == 100
-    p = client.get(f"/api/v1/matches/{mid}/preview").json()
+    p = client.get(f"/api/matches/{mid}/preview").json()
     assert p["match"]["time"] and p["match"]["state"] == "scheduled" and r["venue"]  # Real Madrid synced: stadium
     assert p["standings"]["home"] is None and p["estimate"] is None  # teams missing from the table: no guess
     assert [m["id"] for m in p["head_to_head"]] == [105375]
