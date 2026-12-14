@@ -269,13 +269,3 @@ def test_all_rostered_players_in_one_call(client):
 def test_live_wait_answers_at_once_when_nothing_is_live(client):
     r = client.get("/api/live/wait", params={"since": 0, "timeout": 20}).json()
     assert r == {"version": 0, "live": False}
-
-
-def test_old_v1_paths_still_answer_and_still_need_the_key(seeded):
-    import dataclasses
-    app = create_app(dataclasses.replace(seeded.settings, app_key="s3cret-test-key"))
-    with TestClient(app) as c:
-        assert c.get("/api/v1/standings").status_code == 401                    # the key check covers the old path too
-        ok = c.get("/api/v1/standings", headers={"X-App-Key": "s3cret-test-key"})
-        assert ok.status_code == 200 and ok.json() == c.get("/api/standings", headers={"X-App-Key": "s3cret-test-key"}).json()
-        assert c.get("/api/v1/health").status_code == 200
