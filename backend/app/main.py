@@ -72,14 +72,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return JSONResponse({"detail": "missing or wrong X-App-Key header"}, status_code=401)
             return await call_next(request)
 
-    @app.middleware("http")
-    async def old_api_path(request: Request, call_next):
-        # shortcut: phones still on app 1.0.x call /api/v1/...; delete this once the 1.1 build is installed
-        path = request.scope["path"]
-        if path.startswith("/api/v1/"):
-            request.scope["path"] = "/api/" + path[len("/api/v1/"):]
-        return await call_next(request)
-
     app.add_middleware(GZipMiddleware, minimum_size=1024)  # player pages carry every shot; matches are ~200 KB
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"],
                        allow_headers=["*"])
