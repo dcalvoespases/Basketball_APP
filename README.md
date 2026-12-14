@@ -10,7 +10,7 @@ A personal mobile app to follow the Spanish ACB basketball league (Liga Endesa):
 - Frontend (`frontend/`): Expo SDK 58, React Native, TypeScript, expo-router, TanStack Query (cache, pull-to-refresh, offline copy), react-i18next, react-native-svg (gauges and the shot court), Unbounded + Archivo + Martian Mono fonts (bundled, no network), expo-notifications, Jest. One codebase for Android, iOS and web.
 - Data: acb.com public pages (Next.js payloads) and public RSS feeds. No private API and no keys.
 - Notifications: Expo push service, Firebase Cloud Messaging for Android delivery.
-- Calendar: Google Calendar API (OAuth sign-in handled by the backend).
+- Calendar: Google Calendar API, signed in from the phone with PKCE (no server involved).
 - Packaging: multi-stage Docker image, Docker Compose; Fly.io for the always-on backend; EAS Build for the Android APK.
 
 ## Run in development
@@ -156,27 +156,29 @@ The next time the app is opened (or brought back to the front) it downloads the 
 
 ### 3. Google Calendar (optional, once)
 
-The calendar button on upcoming games adds the game to your Google Calendar: "Home vs Away", from tip-off to 2 h 30 later, orange (Google's "Tangerine"), with one reminder 30 minutes before. The button only appears once this is set up. It is free.
+Each person connects **their own** Google account from the app: Settings → Google Calendar → *Connect Google account*. Once connected, every upcoming game with a confirmed time shows an "Add to Google Calendar" button; the game goes in as "Home vs Away", from tip-off to 2 h 30 later, orange, with one reminder 30 minutes before. Tapping the check again updates the event. Everything happens on the phone: the sign-in uses PKCE (no secret anywhere), the Google token stays in the phone's secure storage, and the backend never sees it. The button does not exist on the web version. It is free.
+
+You create the Google "app" once (it is the same for all users):
 
 1. In <https://console.cloud.google.com> create a project, then in **APIs & Services → Library** enable **Google Calendar API**.
-2. In **Google Auth Platform**: *Get started* (any app name, your email, audience **External**). In *Data access* add the scope `.../auth/calendar.events`. In *Audience* press **Publish app** (otherwise Google signs you out every 7 days). When you sign in, Google warns that the app is not verified: choose *Advanced → Go to (app name)*. That is expected for a personal app.
-3. In *Clients* create a client of type **Web application** with the authorized redirect URI `https://<FLY_APP>.fly.dev/api/v1/google/callback` (for the local setup also add `http://localhost:8011/api/v1/google/callback`). Copy the client ID; keep the window open for the secret.
-4. Give them to the backend. The secret is typed at a hidden prompt, so it is not saved in the terminal history:
+2. In **Google Auth Platform**: *Get started* (any app name, your email, audience **External**). In *Data access* add the scope `.../auth/calendar.events`. In *Audience* press **Publish app** (otherwise Google signs you out every 7 days). While the app is unverified Google shows a warning when you sign in: choose *Advanced → Go to (app name)*. Verification by Google is only needed when you publish to a store for the general public (it is free but takes days).
+3. Find your build's signing fingerprint (the SHA-1 of the Android key EAS made):
 
 ```powershell
-$env:FLY_APP = "acb-<your-app>"
-$id = Read-Host "Client ID"
-$s = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "Client secret" -AsSecureString)))
-fly secrets set GOOGLE_CLIENT_ID=$id GOOGLE_CLIENT_SECRET=$s PUBLIC_URL=https://$env:FLY_APP.fly.dev
+cd frontend
+npx eas-cli@latest credentials -p android
+#   -> profile "apk" -> Keystore -> it lists "SHA1 Fingerprint"
 ```
 
-```bash
-export FLY_APP=acb-<your-app>
-read -r -p "Client ID: " id; read -rs -p "Client secret: " s; echo
-fly secrets set "GOOGLE_CLIENT_ID=$id" "GOOGLE_CLIENT_SECRET=$s" "PUBLIC_URL=https://$FLY_APP.fly.dev"
+4. In *Clients* create a client of type **Android** with package name `com.acbbasketball.app` and that SHA-1, and in its advanced settings turn on **Enable custom URI scheme**. Copy the client ID (it ends in `.apps.googleusercontent.com`; it is not a secret).
+5. Give it to the build and make a new APK (this step needs a new APK because the app gains native parts; later changes go out with `eas update`):
+
+```powershell
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_GOOGLE_CLIENT_ID --value PASTE-CLIENT-ID --visibility plaintext
+npx eas-cli@latest build --platform android --profile apk
 ```
 
-`fly secrets set` restarts the backend with them. In the app, tap the calendar icon on any upcoming game (or Settings → Google Calendar): a Google sign-in tab opens, you pick the account, and you land back in the app. The Google connection is kept on the server for this phone only. Settings → Google Calendar → Disconnect removes it.
+For a Play Store release, create the same kind of Android client with the SHA-1 that Google Play shows under *App signing* (Play re-signs the app with its own key).
 
 ### Local (development PC)
 

@@ -1,17 +1,50 @@
 {
   "language_name": "Español",
   "event": {
-    "match_start": {"title": "Comienza el partido", "body": "{home} - {away} ha empezado"},
-    "quarter_end": {"title": "Final del cuarto {quarter}", "body": "{home} {home_score} - {away_score} {away}"},
-    "match_end": {"title": "Final del partido", "body": "{home} {home_score} - {away_score} {away}"},
-    "top_player": {"title": "Máximo anotador: {team}", "body": "{player} lidera con {points} puntos"},
-    "injury": {"title": "Novedades de lesiones", "body": "{headline}"},
-    "trade": {"title": "Novedades de fichajes", "body": "{headline}"},
-    "team_news": {"title": "{team}", "body": "{headline}"},
-    "coach": {"title": "Cambio de entrenador", "body": "{headline}"},
-    "round_done": {"title": "Jornada {round} terminada", "body": "{leader} lidera con {record}. Línea de playoff: {eighth} ({eighth_record})"},
-    "new_leader": {"title": "Nuevo líder: {leader}", "body": "Tras la jornada {round}, {leader} manda con {record}. Línea de playoff: {eighth} ({eighth_record})"},
-    "copa_set": {"title": "Clasificados para la Copa del Rey", "body": "{teams}"}
+    "match_start": {
+      "title": "Comienza el partido",
+      "body": "{home} - {away} ha empezado"
+    },
+    "quarter_end": {
+      "title": "Final del cuarto {quarter}",
+      "body": "{home} {home_score} - {away_score} {away}"
+    },
+    "match_end": {
+      "title": "Final del partido",
+      "body": "{home} {home_score} - {away_score} {away}"
+    },
+    "top_player": {
+      "title": "Máximo anotador: {team}",
+      "body": "{player} lidera con {points} puntos"
+    },
+    "injury": {
+      "title": "Novedades de lesiones",
+      "body": "{headline}"
+    },
+    "trade": {
+      "title": "Novedades de fichajes",
+      "body": "{headline}"
+    },
+    "team_news": {
+      "title": "{team}",
+      "body": "{headline}"
+    },
+    "coach": {
+      "title": "Cambio de entrenador",
+      "body": "{headline}"
+    },
+    "round_done": {
+      "title": "Jornada {round} terminada",
+      "body": "{leader} lidera con {record}. Línea de playoff: {eighth} ({eighth_record})"
+    },
+    "new_leader": {
+      "title": "Nuevo líder: {leader}",
+      "body": "Tras la jornada {round}, {leader} manda con {record}. Línea de playoff: {eighth} ({eighth_record})"
+    },
+    "copa_set": {
+      "title": "Clasificados para la Copa del Rey",
+      "body": "{teams}"
+    }
   },
   "status": {
     "scheduled": "Programado",
@@ -20,7 +53,11 @@
     "unscheduled": "Fecha por confirmar"
   },
   "position": {
-    "PG": "Base", "SG": "Escolta", "SF": "Alero", "PF": "Ala-pívot", "C": "Pívot"
+    "PG": "Base",
+    "SG": "Escolta",
+    "SF": "Alero",
+    "PF": "Ala-pívot",
+    "C": "Pívot"
   },
   "zone": {
     "restricted_area": "Zona restringida",
@@ -34,7 +71,13 @@
     "wing_three_right": "Triple desde el ala derecha",
     "top_three": "Triple frontal"
   },
-  "category": {"injury": "Lesiones", "transfer": "Fichajes", "general": "General"},
-  "player_status": {"healthy": "Disponible", "injured": "Lesionado"},
-  "google": {"connected_title": "Google Calendar conectado", "connected": "Conectado como {email}. Puedes cerrar esta pestaña y volver a la app.", "failed_title": "No se ha podido conectar", "failed": "Google Calendar no se ha conectado. Cierra esta pestaña y vuelve a intentarlo desde la app."}
+  "category": {
+    "injury": "Lesiones",
+    "transfer": "Fichajes",
+    "general": "General"
+  },
+  "player_status": {
+    "healthy": "Disponible",
+    "injured": "Lesionado"
+  }
 }

@@ -12,20 +12,20 @@ import { T } from './ui';
 
 /** "Add to Google Calendar" for a game with a confirmed start time: an icon on cards, a wide button with
  * `wide`. A check once it is in the calendar; tapping again updates the event (new time, for example).
- * Hidden when the server has no Google Calendar set up. */
+ * Shown once a Google account is connected in Settings. */
 export function CalendarButton({ m, wide }: { m: Match; wide?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const g = useGoogleCalendar();
-  if (!g.available || m.state !== 'scheduled' || !m.start_utc || !m.time) return null;
+  if (!g.available || !g.connected || m.state !== 'scheduled' || !m.start_utc || !m.time) return null;
   const added = g.added(m.id);
-  const busy = g.busy === m.id || g.busy === 'connect';
+  const busy = g.busy === m.id;
   const label = t(added ? 'gcal.added' : 'gcal.add');
   const icon = busy ? <ActivityIndicator size="small" color={colors.accent} />
     : <Icon name={added ? 'check' : 'calendar'} size={18} color={added ? colors.accent : wide ? colors.onAccent : colors.textMuted} />;
   if (wide) {
     return (
-      <PressableScale accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={() => g.add(m.id)}
+      <PressableScale accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={() => g.add(m)}
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 48, borderRadius: radius.pill,
           backgroundColor: added ? colors.accentSoft : colors.accentFill, paddingHorizontal: space.lg }}>
         {icon}
@@ -37,7 +37,7 @@ export function CalendarButton({ m, wide }: { m: Match; wide?: boolean }) {
     );
   }
   return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={() => g.add(m.id)}
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={() => g.add(m)}
       hitSlop={6} style={{ width: 36, height: 36, marginRight: space.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
         backgroundColor: added ? colors.accentSoft : colors.surfaceAlt }}>
       {icon}
