@@ -35,7 +35,7 @@ function TeamHero({ teamId, standings, matches }: { teamId: number; standings: S
   if (!s || !row) return null;
   return (
     <Card onPress={() => router.push(`/team/${teamId}`)} label={row.team.name} style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-      <TickRing value={s.winPct} size={136} label={t('insight.winShare', { pct: formatNumber(s.winPct * 100, lang) })}>
+      <TickRing value={s.winPct} size={136} color={colors.win} rest={row.played ? colors.loss : undefined} label={t('insight.winShare', { pct: formatNumber(s.winPct * 100, lang) })}>
         <RollingNumber v="title" num value={s.winPct * 100} format={(n) => `${formatNumber(n, lang)}%`} style={{ fontSize: 22, lineHeight: 26 }} />
         <T v="tiny" muted>{t('insight.wins')}</T>
       </TickRing>
