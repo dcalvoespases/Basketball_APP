@@ -161,7 +161,9 @@ Each person connects **their own** Google account from the app: Settings → Goo
 You create the Google "app" once (it is the same for all users):
 
 1. In <https://console.cloud.google.com> create a project, then in **APIs & Services → Library** enable **Google Calendar API**.
-2. In **Google Auth Platform**: *Get started* (any app name, your email, audience **External**). In *Data access* add the scope `.../auth/calendar.events`. In *Audience* press **Publish app** (otherwise Google signs you out every 7 days). While the app is unverified Google shows a warning when you sign in: choose *Advanced → Go to (app name)*. Verification by Google is only needed when you publish to a store for the general public (it is free but takes days).
+2. In **Google Auth Platform**: *Get started* (any app name, your email, audience **External**). In *Data access* add the scopes `.../auth/calendar.events`, `openid` and `.../auth/userinfo.email`.
+   - **Quick way (testing):** leave the app in *Testing* and under *Audience → Test users* add your own Google email (up to 100). Google signs you out every 7 days; the app then shows *Connect Google account* again.
+   - **Published way:** Google needs a home page and a privacy policy on a site you own. This repo ships both in `site/`, published by GitHub Pages (Settings → Pages → Source: GitHub Actions) at `https://<your-github-user>.github.io/Basketball_APP/` and `.../privacy.html`. Prove ownership in <https://search.google.com/search-console> (add the address as a URL-prefix property, choose the *HTML file* method, put the file it gives you in `site/` and push). Then in *Branding* fill the app home page and privacy policy with those two addresses, add the `github.io` authorized domain, and press *Publish app* in *Audience*. While Google has not verified the app, the sign-in shows an "unverified app" warning (choose *Advanced → Go to (app name)*). Verification is only needed for a public store release.
 3. Find your build's signing fingerprint (the SHA-1 of the Android key EAS made):
 
 ```powershell
@@ -185,7 +187,7 @@ For a Play Store release, create the same kind of Android client with the SHA-1 
 The app has no accounts, no ads and no analytics.
 - **What the backend stores:** the public ACB data it reads, and, for the notifications you switch on in Settings, an anonymous push token for your phone with your favorite team, language and the types of alert you chose. Nothing else about you.
 - **Google Calendar (optional):** if you connect it in Settings, the app asks Google for permission to add events to your calendar and nothing else. The sign-in token stays in your phone's secure storage; it is never sent to the backend or to anyone else. *Disconnect* in Settings deletes it and revokes the access, and you can also remove it at any time in your Google account's security settings.
-- **Contact:** open an issue in this repository.
+- **Contact:** open an issue in this repository. The full policy is in `site/privacy.html`.
 
 ### Local (development PC)
 
