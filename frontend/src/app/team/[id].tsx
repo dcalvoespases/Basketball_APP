@@ -7,7 +7,7 @@ import { useStandings, useTeam } from '@/api/hooks';
 import { TickRing } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { PressableScale, Swap } from '@/components/motion';
-import { RefreshButton } from '@/components/Screen';
+import { Frame, RefreshButton } from '@/components/Screen';
 import { CalendarTab, GamesTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
 import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { formatNumber } from '@/lib/format';
@@ -35,7 +35,7 @@ export default function TeamScreen() {
   const row = standings.data?.find((r) => r.team.id === teamId); // the home and away record lives in the table
 
   return (
-    <View style={{ flex: 1 }}>
+    <Frame>
       <Stack.Screen options={{ headerRight: () => <RefreshButton refresh={refresh} />, headerTitle: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <TeamLogo uri={d?.logo} size={30} />
@@ -44,7 +44,7 @@ export default function TeamScreen() {
       {team.isPending ? <View style={{ padding: space.lg }}><Skeleton height={84} /></View>
         : !d ? <ErrorState onRetry={() => team.refetch()} />
         : (
-          <View style={{ padding: space.lg, paddingBottom: space.sm, gap: space.md }}>
+          <Swap k="ready" style={{ padding: space.lg, paddingBottom: space.sm, gap: space.md }}>
             <Card style={{ gap: space.md }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
                 {d.standing ? (
@@ -87,7 +87,7 @@ export default function TeamScreen() {
             <Segmented<Tab> value={tab} onChange={setTab} options={[
               { key: 'calendar', label: t('team.calendar') }, { key: 'games', label: t('team.games') },
               { key: 'roster', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
-          </View>
+          </Swap>
         )}
       {d && (
         <Swap k={tab} style={{ flex: 1 }}>
@@ -97,6 +97,6 @@ export default function TeamScreen() {
           {tab === 'news' && <TeamNewsTab teamId={teamId} />}
         </Swap>
       )}
-    </View>
+    </Frame>
   );
 }

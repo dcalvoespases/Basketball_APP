@@ -59,6 +59,7 @@ function Shell() {
     Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold,
     MartianMono_400Regular, MartianMono_500Medium, MartianMono_600SemiBold,
   });
+  const solid = { headerStyle: { backgroundColor: colors.bgTop }, contentStyle: { backgroundColor: colors.bgTop } };
   const ready = fontsReady || !!fontError; // on a font error the system font is used instead of blocking the app
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
   if (!ready) return null;
@@ -73,10 +74,11 @@ function Shell() {
         animation: 'ios_from_right', fullScreenGestureEnabled: true,
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="team/[id]" options={{ title: '' }} />
-        <Stack.Screen name="player/[id]" options={{ title: '' }} />
-        <Stack.Screen name="match/[id]" options={{ title: '' }} />
-        <Stack.Screen name="google" options={{ headerShown: false, animation: 'none' }} />
+        {/* opened over the tabs: solid (the screen paints its own court), so nothing shows through while it slides in */}
+        <Stack.Screen name="team/[id]" options={{ title: '', ...solid }} />
+        <Stack.Screen name="player/[id]" options={{ title: '', ...solid }} />
+        <Stack.Screen name="match/[id]" options={{ title: '', ...solid }} />
+        <Stack.Screen name="oauth2redirect" options={{ headerShown: false, animation: 'none' }} />
       </Stack>
       <ChangeVeil />
       <UpdateBanner />

@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { usePrefetchMatch } from '@/api/hooks';
 import type { Match, Standing, TeamBrief } from '@/api/types';
 import { formatDate } from '@/lib/format';
 import { headToHead, nextMatchOf, teamForm } from '@/lib/matches';
@@ -14,15 +16,13 @@ import { FormStrip } from './Charts';
 import { TeamLink } from './TeamLink';
 import { Card, LiveDot, T, TeamLogo, TeamName } from './ui';
 
-function Side({ team, standing, form, side }: { team: TeamBrief | null; standing?: Standing; form: ('W' | 'L')[]; side: 'home' | 'away' }) {
-  const { t } = useTranslation();
+function Side({ team, standing, form }: { team: TeamBrief | null; standing?: Standing; form: ('W' | 'L')[] }) {
   return (
     <TeamLink team={team} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
       <TeamLogo uri={team?.logo} size={52} />
       <TeamName team={team} center />
       {standing ? <T v="caption" muted num>#{standing.position} · {standing.wins}-{standing.losses}</T> : null}
       <FormStrip form={form} size={8} />
-      <T v="tiny" muted>{t(side === 'home' ? 'common.home' : 'common.away')}</T>
     </TeamLink>
   );
 }
@@ -33,6 +33,9 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
   const lang = useLang();
   const { colors } = useTheme();
   const next = nextMatchOf(matches, teamId);
+  const prefetch = usePrefetchMatch();
+  const nextId = next?.id;
+  useEffect(() => { if (nextId != null) prefetch(nextId, false); }, [nextId, prefetch]); // ready before the tap
   if (!next) return null;
   const st = (id?: number) => standings.find((s) => s.team.id === id);
   const prior = headToHead(matches, next.home.team?.id ?? 0, next.away.team?.id ?? 0);
@@ -44,12 +47,12 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
         <T v="caption" muted>{t('common.round', { n: next.round })}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Side team={next.home.team} standing={st(next.home.team?.id)} form={teamForm(matches, next.home.team?.id ?? 0)} side="home" />
+        <Side team={next.home.team} standing={st(next.home.team?.id)} form={teamForm(matches, next.home.team?.id ?? 0)} />
         <View style={[styles.when, { backgroundColor: colors.surfaceAlt }]}>
           {live ? <LiveDot label={t('info.live')} /> : <T v="title" num>{next.time ?? '—'}</T>}
           <T v="tiny" muted style={{ textAlign: 'center' }}>{live ? `${next.home.score ?? 0}-${next.away.score ?? 0}` : formatDate(next.date, lang)}</T>
         </View>
-        <Side team={next.away.team} standing={st(next.away.team?.id)} form={teamForm(matches, next.away.team?.id ?? 0)} side="away" />
+        <Side team={next.away.team} standing={st(next.away.team?.id)} form={teamForm(matches, next.away.team?.id ?? 0)} />
       </View>
       <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: space.md, gap: 4 }}>
         <T v="caption" muted>{t('info.headToHead')}</T>
