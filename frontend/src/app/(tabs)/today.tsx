@@ -118,10 +118,10 @@ export default function TodayScreen() {
       <TabHeader title={t('today.title')} subtitle={formatDate(today, lang, { weekday: 'long', day: 'numeric', month: 'long' })} refresh={refresh} />
       <Page refresh={refresh}>
         {!ready ? (matches.isError || standings.isError ? <ErrorState onRetry={() => { matches.refetch(); standings.refetch(); }} /> : <Skeleton height={168} radiusPx={22} />) : (
-          <View style={{ gap: space.md }}>
+          <Swap k="ready" style={{ gap: space.md }}>
             {fav ? <TeamHero teamId={fav} standings={standings.data} matches={all} /> : null}
             <SeasonCard matches={all} hero={!fav} />
-          </View>
+          </Swap>
         )}
 
         <Section title={t('info.liveToday')} hint={strip.length ? t('today.gamesToday', { count: strip.length }) : undefined}>

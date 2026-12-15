@@ -12,7 +12,7 @@ import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { PressableScale, Swap } from '@/components/motion';
 import { NewsRow } from '@/components/NewsViews';
-import { Page, RefreshButton, useRefresh } from '@/components/Screen';
+import { Frame, Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ageFromBirth, formatBirthDate, formatNumber } from '@/lib/format';
@@ -81,8 +81,8 @@ export default function PlayerScreen() {
   const selected = useMemo(() => p?.hot_zones.zones.find((z) => z.zone === zone) ?? null, [p, zone]);
 
   const header = <Stack.Screen options={{ title: p?.name ?? '', headerRight: () => <RefreshButton refresh={refresh} /> }} />;
-  if (q.isPending) return <>{header}<Page refresh={refresh}><Skeleton height={120} /><Skeleton height={180} /><Skeleton height={240} /></Page></>;
-  if (!p) return <>{header}<Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></>;
+  if (q.isPending) return <Frame>{header}<Page refresh={refresh}><Skeleton height={120} /><Skeleton height={180} /><Skeleton height={240} /></Page></Frame>;
+  if (!p) return <Frame>{header}<Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></Frame>;
   const hasNews = !!news.data?.length; // no news: the tab is not shown at all
   const showNews = hasNews && tab === 'news';
   const bio = p.bio;
@@ -91,9 +91,10 @@ export default function PlayerScreen() {
   const chips = [bio?.height_m ? `${bio.height_m} m` : '', bio?.birth_date ? formatBirthDate(bio.birth_date, lang) : '', age != null ? t('player.age', { n: age }) : ''].filter(Boolean);
 
   return (
-    <>
+    <Frame>
       {header}
       <Page refresh={refresh}>
+        <Swap k="ready">
         <Card style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
             <View style={{ width: 104, height: 104, borderRadius: 52, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: colors.accentFill }}>
@@ -161,7 +162,8 @@ export default function PlayerScreen() {
         </>}
         </Swap>
         <OfflineNotice offline={q.isError} />
+        </Swap>
       </Page>
-    </>
+    </Frame>
   );
 }

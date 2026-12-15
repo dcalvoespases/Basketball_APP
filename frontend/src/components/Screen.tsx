@@ -10,6 +10,7 @@ import { maxContentWidth, space, touch } from '@/theme/tokens';
 
 import { Icon } from './Icon';
 import { DUR, EXPO_OUT, PressableScale } from './motion';
+import { Backdrop } from './Backdrop';
 import { T } from './ui';
 
 /** Props that make every scroll view elastic (iOS bounce, Android stretch/glow). */
@@ -38,7 +39,7 @@ export function RefreshButton({ refresh }: { refresh: RefreshControlProps }) {
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
   useEffect(() => {
     if (refresh.refreshing && !reduced) turn.value = withRepeat(withTiming(360, { duration: 800, easing: Easing.linear }), -1);
-    else { cancelAnimation(turn); turn.value = withTiming(0, { duration: 150 }); }
+    else { cancelAnimation(turn); turn.value = withTiming(0, { duration: DUR.fast }); }
   }, [refresh.refreshing, reduced, turn]);
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={t('common.refresh')} accessibilityState={{ busy: !!refresh.refreshing }}
@@ -67,6 +68,12 @@ export function TabHeader({ title, subtitle, refresh }: { title: string; subtitl
       </View>
     </View>
   );
+}
+
+/** Frame of a screen opened on top of the tabs (game, team, player): a solid background with the court, so the screen
+ * underneath no longer shows through while it slides in. */
+export function Frame({ children }: { children: ReactNode }) {
+  return <View style={{ flex: 1 }}><Backdrop />{children}</View>;
 }
 
 const PULL_THRESHOLD = 80;

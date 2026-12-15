@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { TODO_MARKER } from '@/api/types';
 import { shortName } from '@/lib/format';
@@ -12,7 +12,7 @@ import { useTheme } from '@/theme';
 import { FACES, radius, space, tabular, touch, type } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
-import { PressableScale } from './motion';
+import { DUR, EXPO_OUT, PressableScale } from './motion';
 
 type Variant = keyof typeof type;
 
@@ -118,7 +118,7 @@ export function Segmented<K extends string>({ options, value, onChange }: {
   const index = Math.max(0, options.findIndex((o) => o.key === value));
   const cell = width ? (width - 6) / options.length : 0;
   const x = useSharedValue(0);
-  useEffect(() => { x.value = reduced ? index * cell : withTiming(index * cell, { duration: 260, easing: Easing.out(Easing.exp) }); }, [index, cell, reduced, x]);
+  useEffect(() => { x.value = reduced ? index * cell : withTiming(index * cell, { duration: DUR.base, easing: EXPO_OUT }); }, [index, cell, reduced, x]);
   const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
     <View style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>

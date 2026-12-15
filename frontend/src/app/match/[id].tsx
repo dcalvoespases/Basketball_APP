@@ -6,24 +6,23 @@ import { useMatch } from '@/api/hooks';
 import type { BoxPlayer, BoxSide, BoxTotals, MatchDetail, TeamBrief } from '@/api/types';
 import { MatchPreview, StatRows } from '@/components/MatchPreview';
 import { useMatchStatus } from '@/components/MatchViews';
-import { PressableScale } from '@/components/motion';
-import { Page, RefreshButton, useRefresh } from '@/components/Screen';
+import { PressableScale, Swap } from '@/components/motion';
+import { Frame, Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { TeamLink } from '@/components/TeamLink';
-import { Card, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
+import { Card, EmptyState, ErrorState, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
-// Away on the left and home on the right everywhere on this screen, as in the header.
+// Home on the left and away on the right everywhere on this screen; the order tells which is which.
 
-function TeamHead({ team, home }: { team: TeamBrief | null; home: boolean }) {
+function TeamHead({ team }: { team: TeamBrief | null }) {
   return (
     <TeamLink team={team} style={{ flex: 1, alignItems: 'center', gap: space.xs }}>
       <TeamLogo uri={team?.logo} size={56} />
       <TeamName team={team} lines={2} center />
-      <HomeAway home={home} />
     </TeamLink>
   );
 }
@@ -37,7 +36,7 @@ function Scoreboard({ m }: { m: MatchDetail }) {
   const before = m.state === 'scheduled' || m.state === 'unscheduled';
   return (
     <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <TeamHead team={m.home.team} home />
+      <TeamHead team={m.home.team} />
       {before ? (
         <View style={{ alignItems: 'center', gap: space.xs, minWidth: 128 }} accessible
           accessibilityLabel={`${t('preview.tipOff')} ${m.date ?? ''} ${m.time ?? ''}`}>
@@ -59,7 +58,7 @@ function Scoreboard({ m }: { m: MatchDetail }) {
         <T v="caption" num color={s.color}>{s.label}</T>
       </View>
       )}
-      <TeamHead team={m.away.team} home={false} />
+      <TeamHead team={m.away.team} />
     </Card>
   );
 }
@@ -191,14 +190,16 @@ export default function MatchScreen() {
   const m = q.data;
   const title = m ? t('common.roundShort', { n: m.round }) : '';
   const header = <Stack.Screen options={{ title, headerRight: () => <RefreshButton refresh={refresh} /> }} />;
-  if (q.isPending) return <>{header}<Page refresh={refresh}><Skeleton height={150} /><Skeleton height={320} /></Page></>;
-  if (!m) return <>{header}<Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></>;
+  if (q.isPending) return <Frame>{header}<Page refresh={refresh}><Skeleton height={150} /><Skeleton height={320} /></Page></Frame>;
+  if (!m) return <Frame>{header}<Page refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></Frame>;
   const b = m.boxscore;
   const before = m.state === 'scheduled' || m.state === 'unscheduled';
   return (
-    <>
+    <Frame>
       {header}
       <Page refresh={refresh}>
+        {/* fades in over the placeholder instead of popping */}
+        <Swap k="ready">
         <Scoreboard m={m} />
         {before ? <MatchPreview m={m} /> : !b ? <EmptyState text={t(m.state === 'live' ? 'live.pending' : 'live.finalPending')} /> : <>
           <Section title={t('live.teamStats')}><TeamStats home={b.home.totals} away={b.away.totals} /></Section>
@@ -220,7 +221,8 @@ export default function MatchScreen() {
           </Section>}
         </>}
         <OfflineNotice offline={q.isError} />
+        </Swap>
       </Page>
-    </>
+    </Frame>
   );
 }

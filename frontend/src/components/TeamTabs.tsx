@@ -19,7 +19,7 @@ import { bouncy, Page, Pullable, useRefresh } from './Screen';
 import { TeamLink } from './TeamLink';
 import { CalendarButton } from './CalendarButton';
 import { Icon } from './Icon';
-import { Avatar, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo, TeamName } from './ui';
+import { Avatar, EmptyState, ErrorState, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo, TeamName } from './ui';
 
 const ROW_H = 80;
 
@@ -57,17 +57,14 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
       <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${e.match_id}`)}
         accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}
         style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.md }}>
-        <View style={{ width: 62 }}>
+        <View style={{ width: 92 }}>
           <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined })}</T>
           <T v="label" num numberOfLines={1}>{formatDate(e.date, lang, { weekday: undefined })}</T>
           {e.state === 'live' ? <LiveDot label={t('info.live')} />
             : <T v="caption" num muted>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>}
         </View>
         <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} color={hc} me={me} /><TeamLine team={away} score={awayScore} color={ac} me={me} /></View>
-        <View style={{ alignItems: 'center', gap: 4, width: 30 }}>
-          {e.result ? <ResultBadge result={e.result} /> : null}
-          <HomeAway home={e.is_home} />
-        </View>
+        {e.result ? <ResultBadge result={e.result} /> : null}
       </PressableScale>
       <CalendarButton m={{ id: e.match_id, state: e.state, start_utc: e.start_utc, time: e.time, home: home?.name ?? null, away: away?.name ?? null }} />
       </View>

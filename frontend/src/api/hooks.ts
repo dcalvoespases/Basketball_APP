@@ -1,5 +1,5 @@
 import { focusManager, keepPreviousData, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
 import type {
@@ -72,21 +72,31 @@ export function useLiveMatches() {
 }
 
 /** One match with the full box score; refreshed every 15 s while it is live. */
+const matchQuery = (id: number, lang: string) => ({ queryKey: ['match', id, lang], queryFn: () => api<MatchDetail>(`/matches/${id}`, { lang }), staleTime: 10_000 });
+const previewQuery = (id: number, lang: string) => ({ queryKey: ['match', id, 'preview', lang], queryFn: () => api<MatchPreview>(`/matches/${id}/preview`, { lang }), staleTime: 5 * MIN });
+
 export function useMatch(id: number) {
   const lang = useLang();
   return useQuery({
-    queryKey: ['match', id, lang], queryFn: () => api<MatchDetail>(`/matches/${id}`, { lang }),
-    staleTime: 10_000, ...opts,
+    ...matchQuery(id, lang), ...opts,
     refetchInterval: (q) => (q.state.data?.state === 'live' ? 15_000 : false),
   });
 }
 
+/** Starts loading a game's data (and its preview, if it has not been played) before its screen opens, for instance
+ *  when the card is touched, so the screen slides in with the content ready instead of a loading placeholder. */
+export function usePrefetchMatch() {
+  const qc = useQueryClient();
+  const lang = useLang();
+  return useCallback((id: number, played: boolean) => {
+    void qc.prefetchQuery(matchQuery(id, lang));
+    if (!played) void qc.prefetchQuery(previewQuery(id, lang));
+  }, [qc, lang]);
+}
+
 export function useMatchPreview(id: number, enabled: boolean) {
   const lang = useLang();
-  return useQuery({
-    queryKey: ['match', id, 'preview', lang], queryFn: () => api<MatchPreview>(`/matches/${id}/preview`, { lang }),
-    staleTime: 5 * MIN, enabled, ...opts,
-  });
+  return useQuery({ ...previewQuery(id, lang), enabled, ...opts });
 }
 
 /** All matches with live scores kept fresh: the live list polls every 20 s and replaces the same games;
