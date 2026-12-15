@@ -5,8 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useMatchesWithLive, useStandings } from '@/api/hooks';
-import type { Standing } from '@/api/types';
-import { FormStrip } from '@/components/Charts';
+import type { Match, Standing } from '@/api/types';
+import { FormStrip, SegmentBar } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { LeadersView } from '@/components/Leaders';
 import { MatchCard } from '@/components/MatchViews';
@@ -16,6 +16,7 @@ import { Card, ErrorState, OfflineNotice, Section, Segmented, StandingsSkeleton,
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { madridToday } from '@/lib/format';
+import { seasonProgress } from '@/lib/insights';
 import { teamForm } from '@/lib/matches';
 import { standingZones, type RowZone } from '@/lib/zones';
 import { usePrefs } from '@/state/prefs';
@@ -52,7 +53,6 @@ function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: R
           <FormStrip form={form} size={7} />
           {s.streak.type && s.streak.count ? <T v="tiny" muted num>{t(s.streak.type === 'W' ? 'common.win' : 'common.loss')}{s.streak.count}</T> : null}
         </View>
-        <T v="tiny" muted num numberOfLines={1}>{`${s.played} ${t('standings.played')} · ${t('common.homeShort')} ${s.home.wins}-${s.home.losses} · ${t('common.awayShort')} ${s.away.wins}-${s.away.losses}`}</T>
       </View>
       <View style={{ width: 56, alignItems: 'flex-end', gap: 4 }}>
         <T v="label" num><T v="label" num color={colors.plus}>{s.wins}</T>-<T v="label" num color={colors.minus}>{s.losses}</T></T>
@@ -60,6 +60,24 @@ function Row({ s, zone, form, favorite, copa, onPress }: { s: Standing; zone?: R
       </View>
       <T v="heading" num style={{ width: 34, textAlign: 'right' }}>{tablePoints(s)}</T>
     </PressableScale>
+  );
+}
+
+/** How many rounds of the season are played, right under the top strip: the total is the last round of the
+ * calendar the backend sends (every competition's own data), never a number typed in here. */
+function SeasonBar({ matches }: { matches: Match[] }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const p = seasonProgress(matches);
+  if (!p.total) return null;
+  return (
+    <View style={{ marginTop: space.md, gap: 6, paddingHorizontal: space.xs }} accessible accessibilityLabel={t('insight.roundsOf', { done: p.done, total: p.total })}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <T v="caption" muted>{t('insight.season')}</T>
+        <T v="caption" num muted>{t('insight.roundsOf', { done: p.done, total: p.total })}</T>
+      </View>
+      <SegmentBar parts={[{ value: p.done, color: colors.accentFill }, { value: p.total - p.done, color: colors.track }]} />
+    </View>
   );
 }
 
@@ -125,6 +143,7 @@ export default function StandingsScreen() {
             </ScrollView>
           </Section>
         ) : null}
+        <SeasonBar matches={matches.data ?? []} />
         <View style={{ height: space.lg }} />
         <Segmented<Mode> value={mode} onChange={setMode} options={[{ key: 'table', label: t('standings.table') }, { key: 'leaders', label: t('info.leaders') }]} />
         <View style={{ height: space.lg }} />

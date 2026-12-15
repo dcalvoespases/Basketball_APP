@@ -11,6 +11,7 @@ import { Page, TabHeader } from '@/components/Screen';
 import { PressableScale } from '@/components/motion';
 import { Card, Section, Segmented, T, TeamLogo } from '@/components/ui';
 import { useGoogleCalendar } from '@/lib/gcal';
+import { effectiveNotif, openSystemSettings } from '@/lib/push';
 import { LANG_CODES, resources, type LangCode } from '@/i18n/languages';
 import { usePrefs, type ThemeMode } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -83,7 +84,7 @@ function GoogleSection() {
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { prefs, update, lang, push } = usePrefs();
+  const { prefs, update, lang, push, permission, setNotif } = usePrefs();
   const teams = useTeams();
   const [picker, setPicker] = useState(false);
   const fav = teams.data?.find((x) => x.id === prefs.favoriteTeamId);
@@ -125,7 +126,7 @@ export default function SettingsScreen() {
                         <T>{t(`settings.notif.${k}`)}</T>
                         {k === 'injury_all' || g.key === 'league' ? <T v="caption" muted>{t(`settings.notifHint.${k}`)}</T> : null}
                       </View>
-                      <Switch value={prefs.notif[k]} onValueChange={(v) => update({ notif: { ...prefs.notif, [k]: v } })}
+                      <Switch value={effectiveNotif(prefs.notif[k], permission)} onValueChange={(v) => setNotif(k, v)}
                         accessibilityLabel={t(`settings.notif.${k}`)} trackColor={{ true: colors.accent, false: colors.border }}
                         thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
                     </View>
@@ -138,7 +139,11 @@ export default function SettingsScreen() {
             ))}
           </View>
           <T v="caption" muted style={{ marginTop: space.sm, paddingHorizontal: space.xs }}>{t('settings.notifServerNote')}</T>
-          {push ? (
+          {permission === 'denied' ? (
+            <Pressable accessibilityRole="button" onPress={openSystemSettings} hitSlop={6}>
+              <T v="caption" color={colors.accent} style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>{t('settings.push.denied')}</T>
+            </Pressable>
+          ) : push ? (
             <T v="caption" color={push === 'registered' ? colors.positive : colors.textMuted} style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>
               {t(`settings.push.${push}`)}
             </T>

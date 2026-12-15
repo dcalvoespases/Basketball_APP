@@ -17,7 +17,9 @@ import { PressableScale } from './motion';
 import { NewsRow } from './NewsViews';
 import { bouncy, Page, Pullable, useRefresh } from './Screen';
 import { TeamLink } from './TeamLink';
-import { Avatar, Badge, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo, TeamName } from './ui';
+import { CalendarButton } from './CalendarButton';
+import { Icon } from './Icon';
+import { Avatar, EmptyState, ErrorState, HomeAway, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo, TeamName } from './ui';
 
 const ROW_H = 80;
 
@@ -49,10 +51,12 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
   const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
   const [hc, ac] = scoreColors(homeScore, awayScore, colors);
   return (
-    <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${e.match_id}`)}
-      style={{ height: ROW_H, paddingVertical: 4 }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: space.md }}
-        accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}>
+    <View style={{ height: ROW_H, paddingVertical: 4 }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingLeft: space.md }}>
+      {/* the calendar button sits beside the pressable part, not inside it: no button within a button on web */}
+      <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${e.match_id}`)}
+        accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}
+        style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.md }}>
         <View style={{ width: 62 }}>
           <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined })}</T>
           <T v="label" num numberOfLines={1}>{formatDate(e.date, lang, { weekday: undefined })}</T>
@@ -64,8 +68,10 @@ function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
           {e.result ? <ResultBadge result={e.result} /> : null}
           <HomeAway home={e.is_home} />
         </View>
+      </PressableScale>
+      <CalendarButton m={{ id: e.match_id, state: e.state, start_utc: e.start_utc, time: e.time, home: home?.name ?? null, away: away?.name ?? null }} />
       </View>
-    </PressableScale>
+    </View>
   );
 }
 
@@ -127,10 +133,15 @@ function RosterRow({ p, onPress, last, note, noteColor }: { p: RosterPlayer; onP
       <Avatar uri={p.photo} name={p.name} size={AVATAR} />
       <View style={{ width: NAME_W, gap: 2 }}>
         <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{initialName(p.name, p.first_name)}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', rowGap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T v="tiny" muted num>#{p.number ?? '–'}</T>
           {p.position.code ? <T v="tiny" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
-          {p.status?.state === 'injured' ? <Badge text={t('team.injured')} color={colors.negative} bg={colors.negativeBg} /> : null}
+          {/* a small red cross, not a word: it always fits beside the number and the position, whatever the name */}
+          {p.status?.state === 'injured' ? (
+            <View accessible accessibilityLabel={t('team.injured')} style={{ width: 18, height: 18, borderRadius: 6, backgroundColor: colors.negativeBg, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="plus" size={12} color={colors.negative} />
+            </View>
+          ) : null}
         </View>
         {note ? <T v="tiny" muted={!noteColor} color={noteColor} numberOfLines={2}>{note}</T> : null}
       </View>

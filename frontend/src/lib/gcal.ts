@@ -7,7 +7,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
 
-import type { Match } from '@/api/types';
+import type { Match, MatchState } from '@/api/types';
 
 import {
   authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, EVENTS_URL, redirectUri, REVOKE_URL, TOKEN_URL,
@@ -87,23 +87,40 @@ async function signIn(): Promise<boolean> {
   return true;
 }
 
-async function addGame(m: Match): Promise<void> {
-  if (!m.start_utc || !m.home.team || !m.away.team) throw new Error('no_time');
-  const id = eventId(m.id);
-  const body = eventBody(m.home.team.name, m.away.team.name, m.start_utc, id);
-  const call = async (method: string, url: string) => {
-    const send = async () => fetch(url, { method, headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const r = await send();
-    if (r.status !== 401) return r;
-    access = null; // the token expired on the way: get a fresh one and try once more
-    return send();
-  };
-  let r = await call('POST', EVENTS_URL);
-  if (r.status === 409) r = await call('PATCH', `${EVENTS_URL}/${id}`); // already there (or deleted there): update, which also restores it
-  if (!r.ok) throw new Error(`calendar_${r.status}`);
-  const added = { ...state.added, [m.id]: id };
+/** What the calendar button needs to know about a game: both the match lists and a team's own calendar give it. */
+export type CalendarGame = { id: number; state: MatchState; start_utc: string | null; time: string | null; home: string | null; away: string | null };
+export const gameOf = (m: Match): CalendarGame => ({ id: m.id, state: m.state, start_utc: m.start_utc, time: m.time, home: m.home.team?.name ?? null, away: m.away.team?.name ?? null });
+
+/** One Google Calendar request with the saved sign-in; a token that expired on the way is renewed once. */
+async function calendarCall(method: string, url: string, body?: unknown) {
+  const send = async () => fetch(url, { method, headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await send();
+  if (r.status !== 401) return r;
+  access = null;
+  return send();
+}
+
+async function remember(added: Record<number, string>) {
   set({ added });
   await AsyncStorage.setItem(ADDED, JSON.stringify(added));
+}
+
+async function addGame(g: CalendarGame): Promise<void> {
+  if (!g.start_utc || !g.home || !g.away) throw new Error('no_time');
+  const id = eventId(g.id);
+  const body = eventBody(g.home, g.away, g.start_utc, id);
+  let r = await calendarCall('POST', EVENTS_URL, body);
+  if (r.status === 409) r = await calendarCall('PATCH', `${EVENTS_URL}/${id}`, body); // already there (or deleted there): update, which also restores it
+  if (!r.ok) throw new Error(`calendar_${r.status}`);
+  await remember({ ...state.added, [g.id]: id });
+}
+
+/** Takes the game out of the calendar again (a tap by mistake). Already gone in Google counts as done. */
+async function removeGame(gameId: number): Promise<void> {
+  const r = await calendarCall('DELETE', `${EVENTS_URL}/${eventId(gameId)}`);
+  if (!r.ok && r.status !== 404 && r.status !== 410) throw new Error(`calendar_${r.status}`);
+  const { [gameId]: _gone, ...rest } = state.added;
+  await remember(rest);
 }
 
 function notify(message: string) { Alert.alert(message); }
@@ -117,11 +134,17 @@ export function useGoogleCalendar() {
     busy('connect', true);
     try { await signIn(); } catch { notify(t('gcal.connectError')); } finally { busy('connect', false); }
   }, [t]);
-  const add = useCallback(async (m: Match) => {
-    busy(m.id, true);
-    try { await addGame(m); }
+  const add = useCallback(async (g: CalendarGame) => {
+    busy(g.id, true);
+    try { await addGame(g); }
     catch (e) { notify(t(e instanceof Error && e.message === 'not_connected' ? 'gcal.connectError' : 'gcal.addError')); }
-    finally { busy(m.id, false); }
+    finally { busy(g.id, false); }
+  }, [t]);
+  const remove = useCallback(async (id: number) => {
+    busy(id, true);
+    try { await removeGame(id); }
+    catch (e) { notify(t(e instanceof Error && e.message === 'not_connected' ? 'gcal.connectError' : 'gcal.removeError')); }
+    finally { busy(id, false); }
   }, [t]);
   const disconnect = useCallback(async () => {
     if (refreshToken) await form(REVOKE_URL, { token: refreshToken }).catch(() => undefined); // best effort
@@ -129,6 +152,6 @@ export function useGoogleCalendar() {
   }, []);
   return {
     available: gcalAvailable, connected: s.email !== null, email: s.email, isBusy: (id: Busy) => s.busy.includes(id),
-    added: (id: number) => id in s.added, add, connect, disconnect,
+    added: (id: number) => id in s.added, add, remove, connect, disconnect,
   };
 }

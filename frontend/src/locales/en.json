@@ -36,7 +36,8 @@
     "games": "GP",
     "noData": "No data",
     "showLess": "Show less",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "cancel": "Cancel"
   },
   "standings": {
     "title": "Standings",
@@ -221,7 +222,7 @@
     "push": {
       "registered": "Notifications are active for this device",
       "unavailable": "Notifications are not available here (web, simulator or Expo Go on Android)",
-      "denied": "Notification permission was denied. Enable it in the system settings.",
+      "denied": "Notifications are off for this app. Tap to open the system settings and allow them.",
       "error": "Could not register for notifications",
       "needTeam": "Pick a favorite team to receive notifications"
     },
@@ -365,9 +366,12 @@
   "gcal": {
     "add": "Add to Google Calendar",
     "added": "In Google Calendar",
-    "update": "Tap to update it",
+    "update": "Tap to update or remove it",
     "connectError": "Could not open the Google sign-in. Check the connection and try again.",
-    "addError": "Could not add the game to Google Calendar. Try again."
+    "addError": "Could not add the game to Google Calendar. Try again.",
+    "remove": "Remove from Google Calendar",
+    "updateEvent": "Update the event",
+    "removeError": "Could not remove the game from Google Calendar. Try again."
   },
   "pos": {
     "PG": "PG",

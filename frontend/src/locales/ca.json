@@ -36,7 +36,8 @@
     "games": "PJ",
     "noData": "Sense dades",
     "showLess": "Veure menys",
-    "refresh": "Actualitzar"
+    "refresh": "Actualitzar",
+    "cancel": "Cancel·lar"
   },
   "standings": {
     "title": "Classificació",
@@ -221,7 +222,7 @@
     "push": {
       "registered": "Les notificacions estan actives en aquest dispositiu",
       "unavailable": "Les notificacions no estan disponibles aquí (web, simulador o Expo Go a Android)",
-      "denied": "S'ha denegat el permís de notificacions. Activa'l als ajustos del sistema.",
+      "denied": "Les notificacions estan desactivades per a aquesta app. Toca per obrir els ajustos del sistema i permetre-les.",
       "error": "No s'ha pogut registrar per a les notificacions",
       "needTeam": "Tria un equip preferit per rebre notificacions"
     },
@@ -365,9 +366,12 @@
   "gcal": {
     "add": "Afegir a Google Calendar",
     "added": "A Google Calendar",
-    "update": "Toca per actualitzar-lo",
+    "update": "Toca per actualitzar-lo o treure'l",
     "connectError": "No s'ha pogut obrir l'accés a Google. Revisa la connexió i torna-ho a provar.",
-    "addError": "No s'ha pogut afegir el partit a Google Calendar. Torna-ho a provar."
+    "addError": "No s'ha pogut afegir el partit a Google Calendar. Torna-ho a provar.",
+    "remove": "Treure de Google Calendar",
+    "updateEvent": "Actualitzar l'esdeveniment",
+    "removeError": "No s'ha pogut treure el partit de Google Calendar. Torna-ho a provar."
   },
   "pos": {
     "PG": "B",

@@ -36,7 +36,8 @@
     "games": "PJ",
     "noData": "Sin datos",
     "showLess": "Ver menos",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "cancel": "Cancelar"
   },
   "standings": {
     "title": "Clasificación",
@@ -221,7 +222,7 @@
     "push": {
       "registered": "Las notificaciones están activas en este dispositivo",
       "unavailable": "Las notificaciones no están disponibles aquí (web, simulador o Expo Go en Android)",
-      "denied": "Se denegó el permiso de notificaciones. Actívalo en los ajustes del sistema.",
+      "denied": "Las notificaciones están desactivadas para esta app. Toca para abrir los ajustes del sistema y permitirlas.",
       "error": "No se pudo registrar para las notificaciones",
       "needTeam": "Elige un equipo favorito para recibir notificaciones"
     },
@@ -365,9 +366,12 @@
   "gcal": {
     "add": "Añadir a Google Calendar",
     "added": "En Google Calendar",
-    "update": "Toca para actualizarlo",
+    "update": "Toca para actualizarlo o quitarlo",
     "connectError": "No se ha podido abrir el acceso a Google. Revisa la conexión y vuelve a intentarlo.",
-    "addError": "No se ha podido añadir el partido a Google Calendar. Vuelve a intentarlo."
+    "addError": "No se ha podido añadir el partido a Google Calendar. Vuelve a intentarlo.",
+    "remove": "Quitar de Google Calendar",
+    "updateEvent": "Actualizar el evento",
+    "removeError": "No se pudo quitar el partido de Google Calendar. Inténtalo de nuevo."
   },
   "pos": {
     "PG": "B",
