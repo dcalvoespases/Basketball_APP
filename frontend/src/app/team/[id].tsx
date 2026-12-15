@@ -10,10 +10,8 @@ import { PressableScale, Swap } from '@/components/motion';
 import { RefreshButton } from '@/components/Screen';
 import { CalendarTab, GamesTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
 import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
-import { tableStatus } from '@/lib/insights';
 import { formatNumber } from '@/lib/format';
 import { tick } from '@/lib/haptics';
-import { useStatusLine } from '@/components/useStatusLine';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -34,8 +32,7 @@ export default function TeamScreen() {
   const fav = prefs.favoriteTeamId === teamId;
   const d = team.data;
   const standings = useStandings();
-  const line = useStatusLine();
-  const status = standings.data ? tableStatus(standings.data, teamId) : null;
+  const row = standings.data?.find((r) => r.team.id === teamId); // the home and away record lives in the table
 
   return (
     <View style={{ flex: 1 }}>
@@ -63,10 +60,18 @@ export default function TeamScreen() {
                         <T v="display" num style={{ fontSize: 34, lineHeight: 38 }}>{d.standing.wins}-{d.standing.losses}</T>
                         <T v="label" color={colors.accent}>#{d.standing.position}</T>
                       </View>
-                      {status ? <T v="caption">{line(status)}</T> : null}
-                      <View style={{ flexDirection: 'row', gap: space.sm }}>
-                        <T v="caption" num color={plusMinusColor(d.standing.plus_minus, colors)}>{signed(d.standing.plus_minus)}</T>
-                        {d.standing.streak.type ? <T v="caption" muted num>{t('team.streak', { s: `${t(d.standing.streak.type === 'W' ? 'common.win' : 'common.loss')}${d.standing.streak.count}` })}</T> : null}
+                      {/* home and away: wins in green, losses in red */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                        {(row ? ([['common.home', row.home], ['common.away', row.away]] as const) : []).map(([k, r]) => (
+                          <View key={k} style={{ gap: 1 }}>
+                            <T v="tiny" muted>{t(k)}</T>
+                            <T v="label" num><T v="label" num color={colors.plus}>{r.wins}</T>-<T v="label" num color={colors.minus}>{r.losses}</T></T>
+                          </View>
+                        ))}
+                        <View style={{ gap: 1 }}>
+                          <T v="tiny" muted>{t('standings.plusMinus')}</T>
+                          <T v="label" num color={plusMinusColor(d.standing.plus_minus, colors)}>{signed(d.standing.plus_minus)}</T>
+                        </View>
                       </View>
                     </>
                   ) : null}

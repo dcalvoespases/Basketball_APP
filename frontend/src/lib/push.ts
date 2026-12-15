@@ -8,6 +8,8 @@ import { router } from 'expo-router';
 import type { NotifType } from '@/api/types';
 
 export type PushResult = 'registered' | 'unavailable' | 'denied' | 'error';
+/** The system's notification permission for this app; 'unsupported' on the web, simulators and Expo Go. */
+export type Permission = 'granted' | 'denied' | 'undetermined' | 'unsupported';
 
 // Expo Go on Android (SDK 53+) and the web have no remote push; real devices need a development build.
 const supported = () => Platform.OS !== 'web' && Device.isDevice && !(Platform.OS === 'android' && Constants.appOwnership === 'expo');
@@ -65,12 +67,33 @@ export async function unregisterPush(): Promise<void> {
   } catch { /* nothing to undo */ }
 }
 
+/** A switch shows on only when the system lets the app send notifications. */
+export const effectiveNotif = (on: boolean, permission: Permission): boolean => (permission === 'unsupported' ? on : on && permission === 'granted');
+
+export async function pushPermission(): Promise<Permission> {
+  if (!supported()) return 'unsupported';
+  try {
+    const { status } = await (await notifications()).getPermissionsAsync();
+    return status === 'granted' ? 'granted' : status === 'denied' ? 'denied' : 'undetermined';
+  } catch { return 'unsupported'; }
+}
+
+/** Shows the system's "allow notifications" pop-up (once the system lets it) and returns the answer. */
+export async function askPushPermission(): Promise<Permission> {
+  if (!supported()) return 'unsupported';
+  try {
+    const { status } = await (await notifications()).requestPermissionsAsync();
+    return status === 'granted' ? 'granted' : 'denied';
+  } catch { return 'denied'; }
+}
+
+export const openSystemSettings = () => Linking.openSettings().catch(() => undefined);
+
 export async function registerForPush(teamId: number | null, lang: string, types: NotifType[]): Promise<PushResult> {
   if (!supported()) return 'unavailable';
   try {
     const N = await notifications();
-    let { status } = await N.getPermissionsAsync();
-    if (status !== 'granted') status = (await N.requestPermissionsAsync()).status;
+    const { status } = await N.getPermissionsAsync(); // asking is the Settings switches' job, never a surprise pop-up
     if (status !== 'granted') return 'denied';
     if (Platform.OS === 'android') {
       await N.setNotificationChannelAsync('default', { name: 'default', importance: N.AndroidImportance.DEFAULT });

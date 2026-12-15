@@ -11,6 +11,7 @@ import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
+import { gameOf } from '@/lib/gcal';
 import { CalendarButton } from './CalendarButton';
 import { PressableScale } from './motion';
 import { Avatar, Card, ErrorState, HomeAway, ResultBadge, Section, Skeleton, T, TeamLogo, TeamName } from './ui';
@@ -193,7 +194,7 @@ export function MatchPreview({ m }: { m: Match }) {
   return (
     <>
       <View style={{ marginTop: space.md, gap: space.sm }}>
-        <CalendarButton m={m} wide />
+        <CalendarButton m={gameOf(m)} wide />
         {p.venue ? <T v="caption" muted style={{ textAlign: 'center' }}>{p.venue}</T> : null}
       </View>
       {p.estimate ? (

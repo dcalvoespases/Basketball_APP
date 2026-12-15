@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -37,7 +38,7 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
   const prior = headToHead(matches, next.home.team?.id ?? 0, next.away.team?.id ?? 0);
   const live = next.state === 'live';
   return (
-    <Card style={{ gap: space.md }}>
+    <Card style={{ gap: space.md }} onPress={() => router.push(`/match/${next.id}`)} label={t('live.open')}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T v="label" color={colors.accent}>{t('info.nextMatch')}</T>
         <T v="caption" muted>{t('common.round', { n: next.round })}</T>

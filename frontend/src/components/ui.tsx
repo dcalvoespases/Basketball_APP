@@ -271,10 +271,11 @@ export function TeamName({ team, v = 'label', lines = 1, center, muted, style }:
   );
 }
 
-export function HomeAway({ home }: { home: boolean }) {
+export function HomeAway({ home, label }: { home: boolean; label?: boolean }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  return <Badge text={t(home ? 'common.homeShort' : 'common.awayShort')} color={home ? colors.home : colors.away} bg={home ? colors.homeBg : colors.awayBg} />;
+  // `label`: the whole word (Home / Away) where there is room, the single letter in tight rows
+  return <Badge text={t(label ? (home ? 'common.home' : 'common.away') : (home ? 'common.homeShort' : 'common.awayShort'))} color={home ? colors.home : colors.away} bg={home ? colors.homeBg : colors.awayBg} />;
 }
 
 /** "W"/"L" (localized) in a rounded square: solid green for a win, a soft red tint for a loss. */
