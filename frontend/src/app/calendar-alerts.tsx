@@ -7,7 +7,8 @@ import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/motion';
 import { Card, Chip, Section, T } from '@/components/ui';
 import { loadEventOptions, saveEventOptions } from '@/lib/gcal';
-import { DEFAULT_OPTIONS, EVENT_COLORS, REMINDER_CHOICES, type EventOptions } from '@/lib/gcalCore';
+import { DEFAULT_OPTIONS, EVENT_COLORS, eventBody, REMINDER_CHOICES, type EventOptions } from '@/lib/gcalCore';
+import { teamCircles } from '@/lib/teamEmoji';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
@@ -21,6 +22,7 @@ export default function CalendarAlertsScreen() {
   useEffect(() => { void loadEventOptions().then(setO); }, []);
   const change = (patch: Partial<EventOptions>) => setO((cur) => { const next = { ...cur, ...patch }; void saveEventOptions(next); return next; });
 
+  const sample = eventBody('Barça', 'Real Madrid', '2026-12-13T19:30:00Z', 'x', o, teamCircles({ name: 'Barça' }), teamCircles({ name: 'Real Madrid' })).summary;
   const hex = EVENT_COLORS.find((c) => c.id === o.colorId)?.hex ?? EVENT_COLORS[0].hex;
   const onColor = DARK_TEXT_ON.has(o.colorId) ? '#fff' : '#1d1d1d';
   const reminderLabel = (m: number | null) => m === null ? t('gcal.reminderNone') : m === 0 ? t('gcal.reminderStart')
@@ -32,7 +34,7 @@ export default function CalendarAlertsScreen() {
         <Section title={t('gcal.preview')} first>
           <Card style={{ gap: space.md }}>
             <View style={{ backgroundColor: hex, borderRadius: radius.md, padding: space.md, gap: 2 }}>
-              <T v="label" color={onColor}>{t('gcal.previewTitle')}</T>
+              <T v="label" color={onColor}>{sample}</T>
               <T v="caption" color={onColor}>20:30 - 23:00</T>
               {o.note.trim() ? <T v="caption" color={onColor} style={{ marginTop: space.xs }}>{o.note.trim()}</T> : null}
             </View>
@@ -41,6 +43,14 @@ export default function CalendarAlertsScreen() {
               <T v="caption" muted>{o.reminder === null ? t('gcal.reminderNone') : t('gcal.reminderLine', { when: reminderLabel(o.reminder) })}</T>
             </View>
           </Card>
+        </Section>
+
+        <Section title={t('gcal.circles')}>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Chip label={t('gcal.circlesOn')} active={o.circles} onPress={() => change({ circles: true })} />
+            <Chip label={t('gcal.circlesOff')} active={!o.circles} onPress={() => change({ circles: false })} />
+          </View>
+          <T v="caption" muted style={{ marginTop: space.sm }}>{t('gcal.circlesHint')}</T>
         </Section>
 
         <Section title={t('gcal.note')}>

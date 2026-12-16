@@ -9,8 +9,8 @@ export const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.eve
 const MATCH_MS = 2.5 * 3_600_000;
 
 /** What the user can change about the events the app creates. */
-export type EventOptions = { note: string; colorId: string; reminder: number | null }; // reminder: minutes before, null = none
-export const DEFAULT_OPTIONS: EventOptions = { note: '', colorId: '6', reminder: 30 }; // Tangerine, the orange one
+export type EventOptions = { note: string; colorId: string; reminder: number | null; circles: boolean }; // reminder: minutes before, null = none
+export const DEFAULT_OPTIONS: EventOptions = { note: '', colorId: '6', reminder: 30, circles: true }; // Tangerine, the orange one; team circles in the title
 
 /** Google Calendar's eleven event colours (a fixed palette: events cannot take any other colour). */
 export const EVENT_COLORS: { id: string; hex: string }[] = [
@@ -28,6 +28,7 @@ export function parseOptions(raw: string | null): EventOptions {
       note: typeof o.note === 'string' ? o.note.slice(0, 500) : DEFAULT_OPTIONS.note,
       colorId: EVENT_COLORS.some((c) => c.id === o.colorId) ? o.colorId! : DEFAULT_OPTIONS.colorId,
       reminder: o.reminder === null || (typeof o.reminder === 'number' && REMINDER_CHOICES.includes(o.reminder)) ? o.reminder! : DEFAULT_OPTIONS.reminder,
+      circles: typeof o.circles === 'boolean' ? o.circles : DEFAULT_OPTIONS.circles,
     };
   } catch { return DEFAULT_OPTIONS; }
 }
@@ -65,10 +66,12 @@ export function emailFromIdToken(idToken: string | undefined): string | null {
 /** One stable id per game, so adding it again updates the same event. Google ids: a-v and 0-9 only. */
 export const eventId = (matchId: number) => `acb${matchId}`;
 
-export function eventBody(home: string, away: string, startUtc: string, id: string, o: EventOptions = DEFAULT_OPTIONS) {
+/** `homeTag`/`awayTag`: each team's two colour circles, put before its name when the option is on. */
+export function eventBody(home: string, away: string, startUtc: string, id: string, o: EventOptions = DEFAULT_OPTIONS, homeTag = '', awayTag = '') {
   const start = new Date(startUtc);
+  const name = (tag: string, n: string) => (o.circles && tag ? `${tag} ${n}` : n);
   return {
-    id, summary: `${home} vs ${away}`, status: 'confirmed', colorId: o.colorId,
+    id, summary: `${name(homeTag, home)} vs ${name(awayTag, away)}`, status: 'confirmed', colorId: o.colorId,
     ...(o.note.trim() ? { description: o.note.trim() } : {}),
     start: { dateTime: start.toISOString() }, end: { dateTime: new Date(start.getTime() + MATCH_MS).toISOString() },
     reminders: { useDefault: false, overrides: o.reminder == null ? [] : [{ method: 'popup', minutes: o.reminder }] },

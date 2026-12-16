@@ -1,4 +1,5 @@
 import { LEAGUE_RULES } from '@/config/leagueRules';
+import { circleOf, teamCircles } from '@/lib/teamEmoji';
 import { authUrl, base64Url, codeFromRedirect, DEFAULT_OPTIONS, emailFromIdToken, eventBody, eventId, parseOptions, redirectUri } from '@/lib/gcalCore';
 import { isLiveKey } from '@/api/hooks';
 import { resolveBaseUrl } from '@/api/client';
@@ -371,7 +372,7 @@ describe('team calendar entries as match cards', () => {
 
 describe('calendar event options', () => {
   it('uses the saved note, colour and reminder, or no reminder at all', () => {
-    const o = { note: ' Bring the scarf ', colorId: '9', reminder: 60 };
+    const o = { note: ' Bring the scarf ', colorId: '9', reminder: 60, circles: true };
     const e = eventBody('A', 'B', '2026-12-13T17:00:00Z', 'acb1', o);
     expect([e.colorId, (e as { description?: string }).description, e.reminders.overrides]).toEqual(['9', 'Bring the scarf', [{ method: 'popup', minutes: 60 }]]);
     expect(eventBody('A', 'B', '2026-12-13T17:00:00Z', 'acb1', { ...o, reminder: null }).reminders.overrides).toEqual([]);
@@ -380,6 +381,24 @@ describe('calendar event options', () => {
   it('falls back to the defaults for anything malformed', () => {
     expect(parseOptions('not json')).toEqual(DEFAULT_OPTIONS);
     expect(parseOptions(JSON.stringify({ colorId: 'zzz', reminder: 7, note: 5 }))).toEqual(DEFAULT_OPTIONS);
-    expect(parseOptions(JSON.stringify({ colorId: '11', reminder: null, note: 'x' }))).toEqual({ note: 'x', colorId: '11', reminder: null });
+    expect(parseOptions(JSON.stringify({ colorId: '11', reminder: null, note: 'x' }))).toEqual({ note: 'x', colorId: '11', reminder: null, circles: true });
+  });
+});
+
+describe('team colour circles', () => {
+  it('names the circle nearest to a colour', () => {
+    expect([circleOf('#c8102e'), circleOf('#fc6c0f'), circleOf('#e9cd5f'), circleOf('#2f8e62'), circleOf('#0165ba'), circleOf('#ab1254'), circleOf('#000000'), circleOf('#999999'), circleOf(null)])
+      .toEqual(['🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚫', '⚪', '⚪']);
+  });
+  it('gives two circles: the kit for known two-colour clubs, the same circle twice for the rest', () => {
+    expect(teamCircles({ name: 'Barça', color: '#154284' })).toBe('🔵🔴');
+    expect(teamCircles({ name: 'Real Madrid', color: '#999999' })).toBe('⚪⚪');
+    expect(teamCircles({ name: 'Unicaja', color: '#3d9c35' })).toBe('🟢🟢');
+    expect(teamCircles(null)).toBe('');
+  });
+  it('puts them before each name in the event title, unless switched off', () => {
+    const tags: [string, string] = ['🔵🔴', '⚪⚪'];
+    expect(eventBody('Barça', 'Real Madrid', '2026-12-13T17:00:00Z', 'x', DEFAULT_OPTIONS, ...tags).summary).toBe('🔵🔴 Barça vs ⚪⚪ Real Madrid');
+    expect(eventBody('Barça', 'Real Madrid', '2026-12-13T17:00:00Z', 'x', { ...DEFAULT_OPTIONS, circles: false }, ...tags).summary).toBe('Barça vs Real Madrid');
   });
 });
