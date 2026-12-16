@@ -387,7 +387,11 @@
     "reminderDay": "1 dia abans",
     "reminderLine": "Recordatori: {{when}}",
     "applyNote": "Els partits nous fan servir aquestes opcions. En un que ja és al teu calendari, toca'l i tria Actualitza.",
-    "reset": "Torna als valors per defecte"
+    "reset": "Torna als valors per defecte",
+    "circles": "Colors dels equips al títol",
+    "circlesOn": "Dos cercles per equip",
+    "circlesOff": "Títol normal",
+    "circlesHint": "Cada equip porta dos cercles de colors al títol, amb els seus (el mateix cercle dues vegades si el club té un sol color)."
   },
   "pos": {
     "PG": "B",

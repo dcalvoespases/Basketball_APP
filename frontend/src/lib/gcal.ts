@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
 
 import type { Match, MatchState } from '@/api/types';
+import { teamCircles } from './teamEmoji';
 
 import {
   authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, EVENTS_URL, parseOptions, redirectUri, REVOKE_URL, TOKEN_URL,
@@ -93,8 +94,8 @@ async function signIn(): Promise<boolean> {
 }
 
 /** What the calendar button needs to know about a game: both the match lists and a team's own calendar give it. */
-export type CalendarGame = { id: number; state: MatchState; start_utc: string | null; time: string | null; home: string | null; away: string | null };
-export const gameOf = (m: Match): CalendarGame => ({ id: m.id, state: m.state, start_utc: m.start_utc, time: m.time, home: m.home.team?.name ?? null, away: m.away.team?.name ?? null });
+export type CalendarGame = { id: number; state: MatchState; start_utc: string | null; time: string | null; home: string | null; away: string | null; homeTag?: string; awayTag?: string };
+export const gameOf = (m: Match): CalendarGame => ({ id: m.id, state: m.state, start_utc: m.start_utc, time: m.time, home: m.home.team?.name ?? null, away: m.away.team?.name ?? null, homeTag: teamCircles(m.home.team), awayTag: teamCircles(m.away.team) });
 
 /** One Google Calendar request with the saved sign-in; a token that expired on the way is renewed once. */
 async function calendarCall(method: string, url: string, body?: unknown) {
@@ -113,7 +114,7 @@ async function remember(added: Record<number, string>) {
 async function addGame(g: CalendarGame): Promise<void> {
   if (!g.start_utc || !g.home || !g.away) throw new Error('no_time');
   const id = eventId(g.id);
-  const body = eventBody(g.home, g.away, g.start_utc, id, await loadEventOptions());
+  const body = eventBody(g.home, g.away, g.start_utc, id, await loadEventOptions(), g.homeTag, g.awayTag);
   let r = await calendarCall('POST', EVENTS_URL, body);
   if (r.status === 409) r = await calendarCall('PATCH', `${EVENTS_URL}/${id}`, body); // already there (or deleted there): update, which also restores it
   if (!r.ok) throw new Error(`calendar_${r.status}`);

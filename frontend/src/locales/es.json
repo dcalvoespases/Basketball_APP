@@ -387,7 +387,11 @@
     "reminderDay": "1 día antes",
     "reminderLine": "Recordatorio: {{when}}",
     "applyNote": "Los partidos nuevos usan estas opciones. En uno que ya está en tu calendario, tócalo y elige Actualizar.",
-    "reset": "Volver a lo predeterminado"
+    "reset": "Volver a lo predeterminado",
+    "circles": "Colores de los equipos en el título",
+    "circlesOn": "Dos círculos por equipo",
+    "circlesOff": "Título normal",
+    "circlesHint": "Cada equipo lleva dos círculos de colores en el título, con los suyos (el mismo círculo dos veces si el club tiene un solo color)."
   },
   "pos": {
     "PG": "B",

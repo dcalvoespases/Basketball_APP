@@ -387,7 +387,11 @@
     "reminderDay": "1 day before",
     "reminderLine": "Reminder: {{when}}",
     "applyNote": "New games use these choices. For a game already in your calendar, tap it and choose Update.",
-    "reset": "Back to the defaults"
+    "reset": "Back to the defaults",
+    "circles": "Team colours in the title",
+    "circlesOn": "Two circles per team",
+    "circlesOff": "Plain title",
+    "circlesHint": "Each team gets two coloured circles in the title, in its own colours (the same circle twice for a one-colour club)."
   },
   "pos": {
     "PG": "PG",
