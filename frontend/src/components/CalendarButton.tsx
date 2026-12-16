@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -29,6 +30,7 @@ export function CalendarButton({ m, wide }: { m: CalendarGame; wide?: boolean })
   const dialog = (
     <ActionDialog visible={ask} title={game} message={t('gcal.added')} onClose={() => setAsk(false)} actions={[
       { label: t('gcal.updateEvent'), tone: 'accent', onPress: () => g.add(m) },
+      { label: t('gcal.customize'), onPress: () => router.push('/calendar-alerts') },
       { label: t('gcal.remove'), tone: 'danger', onPress: () => g.remove(m.id) },
       { label: t('common.cancel'), onPress: () => undefined },
     ]} />

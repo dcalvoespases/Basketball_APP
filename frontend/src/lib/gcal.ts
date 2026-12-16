@@ -10,7 +10,8 @@ import { Alert, Platform } from 'react-native';
 import type { Match, MatchState } from '@/api/types';
 
 import {
-  authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, EVENTS_URL, redirectUri, REVOKE_URL, TOKEN_URL,
+  authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, EVENTS_URL, parseOptions, redirectUri, REVOKE_URL, TOKEN_URL,
+  type EventOptions,
 } from './gcalCore';
 
 /** Google Calendar lives on the phone: the user signs in to Google from the app (PKCE, no client secret), the
@@ -18,7 +19,11 @@ import {
  * The OAuth client id is public by design; it is set at build time (EXPO_PUBLIC_GOOGLE_CLIENT_ID). */
 const CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? ''; // read literally so Expo can inline it
 const PACKAGE = Constants.expoConfig?.android?.package ?? 'com.acbbasketball.app';
-const KEY = 'gcal.account.v1', ADDED = 'gcal.added.v1';
+const KEY = 'gcal.account.v1', ADDED = 'gcal.added.v1', OPTIONS = 'gcal.options.v1';
+
+/** What the user chose for the events (colour, extra information, reminder), saved on this phone. */
+export const loadEventOptions = async (): Promise<EventOptions> => parseOptions(await AsyncStorage.getItem(OPTIONS));
+export const saveEventOptions = (o: EventOptions) => AsyncStorage.setItem(OPTIONS, JSON.stringify(o));
 
 /** Needs a phone build: the web build cannot keep a secret-free Google sign-in. */
 export const gcalAvailable = Platform.OS !== 'web' && !!CLIENT_ID;
@@ -108,7 +113,7 @@ async function remember(added: Record<number, string>) {
 async function addGame(g: CalendarGame): Promise<void> {
   if (!g.start_utc || !g.home || !g.away) throw new Error('no_time');
   const id = eventId(g.id);
-  const body = eventBody(g.home, g.away, g.start_utc, id);
+  const body = eventBody(g.home, g.away, g.start_utc, id, await loadEventOptions());
   let r = await calendarCall('POST', EVENTS_URL, body);
   if (r.status === 409) r = await calendarCall('PATCH', `${EVENTS_URL}/${id}`, body); // already there (or deleted there): update, which also restores it
   if (!r.ok) throw new Error(`calendar_${r.status}`);

@@ -6,9 +6,31 @@ export const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 export const EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 export const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.events';
 
-const TANGERINE = '6'; // Google's event colours have no pale orange; Tangerine is the orange one
 const MATCH_MS = 2.5 * 3_600_000;
-const REMINDER_MINUTES = 30;
+
+/** What the user can change about the events the app creates. */
+export type EventOptions = { note: string; colorId: string; reminder: number | null }; // reminder: minutes before, null = none
+export const DEFAULT_OPTIONS: EventOptions = { note: '', colorId: '6', reminder: 30 }; // Tangerine, the orange one
+
+/** Google Calendar's eleven event colours (a fixed palette: events cannot take any other colour). */
+export const EVENT_COLORS: { id: string; hex: string }[] = [
+  { id: '6', hex: '#ffb878' }, { id: '11', hex: '#dc2127' }, { id: '4', hex: '#ff887c' }, { id: '5', hex: '#fbd75b' },
+  { id: '10', hex: '#51b749' }, { id: '2', hex: '#7ae7bf' }, { id: '7', hex: '#46d6db' }, { id: '9', hex: '#5484ed' },
+  { id: '1', hex: '#a4bdfc' }, { id: '3', hex: '#dbadff' }, { id: '8', hex: '#e1e1e1' },
+];
+export const REMINDER_CHOICES: (number | null)[] = [null, 0, 10, 30, 60, 120, 1440];
+
+/** Saved options as stored (anything malformed falls back to the defaults). */
+export function parseOptions(raw: string | null): EventOptions {
+  try {
+    const o = JSON.parse(raw ?? '{}') as Partial<EventOptions>;
+    return {
+      note: typeof o.note === 'string' ? o.note.slice(0, 500) : DEFAULT_OPTIONS.note,
+      colorId: EVENT_COLORS.some((c) => c.id === o.colorId) ? o.colorId! : DEFAULT_OPTIONS.colorId,
+      reminder: o.reminder === null || (typeof o.reminder === 'number' && REMINDER_CHOICES.includes(o.reminder)) ? o.reminder! : DEFAULT_OPTIONS.reminder,
+    };
+  } catch { return DEFAULT_OPTIONS; }
+}
 
 /** Standard base64 -> the URL-safe form PKCE needs. */
 export const base64Url = (b64: string) => b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -43,11 +65,12 @@ export function emailFromIdToken(idToken: string | undefined): string | null {
 /** One stable id per game, so adding it again updates the same event. Google ids: a-v and 0-9 only. */
 export const eventId = (matchId: number) => `acb${matchId}`;
 
-export function eventBody(home: string, away: string, startUtc: string, id: string) {
+export function eventBody(home: string, away: string, startUtc: string, id: string, o: EventOptions = DEFAULT_OPTIONS) {
   const start = new Date(startUtc);
   return {
-    id, summary: `${home} vs ${away}`, status: 'confirmed', colorId: TANGERINE,
+    id, summary: `${home} vs ${away}`, status: 'confirmed', colorId: o.colorId,
+    ...(o.note.trim() ? { description: o.note.trim() } : {}),
     start: { dateTime: start.toISOString() }, end: { dateTime: new Date(start.getTime() + MATCH_MS).toISOString() },
-    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: REMINDER_MINUTES }] },
+    reminders: { useDefault: false, overrides: o.reminder == null ? [] : [{ method: 'popup', minutes: o.reminder }] },
   };
 }
