@@ -138,13 +138,12 @@ export default function SettingsScreen() {
               </View>
             ))}
           </View>
-          <T v="caption" muted style={{ marginTop: space.sm, paddingHorizontal: space.xs }}>{t('settings.notifServerNote')}</T>
           {permission === 'denied' ? (
             <Pressable accessibilityRole="button" onPress={openSystemSettings} hitSlop={6}>
               <T v="caption" color={colors.accent} style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>{t('settings.push.denied')}</T>
             </Pressable>
-          ) : push ? (
-            <T v="caption" color={push === 'registered' ? colors.positive : colors.textMuted} style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>
+          ) : push && push !== 'registered' ? ( // "active on this device" is not shown: only problems are
+            <T v="caption" muted style={{ marginTop: space.xs, paddingHorizontal: space.xs }}>
               {t(`settings.push.${push}`)}
             </T>
           ) : null}

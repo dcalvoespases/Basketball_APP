@@ -12,7 +12,6 @@ import { PressableScale, Swap } from '@/components/motion';
 import { NextMatchCard } from '@/components/NextMatch';
 import { EventRow, NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { useStatusLine } from '@/components/useStatusLine';
 import { Card, EmptyState, ErrorState, OfflineNotice, Section, Skeleton, SkeletonRows, T, TeamLogo, TeamName, TextTabs } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { buildFeed, type FeedFilter } from '@/lib/feed';
@@ -29,7 +28,6 @@ function TeamHero({ teamId, standings, matches }: { teamId: number; standings: S
   const lang = useLang();
   const router = useRouter();
   const { colors } = useTheme();
-  const line = useStatusLine();
   const s = tableStatus(standings, teamId);
   const row = standings.find((r) => r.team.id === teamId);
   if (!s || !row) return null;
@@ -48,7 +46,6 @@ function TeamHero({ teamId, standings, matches }: { teamId: number; standings: S
           <T v="display" num>{s.wins}-{s.losses}</T>
           <T v="label" color={colors.accent}>#{s.position}</T>
         </View>
-        <T v="caption">{line(s)}</T>
         <FormStrip form={teamForm(matches, teamId)} />
       </View>
     </Card>
