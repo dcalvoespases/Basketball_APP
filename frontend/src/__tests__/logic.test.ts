@@ -1,5 +1,5 @@
 import { LEAGUE_RULES } from '@/config/leagueRules';
-import { authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, redirectUri } from '@/lib/gcalCore';
+import { authUrl, base64Url, codeFromRedirect, DEFAULT_OPTIONS, emailFromIdToken, eventBody, eventId, parseOptions, redirectUri } from '@/lib/gcalCore';
 import { isLiveKey } from '@/api/hooks';
 import { resolveBaseUrl } from '@/api/client';
 import type { ApiEvent, CalendarEntry, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
@@ -366,5 +366,20 @@ describe('team calendar entries as match cards', () => {
     expect([away.home.team?.id, away.home.score, away.away.team?.id, away.away.score]).toEqual([2, 70, 1, 80]);
     const home = matchOfEntry(entry(true, { team: 60, opponent: 65 }), me);
     expect([home.home.team?.id, home.home.score, home.away.score]).toEqual([1, 60, 65]);
+  });
+});
+
+describe('calendar event options', () => {
+  it('uses the saved note, colour and reminder, or no reminder at all', () => {
+    const o = { note: ' Bring the scarf ', colorId: '9', reminder: 60 };
+    const e = eventBody('A', 'B', '2026-12-13T17:00:00Z', 'acb1', o);
+    expect([e.colorId, (e as { description?: string }).description, e.reminders.overrides]).toEqual(['9', 'Bring the scarf', [{ method: 'popup', minutes: 60 }]]);
+    expect(eventBody('A', 'B', '2026-12-13T17:00:00Z', 'acb1', { ...o, reminder: null }).reminders.overrides).toEqual([]);
+    expect('description' in eventBody('A', 'B', '2026-12-13T17:00:00Z', 'acb1')).toBe(false); // no note, no description
+  });
+  it('falls back to the defaults for anything malformed', () => {
+    expect(parseOptions('not json')).toEqual(DEFAULT_OPTIONS);
+    expect(parseOptions(JSON.stringify({ colorId: 'zzz', reminder: 7, note: 5 }))).toEqual(DEFAULT_OPTIONS);
+    expect(parseOptions(JSON.stringify({ colorId: '11', reminder: null, note: 'x' }))).toEqual({ note: 'x', colorId: '11', reminder: null });
   });
 });

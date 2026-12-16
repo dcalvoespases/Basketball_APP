@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Modal, Pressable, Switch, View } from 'react-native';
@@ -77,6 +78,13 @@ function GoogleSection() {
           </Pressable>
         ) : g.isBusy('connect') ? <ActivityIndicator color={colors.accent} /> : <Icon name="chevron" color={colors.textMuted} />}
       </Card>
+      {g.connected ? (
+        <Card onPress={() => router.push('/calendar-alerts')} label={t('gcal.customize')} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 8, marginTop: space.sm }}>
+          <Icon name="sliders" color={colors.accent} />
+          <View style={{ flex: 1 }}><T v="label">{t('gcal.customize')}</T></View>
+          <Icon name="chevron" color={colors.textMuted} />
+        </Card>
+      ) : null}
     </Section>
   );
 }

@@ -78,6 +78,7 @@ function Shell() {
         <Stack.Screen name="team/[id]" options={{ title: '', ...solid }} />
         <Stack.Screen name="player/[id]" options={{ title: '', ...solid }} />
         <Stack.Screen name="match/[id]" options={{ title: '', ...solid }} />
+        <Stack.Screen name="calendar-alerts" options={{ title: t('gcal.customize'), ...solid }} />
         <Stack.Screen name="oauth2redirect" options={{ headerShown: false, animation: 'none' }} />
       </Stack>
       <ChangeVeil />
