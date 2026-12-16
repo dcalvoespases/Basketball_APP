@@ -3,7 +3,7 @@ import type { BottomTabBarProps, BottomTabNavigationOptions } from 'expo-router/
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Easing as RNEasing, StyleSheet, View } from 'react-native';
-import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -11,7 +11,6 @@ import { DUR, EXPO_OUT, PressableScale } from '@/components/motion';
 import { T } from '@/components/ui';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
-import { elevation, radius, touch } from '@/theme/tokens';
 
 const ICONS: Record<string, IconName> = { index: 'bars', today: 'pulse', calendar: 'calendar', news: 'news', settings: 'gear' };
 
@@ -26,25 +25,36 @@ const glide: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> =
 });
 const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: RNEasing.bezier(0.22, 1, 0.36, 1) } } as const;
 
-const PAD = 5, GAP = 2;
+const BAR_H = 62, CIRCLE = 58, RING = 6, LIFT = 18;
 
-/** Floating black pill (in both themes). The lit tab sits on a lighter plate that slides from tab to tab, and
- * the icon and label of each tab fade between dim and lit as it passes, like a scoreboard. */
+// The bar has one colour: black in the dark theme, cream in the light one (a very light bar would vanish against the page).
+const BAR = { dark: '#1A1A1A', light: '#EFE8D6' };
+const DIM = { dark: '#8A8A85', light: '#7B7563' };
+
+/** Fixed bar across the bottom, all in one colour. The selected tab rises in a circle of the bar's colour, ringed with the
+ * page's own colour so the page seems to bite into the bar around it. Changing tab, the circle first sinks, glides along
+ * the bar and rises again (no bounce); the icon of each tab follows it. */
 function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   const n = state.routes.length;
-  const cell = width ? (width - PAD * 2 - GAP * (n - 1)) / n : 0;
+  const cell = width ? width / n : 0;
   const at = useSharedValue(state.index);
-  useEffect(() => { at.value = reduced ? state.index : withTiming(state.index, { duration: DUR.base, easing: EXPO_OUT }); }, [state.index, reduced, at]);
-  const plate = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * (cell + GAP) }] }));
+  const lift = useSharedValue(1);
+  useEffect(() => {
+    if (reduced) { at.value = state.index; return; }
+    at.value = withTiming(state.index, { duration: DUR.slow, easing: EXPO_OUT });
+    lift.value = withSequence(withTiming(0, { duration: DUR.fast, easing: EXPO_OUT }), withTiming(1, { duration: DUR.slow, easing: EXPO_OUT }));
+  }, [state.index, reduced, at, lift]);
+  const bar = BAR[scheme], dim = DIM[scheme];
+  const circle = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * cell + (cell - CIRCLE) / 2 }, { translateY: -LIFT * lift.value }] }));
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 10) + 4 }]}>
-      <View style={[styles.bar, { backgroundColor: colors.surfaceRaised, boxShadow: elevation.raised, borderColor: 'rgba(255,255,255,0.1)' }]}
-        accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {cell > 0 && <Animated.View pointerEvents="none" style={[styles.plate, { width: cell }, plate]} />}
+    <View style={[styles.bar, { backgroundColor: bar, paddingBottom: insets.bottom, borderTopColor: scheme === 'light' ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }]}
+      accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {cell > 0 && <Animated.View pointerEvents="none" style={[styles.circle, { backgroundColor: bar, borderColor: colors.bgBottom }, circle]} />}
+      <View style={styles.row}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const label = descriptors[route.key].options.title ?? route.name;
@@ -55,7 +65,7 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
                 if (!focused && !e.defaultPrevented) { tick(); navigateToTab(route.key); }
               }}
               style={styles.tab}>
-              <TabFace at={at} i={i} icon={ICONS[route.name] ?? 'ball'} label={label} lit={colors.accentFill} />
+              <TabFace at={at} lift={lift} i={i} icon={ICONS[route.name] ?? 'ball'} label={label} lit={colors.accentFill} dim={dim} text={colors.text} />
             </PressableScale>
           );
         })}
@@ -64,27 +74,20 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
   );
 }
 
-/** Icon and label drawn twice (dim and lit) and cross-faded by how close the sliding plate is. */
-function TabFace({ at, i, icon, label, lit }: { at: SharedValue<number>; i: number; icon: IconName; label: string; lit: string }) {
-  const on = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value - i)) }));
-  const off = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.abs(at.value - i)) }));
-  const face = (color: string, text: string) => (
-    <>
-      <Icon name={icon} size={20} color={color} />
-      {/* five tabs: long labels (Classificació) shrink a little instead of being cut */}
-      <T v="tiny" color={text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T>
-    </>
-  );
+/** One tab: its icon rises with the circle when it is the selected one, and fades between dim and lit as the circle passes. */
+function TabFace({ at, lift, i, icon, label, lit, dim, text }: { at: SharedValue<number>; lift: SharedValue<number>; i: number; icon: IconName; label: string; lit: string; dim: string; text: string }) {
+  const near = (v: number) => Math.max(0, 1 - Math.abs(v - i));
+  const on = useAnimatedStyle(() => ({ opacity: near(at.value), transform: [{ translateY: -LIFT * near(at.value) * lift.value }] }));
+  const off = useAnimatedStyle(() => ({ opacity: 1 - near(at.value) }));
+  const labelColor = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * near(at.value) }));
   return (
     <View style={styles.face}>
-      <Animated.View style={[styles.layer, off]}>{face(DIM, DIM)}</Animated.View>
-      <Animated.View style={[styles.layer, StyleSheet.absoluteFill, on]}>{face(lit, LIT_TEXT)}</Animated.View>
+      <Animated.View style={[styles.icon, off]}><Icon name={icon} size={22} color={dim} /></Animated.View>
+      <Animated.View style={[styles.icon, on, { position: 'absolute', top: 0 }]}><Icon name={icon} size={22} color={lit} /></Animated.View>
+      <Animated.View style={labelColor}><T v="tiny" color={text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T></Animated.View>
     </View>
   );
 }
-
-const DIM = '#8A8A85'; // inactive icons and labels on the always-dark bar
-const LIT_TEXT = '#F5F5F2';
 
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -104,10 +107,10 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  bar: { flexDirection: 'row', width: '92%', maxWidth: 480, padding: PAD, gap: GAP, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
-  plate: { position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.14)' },
-  tab: { flex: 1, minHeight: touch + 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  face: { alignItems: 'center', justifyContent: 'center' },
-  layer: { alignItems: 'center', justifyContent: 'center', gap: 3 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', height: BAR_H },
+  circle: { position: 'absolute', top: -CIRCLE / 2 + 12, left: 0, width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, borderWidth: RING },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  face: { alignItems: 'center', justifyContent: 'flex-end', height: BAR_H - 12, gap: 4 },
+  icon: { alignItems: 'center', justifyContent: 'center', height: 24 },
 });

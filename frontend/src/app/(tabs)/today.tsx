@@ -12,7 +12,7 @@ import { PressableScale, Swap } from '@/components/motion';
 import { NextMatchCard } from '@/components/NextMatch';
 import { EventRow, NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { Card, EmptyState, ErrorState, OfflineNotice, Section, Skeleton, SkeletonRows, T, TeamLogo, TeamName, TextTabs } from '@/components/ui';
+import { Card, EmptyState, ErrorState, OfflineNotice, Section, Skeleton, SkeletonRows, T, Segmented, TeamLogo, TeamName } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { buildFeed, type FeedFilter } from '@/lib/feed';
 import { formatDate, formatNumber, madridToday } from '@/lib/format';
@@ -145,7 +145,7 @@ export default function TodayScreen() {
             <T v="label" color={colors.accent}>{t('common.viewAll')}</T>
           </PressableScale>
         )}>
-          <TextTabs<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`news.${f}`) }))} />
+          <Segmented<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`news.${f}`) }))} />
           {feed.length === 0 && (news.isPending || events.isPending) ? <SkeletonRows n={4} height={72} />
             : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
             : <Swap k={filter} style={{ gap: space.sm, marginTop: space.xs }}>{feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}</Swap>}
