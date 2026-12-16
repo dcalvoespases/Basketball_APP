@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Linking, StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { TODO_MARKER } from '@/api/types';
@@ -89,26 +89,6 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
 }
 
 /** Quiet text tabs (the news feed filters): lower-case words, the active one in full colour with an orange dot. */
-export function TextTabs<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
-  const { colors } = useTheme();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: space.xs, paddingVertical: space.xs }}>
-      {options.map((o) => {
-        const active = o.key === value;
-        return (
-          <PressableScale key={o.key} accessibilityRole="tab" accessibilityState={{ selected: active }} scaleTo={0.95} hitSlop={{ top: 4, bottom: 4 }}
-            onPress={() => { if (!active) { tick(); onChange(o.key); } }}
-            style={{ minHeight: touch - 8, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {active ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accentFill }} /> : null}
-            <T v="label" color={active ? colors.text : colors.textMuted} style={{ textTransform: 'lowercase' }}>{o.label}</T>
-          </PressableScale>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
-/** Segmented control with a sliding indicator. */
 export function Segmented<K extends string>({ options, value, onChange }: {
   options: { key: K; label: string }[]; value: K; onChange: (k: K) => void;
 }) {
@@ -118,8 +98,14 @@ export function Segmented<K extends string>({ options, value, onChange }: {
   const index = Math.max(0, options.findIndex((o) => o.key === value));
   const cell = width ? (width - 6) / options.length : 0;
   const x = useSharedValue(0);
-  useEffect(() => { x.value = reduced ? index * cell : withTiming(index * cell, { duration: DUR.base, easing: EXPO_OUT }); }, [index, cell, reduced, x]);
-  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const stretch = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) { x.value = index * cell; return; }
+    x.value = withTiming(index * cell, { duration: DUR.base, easing: EXPO_OUT });
+    // the plate stretches while it travels and settles back: a liquid feel, no bounce
+    stretch.value = withSequence(withTiming(1, { duration: DUR.fast / 2, easing: EXPO_OUT }), withTiming(0, { duration: DUR.slow, easing: EXPO_OUT }));
+  }, [index, cell, reduced, x, stretch]);
+  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { scaleX: 1 + 0.16 * stretch.value }, { scaleY: 1 - 0.06 * stretch.value }] }));
   return (
     <View style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {cell > 0 && (
@@ -130,7 +116,7 @@ export function Segmented<K extends string>({ options, value, onChange }: {
         return (
           <PressableScale key={o.key} accessibilityRole="tab" accessibilityState={{ selected: active }} scaleTo={0.96}
             onPress={() => { if (!active) { tick(); onChange(o.key); } }} style={styles.segment}>
-            <T v="label" color={active ? colors.text : colors.textMuted}>{o.label}</T>
+            <T v="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} color={active ? colors.text : colors.textMuted}>{o.label}</T>
           </PressableScale>
         );
       })}

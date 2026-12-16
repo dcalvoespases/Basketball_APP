@@ -7,7 +7,7 @@ import { useNews } from '@/api/hooks';
 import { enter, Swap } from '@/components/motion';
 import { NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
-import { EmptyState, ErrorState, OfflineNotice, SkeletonRows, TextTabs } from '@/components/ui';
+import { EmptyState, ErrorState, OfflineNotice, Segmented, SkeletonRows } from '@/components/ui';
 import { space } from '@/theme/tokens';
 
 const CATS = ['all', 'transfer', 'injury', 'general'] as const; // the Today feed filters use the same list
@@ -25,7 +25,7 @@ export default function NewsScreen() {
     <View style={{ flex: 1 }}>
       <TabHeader title={t('news.title')} subtitle={t('news.subtitle', { n: news.data?.length ?? 0 })} refresh={refresh} />
       <Page refresh={refresh}>
-        <TextTabs<Cat> value={cat} onChange={setCat} options={CATS.map((c) => ({ key: c, label: t(`news.${c}`) }))} />
+        <Segmented<Cat> value={cat} onChange={setCat} options={CATS.map((c) => ({ key: c, label: t(`news.${c}`) }))} />
         {news.isPending ? <SkeletonRows n={5} height={92} />
           : !news.data ? <ErrorState onRetry={() => news.refetch()} />
           : !items.length ? <EmptyState text={t('news.empty')} />
