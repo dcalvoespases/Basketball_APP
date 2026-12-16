@@ -6,6 +6,7 @@ import { useMatch } from '@/api/hooks';
 import type { BoxPlayer, BoxSide, BoxTotals, MatchDetail, TeamBrief } from '@/api/types';
 import { MatchPreview, StatRows } from '@/components/MatchPreview';
 import { useMatchStatus } from '@/components/MatchViews';
+import { LiveCourt } from '@/components/LiveCourt';
 import { PressableScale, Swap } from '@/components/motion';
 import { Frame, Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { TeamLink } from '@/components/TeamLink';
@@ -14,7 +15,7 @@ import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 
 // Home on the left and away on the right everywhere on this screen; the order tells which is which.
 
@@ -84,7 +85,8 @@ const NAME_W = 140;
 const ROW_H = 34;
 
 /** Finished game: one team's players who played, a fixed name column and the stats scrolling sideways. */
-function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
+/** `live`: the players on court are marked in orange and a player with five fouls (out of the game) in red. */
+function BoxTable({ side, team, live }: { side: BoxSide; team: TeamBrief | null; live?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -101,6 +103,10 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
     [t('stat.val'), 40, (p) => String(p.rating ?? 0)],
   ];
   const line = { height: ROW_H, alignItems: 'center' as const, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border };
+  const tone = (p: BoxPlayer) => (!live ? null : p.fouls >= 5 ? 'out' : p.on_court ? 'court' : null);
+  // a row tinted orange for a player on court, red for one with five fouls (out of the game); chosen over an outline, a ring
+  // on the picture and a side bar because the whole row reads at a glance
+  const mark = (p: BoxPlayer) => { const k = tone(p); return k ? { backgroundColor: k === 'out' ? colors.negativeBg : colors.accentSoft } : null; };
   return (
     <Card style={{ paddingHorizontal: space.md, paddingVertical: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm }}>
@@ -113,7 +119,7 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
           <View style={{ height: 24 }} />
           {list.map((p) => (
             <PressableScale key={p.player_id} scaleTo={0.98} accessibilityRole="link" accessibilityLabel={p.name ?? ''}
-              onPress={() => router.push(`/player/${p.player_id}`)} style={[line, { flexDirection: 'row' }]}>
+              onPress={() => router.push(`/player/${p.player_id}`)} style={[line, { flexDirection: 'row' }, mark(p)]}>
               <PlayerTag name={p.name} number={p.number} photo={p.photo} size={24} bold={p.started} />
             </PressableScale>
           ))}
@@ -124,7 +130,7 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
               {cols.map(([label, w]) => <T key={label} v="tiny" muted style={{ width: w, textAlign: 'center' }}>{label}</T>)}
             </View>
             {list.map((p) => (
-              <View key={p.player_id} style={[line, { flexDirection: 'row' }]}>
+              <View key={p.player_id} style={[line, { flexDirection: 'row' }, mark(p)]}>
                 {cols.map(([label, w, value, color]) => (
                   <T key={label} v="caption" num color={color?.(p)} style={{ width: w, textAlign: 'center', fontSize: 12 }}>{value(p)}</T>
                 ))}
@@ -138,53 +144,11 @@ function BoxTable({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
   );
 }
 
-function PlayerLine({ p, dim, note }: { p: { player_id: number; name: string | null; number: string | null; photo: string | null }; dim?: boolean; note?: string }) {
-  const router = useRouter();
-  const { colors } = useTheme();
-  return (
-    <PressableScale scaleTo={0.98} accessibilityRole="link" accessibilityLabel={p.name ?? ''} onPress={() => router.push(`/player/${p.player_id}`)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <View style={{ flex: 1 }}><PlayerTag name={p.name} number={p.number} photo={p.photo} size={24} muted={dim} /></View>
-      {note ? <T v="tiny" num color={dim ? colors.textMuted : colors.text}>{note}</T> : null}
-    </PressableScale>
-  );
-}
-
-/** One team's column: the five on court, then the rest of the dressed players, then the ones not dressed. */
-function Column({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const pts = (p: BoxPlayer) => `${p.points}`;
-  const head = (text: string) => <T v="tiny" muted style={{ marginTop: space.md, marginBottom: 2 }}>{text}</T>;
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: space.md }}>
-        <TeamLogo uri={team?.logo} size={22} />
-        <View style={{ flex: 1, flexDirection: 'row' }}><TeamName team={team} /></View>
-        <T v="tiny" muted>{t('live.pts')}</T>
-      </View>
-      {side.on_court.length ? <>
-        {head(t('live.onCourt'))}
-        <View style={{ backgroundColor: colors.accentSoft, borderRadius: radius.sm, paddingHorizontal: 4 }}>
-          {side.on_court.map((p) => <PlayerLine key={p.player_id} p={p} note={pts(p)} />)}
-        </View>
-      </> : null}
-      {head(side.on_court.length ? t('live.bench') : t('live.players'))}
-      {side.bench.map((p) => <PlayerLine key={p.player_id} p={p} note={pts(p)} dim={side.on_court.length > 0 && !p.minutes} />)}
-      {side.not_playing.length ? <>
-        {head(t('live.notPlaying'))}
-        {side.not_playing.map((p) => <PlayerLine key={p.player_id} p={p} dim note={p.status?.state === 'injured' ? t('live.injured') : undefined} />)}
-      </> : null}
-    </View>
-  );
-}
-
 /** One game. Before it: kick-off time and a preview. Live: team stats and who is on court for each side.
  * Finished: final score, team stats and every player's line. */
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const q = useMatch(Number(id));
   const refresh = useRefresh([q.refetch]);
   const m = q.data;
@@ -211,13 +175,12 @@ export default function MatchScreen() {
               </View>
             </Section>
           ) : <Section title={t('live.players')}>
-            <Card style={{ paddingTop: 0 }}>
-              <View style={{ flexDirection: 'row', gap: space.md }}>
-                <Column side={b.home} team={m.home.team} />
-                <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
-                <Column side={b.away} team={m.away.team} />
-              </View>
-            </Card>
+            <View style={{ gap: space.md }}>
+              {b.home.on_court.length ? <LiveCourt side={b.home} team={m.home.team} /> : null}
+              <BoxTable side={b.home} team={m.home.team} live />
+              {b.away.on_court.length ? <LiveCourt side={b.away} team={m.away.team} /> : null}
+              <BoxTable side={b.away} team={m.away.team} live />
+            </View>
           </Section>}
         </>}
         <OfflineNotice offline={q.isError} />
