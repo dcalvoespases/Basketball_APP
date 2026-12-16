@@ -26,7 +26,7 @@ function DayRing({ stats, size = 26 }: { stats?: DayStats; size?: number }) {
   const done = stats.finished / stats.total, live = (stats.finished + stats.live) / stats.total;
   return (
     <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-      <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.track} strokeWidth={4} fill="none" />
+      <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.textMuted} strokeOpacity={0.55} strokeWidth={4} fill="none" />
       {live > done ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.live} strokeWidth={4} fill="none" strokeDasharray={`${len * live} ${len}`} strokeLinecap="round" /> : null}
       {done > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.accentFill} strokeWidth={4} fill="none" strokeDasharray={`${len * done} ${len}`} strokeLinecap="round" /> : null}
     </Svg>

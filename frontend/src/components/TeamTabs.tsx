@@ -98,7 +98,7 @@ function MatchList({ team, which }: { team: TeamBrief; which: 'upcoming' | 'play
 export const CalendarTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="upcoming" />;
 export const GamesTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="played" />;
 
-const AVATAR = 38, NAME_W = 96;
+const AVATAR = 38, NAME_W = 90, NUM_W = 22;
 const statCols = { flex: 1, maxWidth: 210, flexDirection: 'row', justifyContent: 'space-between' } as const;
 
 /** Column guide on top of a roster list: the rows below carry only the numbers. */
@@ -108,7 +108,7 @@ function RosterHeader() {
   const label = (text: string) => <T v="tiny" muted style={{ minWidth: 33, textAlign: 'center' }}>{text}</T>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 30, paddingHorizontal: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <T v="tiny" muted style={{ width: AVATAR + space.sm + NAME_W }}>{t('team.player')}</T>
+      <T v="tiny" muted style={{ width: NUM_W + AVATAR + space.sm * 2 + NAME_W }}>{t('team.player')}</T>
       <View style={statCols}>{label(t('team.pts'))}{label(t('team.reb'))}{label(t('team.ast'))}{label(t('standings.plusMinus'))}</View>
     </View>
   );
@@ -127,11 +127,11 @@ function RosterRow({ p, onPress, last, note, noteColor }: { p: RosterPlayer; onP
   return (
     <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+      <T v="label" num muted style={{ width: NUM_W, textAlign: 'center' }}>{p.number ?? '–'}</T>
       <Avatar uri={p.photo} name={p.name} size={AVATAR} />
       <View style={{ width: NAME_W, gap: 2 }}>
         <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{initialName(p.name, p.first_name)}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T v="tiny" muted num>#{p.number ?? '–'}</T>
           {p.position.code ? <T v="tiny" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
           {/* a small red cross, not a word: it always fits beside the number and the position, whatever the name */}
           {p.status?.state === 'injured' ? (
