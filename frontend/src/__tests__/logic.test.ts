@@ -2,7 +2,7 @@ import { LEAGUE_RULES } from '@/config/leagueRules';
 import { authUrl, base64Url, codeFromRedirect, emailFromIdToken, eventBody, eventId, redirectUri } from '@/lib/gcalCore';
 import { isLiveKey } from '@/api/hooks';
 import { resolveBaseUrl } from '@/api/client';
-import type { ApiEvent, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
+import type { ApiEvent, CalendarEntry, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
 import { standingZones } from '@/lib/zones';
 import { mix, plusMinusColor, readableOn, signed, volumeColor, zoneColor } from '@/lib/colors';
 import { fromSvg, toSvg, zoneAt } from '@/lib/court';
@@ -10,7 +10,7 @@ import { buildFeed } from '@/lib/feed';
 import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, initialName, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
 import { enabledTypes, notificationTarget, wantsPush } from '@/lib/push';
-import { groupByRound, headToHead, leaders, liveEnded, liveOrToday, nextMatchOf, teamForm, withLive } from '@/lib/matches';
+import { groupByRound, headToHead, leaders, liveEnded, liveOrToday, matchOfEntry, nextMatchOf, teamForm, withLive } from '@/lib/matches';
 import { addDays, addMonths, defaultDay, matchDays, monthGrid, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
 import { fg2Pct, fgPct } from '@/lib/stats';
 import { parsePrefs, DEFAULT_PREFS } from '@/state/prefs';
@@ -355,5 +355,16 @@ describe('google calendar (on the phone)', () => {
     expect(e.end.dateTime).toBe('2026-12-13T19:30:00.000Z');
     expect(e.colorId).toBe('6');
     expect(e.reminders.overrides).toEqual([{ method: 'popup', minutes: 30 }]);
+  });
+});
+
+describe('team calendar entries as match cards', () => {
+  const me = { id: 1, name: 'Mine' } as TeamBrief, them = { id: 2, name: 'Theirs' } as TeamBrief;
+  const entry = (is_home: boolean, score: CalendarEntry['score']) => ({ match_id: 9, round: 3, date: '2026-12-01', time: '18:00', start_utc: null, is_home, opponent: them, score, state: 'finished', status_label: '', result: null }) as CalendarEntry;
+  it('puts the home team first and the right score on each side', () => {
+    const away = matchOfEntry(entry(false, { team: 80, opponent: 70 }), me);
+    expect([away.home.team?.id, away.home.score, away.away.team?.id, away.away.score]).toEqual([2, 70, 1, 80]);
+    const home = matchOfEntry(entry(true, { team: 60, opponent: 65 }), me);
+    expect([home.home.team?.id, home.home.score, home.away.score]).toEqual([1, 60, 65]);
   });
 });

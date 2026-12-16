@@ -1,27 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useCalendar, useFormerPlayers, useRoster, useTeamNews } from '@/api/hooks';
-import type { CalendarEntry, FormerPlayer, RosterPlayer, TeamBrief } from '@/api/types';
-import { formatDate, formatNumber, initialName } from '@/lib/format';
+import type { FormerPlayer, RosterPlayer, TeamBrief } from '@/api/types';
+import { formatNumber, initialName } from '@/lib/format';
+import { matchOfEntry } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
-import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
+import { plusMinusColor, signed } from '@/lib/colors';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
 import { PressableScale } from './motion';
 import { NewsRow } from './NewsViews';
 import { bouncy, Page, Pullable, useRefresh } from './Screen';
-import { TeamLink } from './TeamLink';
-import { CalendarButton } from './CalendarButton';
+import { MatchCard } from './MatchViews';
 import { Icon } from './Icon';
-import { Avatar, EmptyState, ErrorState, LiveDot, OfflineNotice, ResultBadge, SkeletonRows, T, TeamLogo, TeamName } from './ui';
+import { Avatar, EmptyState, ErrorState, OfflineNotice, SkeletonRows, T } from './ui';
 
-const ROW_H = 80;
 
 /** Refreshes everything shown for one team (header data, calendar, roster, news); only mounted queries refetch. */
 export function useTeamRefresh(teamId: number) {
@@ -29,50 +28,6 @@ export function useTeamRefresh(teamId: number) {
   return useRefresh([() => qc.refetchQueries({ queryKey: ['team', teamId], type: 'active' })]);
 }
 
-function TeamLine({ team, score, color, me }: { team: TeamBrief | null; score: number | null; color: string; me: TeamBrief }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <TeamLink team={team} disabled={team?.id === me.id} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <TeamLogo uri={team?.logo} size={24} />
-        <TeamName team={team} style={{ fontWeight: team?.id === me.id ? '800' : '500' }} />
-      </TeamLink>
-      <T v="heading" num color={color} style={{ minWidth: 28, textAlign: 'right' }}>{score ?? ''}</T>
-    </View>
-  );
-}
-
-function CalendarRow({ e, me }: { e: CalendarEntry; me: TeamBrief }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const { colors } = useTheme();
-  const home = e.is_home ? me : e.opponent;
-  const away = e.is_home ? e.opponent : me;
-  const homeScore = e.score ? (e.is_home ? e.score.team : e.score.opponent) : null;
-  const awayScore = e.score ? (e.is_home ? e.score.opponent : e.score.team) : null;
-  const [hc, ac] = scoreColors(homeScore, awayScore, colors);
-  return (
-    <View style={{ height: ROW_H, paddingVertical: 4 }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingLeft: space.md }}>
-      {/* the calendar button sits beside the pressable part, not inside it: no button within a button on web */}
-      <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${e.match_id}`)}
-        accessibilityLabel={`${home?.name} ${homeScore ?? ''} ${away?.name} ${awayScore ?? ''}`}
-        style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.md }}>
-        <View style={{ width: 92 }}>
-          <T v="tiny" muted numberOfLines={1}>{formatDate(e.date, lang, { day: undefined, month: undefined })}</T>
-          <T v="label" num numberOfLines={1}>{formatDate(e.date, lang, { weekday: undefined })}</T>
-          {e.state === 'live' ? <LiveDot label={t('info.live')} />
-            : <T v="caption" num muted>{e.state === 'unscheduled' || !e.time ? t('common.tbc') : e.time}</T>}
-        </View>
-        <View style={{ flex: 1, gap: 6 }}><TeamLine team={home} score={homeScore} color={hc} me={me} /><TeamLine team={away} score={awayScore} color={ac} me={me} /></View>
-        {e.result ? <ResultBadge result={e.result} /> : null}
-      </PressableScale>
-      <CalendarButton m={{ id: e.match_id, state: e.state, start_utc: e.start_utc, time: e.time, home: home?.name ?? null, away: away?.name ?? null }} />
-      </View>
-    </View>
-  );
-}
-
-/** The team's games as rows: "upcoming" (soonest first) for the Calendar tab, "played" (latest first) for Games. */
 function MatchList({ team, which }: { team: TeamBrief; which: 'upcoming' | 'played' }) {
   const { t } = useTranslation();
   const cal = useCalendar(team.id);
@@ -88,10 +43,10 @@ function MatchList({ team, which }: { team: TeamBrief; which: 'upcoming' | 'play
   return (
     <Pullable refresh={refresh}><FlatList {...bouncy} data={items} keyExtractor={(e) => String(e.match_id)}
       onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
-      getItemLayout={(_, index) => ({ length: ROW_H, offset: ROW_H * index, index })}
+      ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
       contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl }}
       ListFooterComponent={<OfflineNotice offline={cal.isError} />}
-      renderItem={({ item }) => <CalendarRow e={item} me={team} />} /></Pullable>
+      renderItem={({ item }) => <MatchCard m={matchOfEntry(item, team)} teamId={team.id} />} /></Pullable>
   );
 }
 
