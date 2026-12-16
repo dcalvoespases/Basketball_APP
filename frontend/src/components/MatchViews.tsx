@@ -15,7 +15,7 @@ import { usePrefetchMatch } from '@/api/hooks';
 import { gameOf } from '@/lib/gcal';
 import { CalendarButton } from './CalendarButton';
 import { PressableScale } from './motion';
-import { Card, LiveDot, T, TeamLogo } from './ui';
+import { Card, LiveDot, ResultBadge, T, TeamLogo } from './ui';
 
 /** Status of a match: time, live quarter or the final label. */
 export function useMatchStatus() {
@@ -36,23 +36,26 @@ export function useMatchStatus() {
 const winner = (m: Match): 'home' | 'away' | null =>
   m.state !== 'finished' || m.home.score == null || m.away.score == null || m.home.score === m.away.score ? null : m.home.score > m.away.score ? 'home' : 'away';
 
-/** One side of a match: logo, full name and score; a finished loser is dimmed. Home is always the first line. */
+/** One side of a match: logo, full name and score; a finished loser is dimmed. Home is always the first line.
+ * Only the crest and the name open the team; the rest of the row opens the game. */
 function TeamLine({ team, score, scoreColor, win, dim, mine }: { team: TeamBrief | null; score: number | null; scoreColor: string; win: boolean; dim: boolean; mine: boolean }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32 }}>
-      <TeamLink team={team} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <TeamLogo uri={team?.logo} size={26} />
-        {/* no ellipsis: a long name takes a second line */}
-        <T v="label" muted={dim} style={{ flexShrink: 1, fontWeight: win || mine ? '700' : '500' }}>{team?.short_name ?? '—'}</T>
-        {mine ? <Icon name="star" size={13} color={colors.accentFill} filled /> : null}
-      </TeamLink>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 }}>
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <TeamLink team={team} style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <TeamLogo uri={team?.logo} size={26} />
+          {/* no ellipsis: a long name takes a second line */}
+          <T v="label" muted={dim} style={{ flexShrink: 1, fontWeight: win || mine ? '700' : '500' }}>{team?.short_name ?? '—'}</T>
+          {mine ? <Icon name="star" size={13} color={colors.accentFill} filled /> : null}
+        </TeamLink>
+      </View>
       <T v="heading" num color={scoreColor} style={{ minWidth: 34, textAlign: 'right' }}>{score ?? ''}</T>
     </View>
   );
 }
 
-/** Bar across the top of a match card: kick-off time, the live quarter or "Final", and the date when asked. */
+/** Bar across the top of a match card: kick-off time, the live quarter, or "Final" with the day it was played. */
 function TimeBar({ m, date }: { m: Match; date?: string }) {
   const s = useMatchStatus()(m);
   const { t } = useTranslation();
@@ -66,7 +69,10 @@ function TimeBar({ m, date }: { m: Match; date?: string }) {
   );
 }
 
-export function MatchCard({ m, highlightTeam, width, showDate }: { m: Match; highlightTeam?: number | null; width?: number; showDate?: boolean }) {
+/** The one match card of the app (the Standings strip's style): time bar on top, the two teams on the left with
+ * the score on the right, home first. With `teamId` (a team's own lists) a finished game shows that team's W or L
+ * where an upcoming game has the calendar button. */
+export function MatchCard({ m, highlightTeam, width, showDate, teamId }: { m: Match; highlightTeam?: number | null; width?: number; showDate?: boolean; teamId?: number }) {
   const lang = useLang();
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -79,22 +85,24 @@ export function MatchCard({ m, highlightTeam, width, showDate }: { m: Match; hig
   const warm = () => prefetch(m.id, m.state === 'finished');
   const open = () => router.push(`/match/${m.id}`);
   const label = `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}`;
+  const day = m.date && (m.state === 'finished' || showDate)
+    ? `${formatDate(m.date, lang)}${showDate && m.state !== 'finished' ? ` · ${t('common.roundShort', { n: m.round })}` : ''}` : undefined;
+  const result = teamId != null && w ? ((w === 'home') === (m.home.team?.id === teamId) ? 'W' : 'L') : null;
   return (
     <Card hero={hero} style={{ width, padding: 0, overflow: 'hidden' }}>
-      {/* the time as a bar across the top; the calendar button sits beside the pressable part (no button within a button on web) */}
+      {/* the time as a bar across the top; the button on its right sits beside the pressable part (no button within a button on web) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: status.live ? colors.accentSoft : colors.surfaceAlt }}>
         <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={open} onPressIn={warm} accessibilityLabel={label}
-          style={{ flex: 1, minHeight: 40, justifyContent: 'center', paddingHorizontal: space.md }}>
-          <TimeBar m={m} date={showDate && m.date ? `${formatDate(m.date, lang)} · ${t('common.roundShort', { n: m.round })}` : undefined} />
+          style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
+          <TimeBar m={m} date={day} />
         </PressableScale>
-        <CalendarButton m={gameOf(m)} />
+        {m.state === 'finished' ? (result ? <View style={{ marginRight: space.md }}><ResultBadge result={result} size={28} /></View> : null) : <CalendarButton m={gameOf(m)} />}
       </View>
       <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={open} onPressIn={warm} accessibilityLabel={label}
-        style={{ paddingHorizontal: space.md, paddingVertical: space.sm, gap: 2 }}>
+        style={{ paddingHorizontal: space.md, paddingVertical: space.md, gap: 2 }}>
         <TeamLine team={m.home.team} score={m.home.score} scoreColor={hc} win={w === 'home'} dim={w === 'away'} mine={mine(m.home.team?.id)} />
         <TeamLine team={m.away.team} score={m.away.score} scoreColor={ac} win={w === 'away'} dim={w === 'home'} mine={mine(m.away.team?.id)} />
       </PressableScale>
     </Card>
   );
 }
-

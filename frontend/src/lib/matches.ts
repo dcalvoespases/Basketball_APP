@@ -1,4 +1,4 @@
-import type { Match, RosterPlayer, Stats } from '@/api/types';
+import type { CalendarEntry, Match, RosterPlayer, Stats, TeamBrief } from '@/api/types';
 
 const finished = (m: Match) => m.state === 'finished' && m.home.score != null && m.away.score != null;
 const byStart = (a: Match, b: Match) => (a.start_utc ?? '').localeCompare(b.start_utc ?? '') || a.id - b.id;
@@ -45,6 +45,17 @@ export function groupByRound(matches: Match[]): RoundGroup[] {
     else out.push({ round: m.round, matches: [m] });
   }
   return out;
+}
+
+/** A team's calendar entry as the match it is, so the same card can draw it (the home team always first). */
+export function matchOfEntry(e: CalendarEntry, me: TeamBrief): Match {
+  const mine = e.score ? e.score.team : null, theirs = e.score ? e.score.opponent : null;
+  return {
+    id: e.match_id, round: e.round, start_utc: e.start_utc, date: e.date, time: e.time, status: e.state, state: e.state,
+    status_label: e.status_label, quarter: null, time_left: null, quarter_scores: [],
+    home: { team: e.is_home ? me : e.opponent, score: e.is_home ? mine : theirs },
+    away: { team: e.is_home ? e.opponent : me, score: e.is_home ? theirs : mine },
+  };
 }
 
 export type LeaderStat = 'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'plus_minus';
