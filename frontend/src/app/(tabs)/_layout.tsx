@@ -1,10 +1,11 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps, BottomTabNavigationOptions } from 'expo-router/tabs';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Easing as RNEasing, StyleSheet, View } from 'react-native';
-import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { Easing as RNEasing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { DUR, EXPO_OUT, PressableScale } from '@/components/motion';
@@ -25,67 +26,93 @@ const glide: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> =
 });
 const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: RNEasing.bezier(0.22, 1, 0.36, 1) } } as const;
 
-const BAR_H = 62, CIRCLE = 58, RING = 6, LIFT = 18;
+// Geometry of the floating bar (px). The bar is a rounded bar; a "bump" rises from its top edge above the selected tab,
+// and a circle with a soft halo sits on the bump. Bump and circle slide along when the tab changes.
+const H = 56, EXTRA = 38, PADX = 42, BW = 52, BH = 26, CIRCLE = 44, HALO = CIRCLE + 8;
+const RISE = 10; // the circle's centre sits this far above the bar's top edge, so the bump shows as a cradle under it
 
-// The bar has one colour: black in the dark theme, cream in the light one (a very light bar would vanish against the page).
-const BAR = { dark: '#1A1A1A', light: '#EFE8D6' };
-const DIM = { dark: '#8A8A85', light: '#7B7563' };
+const BAR = { dark: '#1C1C1C', light: '#FFFFFF' };
+const LINE = { dark: 'rgba(255,255,255,0.10)', light: 'rgba(0,0,0,0.14)' };
+const DIM = { dark: '#8A8A85', light: '#77776F' };
+const SHADOW = { dark: '0 8px 24px rgba(0,0,0,0.55)', light: '0 8px 24px rgba(20,20,20,0.12)' };
 
-/** Fixed bar across the bottom, all in one colour. The selected tab rises in a circle of the bar's colour, ringed with the
- * page's own colour so the page seems to bite into the bar around it. Changing tab, the circle first sinks, glides along
- * the bar and rises again (no bounce); the icon of each tab follows it. */
+// The bump: a smooth hill (a fixed shape) that overlaps the bar's top edge by 2 px so both read as one piece.
+const HILL = `C${0.5 * BW} ${BH} ${0.5 * BW} 0 ${BW} 0C${1.5 * BW} 0 ${1.5 * BW} ${BH} ${2 * BW} ${BH}`;
+const HILL_FILL = `M0 ${BH + 2}L0 ${BH}${HILL}L${2 * BW} ${BH + 2}Z`;
+const HILL_EDGE = `M0 ${BH}${HILL}`;
+
+/** Floating bar. The selected tab has a bump above it and a circle on the bump; changing tab, the bump and the circle glide
+ * along the bar to the new one (ease-out, no bounce) while the icons cross-fade between the circle and the bar. */
 function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const [width, setWidth] = useState(0);
+  const { width: screen } = useWindowDimensions();
   const n = state.routes.length;
-  const cell = width ? width / n : 0;
+  const W = Math.min(screen - 24, 440);
+  const cell = (W - 2 * PADX) / n;
   const at = useSharedValue(state.index);
-  const lift = useSharedValue(1);
   useEffect(() => {
-    if (reduced) { at.value = state.index; return; }
-    at.value = withTiming(state.index, { duration: DUR.slow, easing: EXPO_OUT });
-    lift.value = withSequence(withTiming(0, { duration: DUR.fast, easing: EXPO_OUT }), withTiming(1, { duration: DUR.slow, easing: EXPO_OUT }));
-  }, [state.index, reduced, at, lift]);
-  const bar = BAR[scheme], dim = DIM[scheme];
-  const circle = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * cell + (cell - CIRCLE) / 2 }, { translateY: -LIFT * lift.value }] }));
+    at.value = reduced ? state.index : withTiming(state.index, { duration: DUR.slow, easing: EXPO_OUT });
+  }, [state.index, reduced, at]);
+  const bar = BAR[scheme], line = LINE[scheme];
+  // only numbers and shared values inside these: the UI thread cannot call ordinary functions
+  const bump = useAnimatedStyle(() => ({ transform: [{ translateX: PADX + (at.value + 0.5) * cell - BW }] }));
+  const ring = useAnimatedStyle(() => ({ transform: [{ translateX: PADX + (at.value + 0.5) * cell - HALO / 2 }] }));
   return (
-    <View style={[styles.bar, { backgroundColor: bar, paddingBottom: insets.bottom, borderTopColor: scheme === 'light' ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }]}
-      accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {cell > 0 && <Animated.View pointerEvents="none" style={[styles.circle, { backgroundColor: bar, borderColor: colors.bgBottom }, circle]} />}
-      <View style={styles.row}>
-        {state.routes.map((route, i) => {
-          const focused = state.index === i;
-          const label = descriptors[route.key].options.title ?? route.name;
-          return (
-            <PressableScale key={route.key} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} scaleTo={0.92}
-              onPress={() => {
-                const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !e.defaultPrevented) { tick(); navigateToTab(route.key); }
-              }}
-              style={styles.tab}>
-              <TabFace at={at} lift={lift} i={i} icon={ICONS[route.name] ?? 'ball'} label={label} lit={colors.accentFill} dim={dim} text={colors.text} />
-            </PressableScale>
-          );
-        })}
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 10) + 4 }]}>
+      <View pointerEvents="box-none" style={{ width: W, height: EXTRA + H }} accessibilityRole="tablist">
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: EXTRA, height: H, borderRadius: H / 2, backgroundColor: bar, borderWidth: StyleSheet.hairlineWidth, borderColor: line, boxShadow: SHADOW[scheme] }} />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: EXTRA - BH, width: 2 * BW, height: BH + 2 }, bump]}>
+          <Svg width={2 * BW} height={BH + 2}>
+            <Path d={HILL_FILL} fill={bar} />
+            <Path d={HILL_EDGE} fill="none" stroke={line} strokeWidth={1} />
+          </Svg>
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.halo, { borderColor: colors.accentFill }, ring]}>
+          <View style={[styles.circle, { backgroundColor: colors.accentFill }]}>
+            {state.routes.map((route, i) => <CircleIcon key={route.key} at={at} i={i} icon={ICONS[route.name] ?? 'ball'} color={colors.onAccent} />)}
+          </View>
+        </Animated.View>
+        <View style={styles.row}>
+          {state.routes.map((route, i) => {
+            const focused = state.index === i;
+            const label = descriptors[route.key].options.title ?? route.name;
+            return (
+              <PressableScale key={route.key} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} scaleTo={0.92}
+                onPress={() => {
+                  const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                  if (!focused && !e.defaultPrevented) { tick(); navigateToTab(route.key); }
+                }}
+                style={styles.tab}>
+                <TabFace at={at} i={i} icon={ICONS[route.name] ?? 'ball'} label={label} dim={DIM[scheme]} text={colors.text} />
+              </PressableScale>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
 }
 
-/** One tab: its icon rises with the circle when it is the selected one, and fades between dim and lit as the circle passes. */
-function TabFace({ at, lift, i, icon, label, lit, dim, text }: { at: SharedValue<number>; lift: SharedValue<number>; i: number; icon: IconName; label: string; lit: string; dim: string; text: string }) {
-  // 'worklet': the animations below run on the UI thread, which cannot call an ordinary function (this crashed the app on launch)
-  const near = (v: number) => { 'worklet'; return Math.max(0, 1 - Math.abs(v - i)); };
-  const on = useAnimatedStyle(() => ({ opacity: near(at.value), transform: [{ translateY: -LIFT * near(at.value) * lift.value }] }));
-  const off = useAnimatedStyle(() => ({ opacity: 1 - near(at.value) }));
-  const labelColor = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * near(at.value) }));
+/** The icon inside the moving circle: visible only while the circle is over this tab. */
+function CircleIcon({ at, i, icon, color }: { at: SharedValue<number>; i: number; icon: IconName; color: string }) {
+  const style = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value - i)) }));
+  return <Animated.View style={[StyleSheet.absoluteFill, styles.center, style]}><Icon name={icon} size={22} color={color} /></Animated.View>;
+}
+
+/** One tab in the bar: dim icon and label; when the circle arrives the icon moves up into it and the label turns bright. */
+function TabFace({ at, i, icon, label, dim, text }: { at: SharedValue<number>; i: number; icon: IconName; label: string; dim: string; text: string }) {
+  const off = useAnimatedStyle(() => ({ opacity: 1 - Math.max(0, 1 - Math.abs(at.value - i)) }));
+  const on = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value - i)) }));
+  const t = (color: string) => <T v="tiny" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T>;
   return (
     <View style={styles.face}>
       <Animated.View style={[styles.icon, off]}><Icon name={icon} size={22} color={dim} /></Animated.View>
-      <Animated.View style={[styles.icon, on, { position: 'absolute', top: 0 }]}><Icon name={icon} size={22} color={lit} /></Animated.View>
-      <Animated.View style={labelColor}><T v="tiny" color={text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T></Animated.View>
+      <View style={styles.center}>
+        <Animated.View style={off}>{t(dim)}</Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.center, on]}>{t(text)}</Animated.View>
+      </View>
     </View>
   );
 }
@@ -108,10 +135,12 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: StyleSheet.hairlineWidth },
-  row: { flexDirection: 'row', height: BAR_H },
-  circle: { position: 'absolute', top: -CIRCLE / 2 + 12, left: 0, width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, borderWidth: RING },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  face: { alignItems: 'center', justifyContent: 'flex-end', height: BAR_H - 12, gap: 4 },
+  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  row: { position: 'absolute', top: EXTRA, left: PADX, right: PADX, height: H, flexDirection: 'row' },
+  tab: { flex: 1, height: H, alignItems: 'center', justifyContent: 'center' },
+  face: { alignItems: 'center', gap: 4, width: 84 }, // wider than the tab: a long label (Classificació) may spill over its neighbours
   icon: { alignItems: 'center', justifyContent: 'center', height: 24 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  halo: { position: 'absolute', left: 0, top: EXTRA - RISE - HALO / 2, width: HALO, height: HALO, borderRadius: HALO / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
 });
