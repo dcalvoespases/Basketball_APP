@@ -76,7 +76,8 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
 
 /** One tab: its icon rises with the circle when it is the selected one, and fades between dim and lit as the circle passes. */
 function TabFace({ at, lift, i, icon, label, lit, dim, text }: { at: SharedValue<number>; lift: SharedValue<number>; i: number; icon: IconName; label: string; lit: string; dim: string; text: string }) {
-  const near = (v: number) => Math.max(0, 1 - Math.abs(v - i));
+  // 'worklet': the animations below run on the UI thread, which cannot call an ordinary function (this crashed the app on launch)
+  const near = (v: number) => { 'worklet'; return Math.max(0, 1 - Math.abs(v - i)); };
   const on = useAnimatedStyle(() => ({ opacity: near(at.value), transform: [{ translateY: -LIFT * near(at.value) * lift.value }] }));
   const off = useAnimatedStyle(() => ({ opacity: 1 - near(at.value) }));
   const labelColor = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * near(at.value) }));
