@@ -46,7 +46,7 @@ function MatchList({ team, which }: { team: TeamBrief; which: 'upcoming' | 'play
       ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
       contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl }}
       ListFooterComponent={<OfflineNotice offline={cal.isError} />}
-      renderItem={({ item }) => <MatchCard m={matchOfEntry(item, team)} teamId={team.id} />} /></Pullable>
+      renderItem={({ item }) => <MatchCard m={matchOfEntry(item, team)} teamId={team.id} showDate />} /></Pullable>
   );
 }
 

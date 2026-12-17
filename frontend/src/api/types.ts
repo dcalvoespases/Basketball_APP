@@ -91,6 +91,8 @@ export type RosterPlayer = {
   position: Position; averages: Stats | null; status: PlayerStatus | null;
 };
 
+/** One line of the league leaders: the player, his team and the average that ranks him. */
+export type LeaderEntry = { player: RosterPlayer; team_id: number; value: number };
 export type FormerPlayer = RosterPlayer & {
   games: number; last_game: string | null;
   reason: { type: 'team' | 'news' | 'unknown'; team: TeamBrief | null; headline: string | null; link: string | null };

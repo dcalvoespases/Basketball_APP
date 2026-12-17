@@ -94,8 +94,9 @@ export default function RootLayout() {
       <PrefsProvider>
         <PersistQueryClientProvider client={queryClient} persistOptions={{
           persister, maxAge: DAY,
-          // Player pages carry every shot; keep them out of the (small) web storage quota.
-          dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && q.queryKey[0] !== 'player' },
+          // Saved between launches: the quiet data. Left out: player pages (every shot) and live scores (stale in seconds), which
+          // would only make every save and every start slower.
+          dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && q.queryKey[0] !== 'player' && !(q.queryKey[0] === 'matches' && q.queryKey[1] === 'live') },
         }}>
           <Shell />
         </PersistQueryClientProvider>

@@ -7,7 +7,7 @@ import type { ApiEvent, NewsItem } from '@/api/types';
 import { timeAgo } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { elevation, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 import { TeamLink } from './TeamLink';
@@ -109,5 +109,5 @@ export function EventRow({ e }: { e: ApiEvent }) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1.5, boxShadow: elevation.card },
+  card: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1.5 }, // no shadow: a 3% one cannot be seen, and thirty of them make every screen change slower
 });

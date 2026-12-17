@@ -392,6 +392,28 @@ def players_on_rosters(lang: str = Lang, conn=Conn):
     return [{**_player_compact(r, lang), "team_id": r["team_id"]} for r in rows]
 
 
+LEADER_STATS = ("points", "rebounds", "assists", "steals", "blocks", "plus_minus")
+LEADER_MIN_GAMES = 3  # a hot night in one game is not a league leader
+
+
+@router.get("/leaders")
+def league_leaders(lang: str = Lang, conn=Conn):
+    """The top five players of the league for each stat (players on a roster, at least 3 games): all the Leaders screen
+    needs, in a few KB instead of every player's season line."""
+    rows = conn.execute("SELECT * FROM players WHERE team_id IS NOT NULL ORDER BY team_id, id").fetchall()
+    lines = []
+    for r in rows:
+        stats = _json(r["stats_json"], None)
+        a = _stats_view(stats.get("averages")) if stats else None
+        if a and (a.get("games") or 0) >= LEADER_MIN_GAMES:
+            lines.append((r, a))
+    out = {}
+    for stat in LEADER_STATS:
+        top = sorted((x for x in lines if x[1].get(stat) is not None), key=lambda x: x[1][stat], reverse=True)[:5]
+        out[stat] = [{"player": _player_compact(r, lang), "team_id": r["team_id"], "value": a[stat]} for r, a in top]
+    return out
+
+
 @router.get("/players/{player_id}")
 def player_detail(player_id: int, request: Request, lang: str = Lang, conn=Conn):
     r = _player_row(conn, player_id)

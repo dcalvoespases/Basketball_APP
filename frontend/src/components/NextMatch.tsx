@@ -48,7 +48,7 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Side team={next.home.team} standing={st(next.home.team?.id)} form={teamForm(matches, next.home.team?.id ?? 0)} />
-        <View style={[styles.when, { backgroundColor: colors.surfaceAlt }]}>
+        <View style={[styles.when, { backgroundColor: colors.surfaceAlt, transform: [{ translateY: -16 }] }]}>
           {live ? <LiveDot label={t('info.live')} /> : <T v="title" num>{next.time ?? '—'}</T>}
           <T v="caption" muted style={{ textAlign: 'center' }}>{live ? `${next.home.score ?? 0}-${next.away.score ?? 0}` : formatDate(next.date, lang)}</T>
         </View>

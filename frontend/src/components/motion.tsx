@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -22,6 +22,19 @@ export function Swap({ k, children, style }: { k: string; children: ReactNode; s
       {children}
     </Animated.View>
   );
+}
+
+/** A part of a screen that stays built while hidden, so showing it again is only a fade (no rebuild). `built` false = not built
+ *  yet: nothing is drawn until it is shown or built in the background. */
+export function Pane({ show, built = true, children }: { show: boolean; built?: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const o = useSharedValue(show ? 1 : 0);
+  useEffect(() => {
+    o.value = show && !reduced ? withTiming(1, { duration: DUR.base, easing: EXPO_OUT }) : show ? 1 : 0; // hidden: back to 0, so the next show fades in
+  }, [show, reduced, o]);
+  const fade = useAnimatedStyle(() => ({ opacity: o.value }));
+  if (!built && !show) return null;
+  return <Animated.View style={[{ display: show ? 'flex' : 'none' }, fade]}>{children}</Animated.View>;
 }
 
 type Props = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scaleTo?: number };

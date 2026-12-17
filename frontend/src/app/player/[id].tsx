@@ -155,7 +155,7 @@ export default function PlayerScreen() {
           <PressableScale accessibilityRole="button" accessibilityState={{ expanded: allGames }} onPress={() => setAllGames((v) => !v)} style={{ minHeight: touch, justifyContent: 'center' }}>
             <T v="label" color={colors.accent}>{allGames ? t('common.showLess') : t('common.viewAll')}</T>
           </PressableScale>) : undefined}>
-          {p.last5.length ? <Card><GameTable games={allGames && games.data ? games.data : p.last5} /></Card> : <EmptyState text={t('player.noGames')} />}
+          {p.last5.length ? <Card><GameTable games={allGames && games.data ? games.data : p.last5} dates={allGames} /></Card> : <EmptyState text={t('player.noGames')} />}
         </Section>
 
         <Section title={t('player.status')}><Status p={p} /></Section>

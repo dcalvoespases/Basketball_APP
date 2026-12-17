@@ -1,4 +1,4 @@
-import type { CalendarEntry, Match, RosterPlayer, Stats, TeamBrief } from '@/api/types';
+import type { CalendarEntry, Match, TeamBrief } from '@/api/types';
 
 const finished = (m: Match) => m.state === 'finished' && m.home.score != null && m.away.score != null;
 const byStart = (a: Match, b: Match) => (a.start_utc ?? '').localeCompare(b.start_utc ?? '') || a.id - b.id;
@@ -59,22 +59,6 @@ export function matchOfEntry(e: CalendarEntry, me: TeamBrief): Match {
 }
 
 export type LeaderStat = 'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'plus_minus';
-export type Leader = { player: RosterPlayer; teamId: number; value: number };
-
-/** Top `n` players by a per-game average across all rosters (players with fewer than `minGames` are skipped). */
-export function leaders(rosters: { teamId: number; players: RosterPlayer[] }[], stat: LeaderStat, n = 5, minGames = 3): Leader[] {
-  const all: Leader[] = [];
-  for (const r of rosters) {
-    for (const p of r.players) {
-      const a: Stats | null = p.averages;
-      const v = a?.[stat];
-      if (a && v != null && (a.games ?? 0) >= minGames) all.push({ player: p, teamId: r.teamId, value: v });
-    }
-  }
-  return all.sort((x, y) => y.value - x.value).slice(0, n);
-}
-
-
 /** The season list with the fresher live copies swapped in (live scores poll faster than the full list). */
 export function withLive(all: Match[], live: Match[]): Match[] {
   if (!live.length) return all;

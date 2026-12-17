@@ -269,3 +269,29 @@ def test_all_rostered_players_in_one_call(client):
 def test_live_wait_answers_at_once_when_nothing_is_live(client):
     r = client.get("/api/live/wait", params={"since": 0, "timeout": 20}).json()
     assert r == {"version": 0, "live": False}
+
+
+def test_leaders_are_the_top_five_per_stat_in_a_small_answer(client):
+    out = client.get("/api/leaders").json()
+    assert list(out) == ["points", "rebounds", "assists", "steals", "blocks", "plus_minus"]
+    every = {p["id"]: p for p in client.get("/api/players").json()}
+    for stat, top in out.items():
+        assert len(top) <= 5
+        values = [x["value"] for x in top]
+        assert values == sorted(values, reverse=True)
+        for x in top:  # a real player of a real roster, with at least 3 games, and the value is his average
+            p = every[x["player"]["id"]]
+            assert p["team_id"] == x["team_id"] and (p["averages"]["games"] or 0) >= 3 and p["averages"][stat] == x["value"]
+        best = max((p["averages"][stat] for p in every.values() if p["averages"] and (p["averages"]["games"] or 0) >= 3 and p["averages"].get(stat) is not None), default=None)
+        assert (values[0] if values else None) == best
+    assert sum(len(v) for v in out.values()) <= 30  # never more than five per stat, whatever the league size
+
+
+def test_unchanged_answers_cost_a_304_and_no_body(client):
+    first = client.get("/api/standings")
+    tag = first.headers["etag"]
+    assert first.status_code == 200 and tag.startswith('"')
+    again = client.get("/api/standings", headers={"If-None-Match": tag})
+    assert again.status_code == 304 and again.content == b"" and again.headers["etag"] == tag
+    assert client.get("/api/standings", headers={"If-None-Match": '"something-else"'}).status_code == 200
+    assert "etag" not in client.get("/api/live/wait", params={"since": 0, "timeout": 0}).headers  # the long poll is never cached

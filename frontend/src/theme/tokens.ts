@@ -146,12 +146,6 @@ export const touch = 44; // minimum touch target
 export const maxContentWidth = 600; // keeps wide web windows readable
 
 /** Elevation is only used by floating layers; cards rely on a hairline border in both themes. */
-export const elevation = {
-  card: '0px 1px 3px rgba(0,0,0,0.03)',
-  raised: '0px 12px 40px rgba(0,0,0,0.28)',
-  none: undefined,
-} as const;
-
 /** Three voices: a wide display face for titles and hero numbers, a grotesque for reading, a mono for figures in tables. */
 export const FACES = {
   display: { '700': 'Unbounded_700Bold', '800': 'Unbounded_800ExtraBold' }, // display text only comes in these two weights
