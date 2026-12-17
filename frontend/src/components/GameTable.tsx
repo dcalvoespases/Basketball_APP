@@ -31,7 +31,7 @@ export function GameTable({ games }: { games: GameRow[] }) {
             <TeamLogo uri={g.opponent?.logo} size={30} />
             <View style={{ flex: 1, gap: 3, alignItems: 'flex-start' }}>
               <HomeAway home={g.is_home} />
-              <T v="tiny" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T>
+              <T v="caption" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T>
             </View>
           </TeamLink>
           <View style={{ width: W.res, alignItems: 'center' }}>

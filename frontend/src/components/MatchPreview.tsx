@@ -146,7 +146,7 @@ function FormRow({ g, last }: { g: FormGame; last: boolean }) {
               </T>
             </View>
           </View>
-        ) : <T v="tiny" muted numberOfLines={1}>{formatDate(g.date, lang)}</T>}
+        ) : <T v="caption" muted numberOfLines={1}>{formatDate(g.date, lang)}</T>}
       </View>
       <T v="label" num>
         <T v="label" num color={colors.accent} style={{ fontWeight: '700' }}>{g.score.team}</T>
