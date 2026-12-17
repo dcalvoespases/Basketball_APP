@@ -12,7 +12,7 @@ import { useTheme } from '@/theme';
 import { FACES, radius, space, tabular, touch, type } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
-import { EXPO_OUT, PressableScale } from './motion';
+import { PressableScale, SMOOTH_OUT } from './motion';
 
 type Variant = keyof typeof type;
 
@@ -105,8 +105,8 @@ export function Segmented<K extends string>({ options, value, onChange }: {
     prev.current = index;
     if (!moved || reduced) { x.value = index * cell; grow.value = 1; return; }
     // the plate shrinks away where it was, then appears at the chosen tab and grows to its size (no sliding)
-    grow.value = withSequence(withTiming(0, { duration: 130, easing: EXPO_OUT }), withTiming(1, { duration: 280, easing: EXPO_OUT }));
-    x.value = withDelay(130, withTiming(index * cell, { duration: 0 }));
+    grow.value = withSequence(withTiming(0, { duration: 90, easing: SMOOTH_OUT }), withTiming(1, { duration: 200, easing: SMOOTH_OUT }));
+    x.value = withDelay(90, withTiming(index * cell, { duration: 0 }));
   }, [index, cell, reduced, x, grow]);
   const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { scaleX: grow.value }, { scaleY: grow.value }] }));
   return (

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { DUR, EXPO_OUT, PressableScale } from '@/components/motion';
+import { DUR, EXPO_OUT, PressableScale, SMOOTH_OUT } from '@/components/motion';
 import { T } from '@/components/ui';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
@@ -30,8 +30,9 @@ const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: 
 // behind the selected one sits an orange circle, and a small bump rises from the bar's top edge above it. Bump and circle
 // slide along when the tab changes.
 const H = 62, BW = 42, BH = 10, CIRCLE = 38, ICON_Y = 22;
-// The bump's trip when the tab changes: it shrinks (never vanishes), travels, grows back; the thin line on its crest fades with it.
-const SHRINK = 150, MOVE = 260, GROW = 220, MIN = 0.35, LINE_W = 30;
+// The bump's trip when the tab changes: it shrinks (never vanishes), travels and grows back. The phases overlap (it starts
+// moving while it shrinks and grows while it arrives), so the whole trip takes about a quarter of a second.
+const SHRINK = 90, GROW = 190, MOVE = 230, MOVE_AFTER = 40, MIN = 0.4;
 
 const BAR = { dark: '#1C1C1C', light: '#FFFFFF' };
 const LINE = { dark: 'rgba(255,255,255,0.10)', light: 'rgba(0,0,0,0.14)' };
@@ -53,18 +54,17 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
   const n = state.routes.length;
   const cell = W / n;
   const at = useSharedValue(state.index); // the circle and the icons
-  const bumpAt = useSharedValue(state.index); // the bump and its line
+  const bumpAt = useSharedValue(state.index); // the bump
   const bumpScale = useSharedValue(1);
   useEffect(() => {
     if (reduced) { at.value = state.index; bumpAt.value = state.index; bumpScale.value = 1; return; }
-    at.value = withTiming(state.index, { duration: DUR.slow, easing: EXPO_OUT });
-    bumpScale.value = withSequence(withTiming(MIN, { duration: SHRINK, easing: EXPO_OUT }), withTiming(MIN, { duration: MOVE }), withTiming(1, { duration: GROW, easing: EXPO_OUT }));
-    bumpAt.value = withDelay(SHRINK, withTiming(state.index, { duration: MOVE, easing: EXPO_OUT }));
+    at.value = withTiming(state.index, { duration: DUR.base, easing: EXPO_OUT });
+    bumpScale.value = withSequence(withTiming(MIN, { duration: SHRINK, easing: SMOOTH_OUT }), withTiming(1, { duration: GROW, easing: SMOOTH_OUT }));
+    bumpAt.value = withDelay(MOVE_AFTER, withTiming(state.index, { duration: MOVE, easing: EXPO_OUT }));
   }, [state.index, reduced, at, bumpAt, bumpScale]);
   const bar = BAR[scheme], line = LINE[scheme];
   // only numbers and shared values inside these: the UI thread cannot call ordinary functions
   const bump = useAnimatedStyle(() => ({ transform: [{ translateX: (bumpAt.value + 0.5) * cell - BW }, { scaleX: bumpScale.value }, { scaleY: bumpScale.value }] }));
-  const crest = useAnimatedStyle(() => ({ opacity: Math.max(0, (bumpScale.value - MIN) / (1 - MIN)), transform: [{ translateX: (bumpAt.value + 0.5) * cell - LINE_W / 2 }] }));
   const disc = useAnimatedStyle(() => ({ transform: [{ translateX: (at.value + 0.5) * cell - CIRCLE / 2 }] }));
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { height: BH + H + insets.bottom }]} accessibilityRole="tablist">
@@ -75,7 +75,6 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
           <Path d={SWELL_EDGE} fill="none" stroke={line} strokeWidth={1} />
         </Svg>
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.crest, { backgroundColor: colors.accentFill }, crest]} />
       <Animated.View pointerEvents="none" style={[styles.disc, { backgroundColor: colors.accentFill }, disc]} />
       <View style={styles.row}>
         {state.routes.map((route, i) => {
@@ -140,6 +139,5 @@ const styles = StyleSheet.create({
   face: { alignItems: 'center', gap: 8, width: 84 }, // wider than the tab: a long label (Classificació) may spill over its neighbours
   icon: { alignItems: 'center', justifyContent: 'center', width: 24, height: 24 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  crest: { position: 'absolute', left: 0, top: 0, width: LINE_W, height: 2.5, borderRadius: 2 },
   disc: { position: 'absolute', left: 0, top: BH + ICON_Y - CIRCLE / 2, width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2 },
 });
