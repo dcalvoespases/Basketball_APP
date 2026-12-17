@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { TODO_MARKER } from '@/api/types';
 import { shortName } from '@/lib/format';
@@ -12,7 +12,7 @@ import { useTheme } from '@/theme';
 import { FACES, radius, space, tabular, touch, type } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
-import { PressableScale, SMOOTH_OUT } from './motion';
+import { DUR, EXPO_OUT, PressableScale } from './motion';
 
 type Variant = keyof typeof type;
 
@@ -98,17 +98,17 @@ export function Segmented<K extends string>({ options, value, onChange }: {
   const index = Math.max(0, options.findIndex((o) => o.key === value));
   const cell = width ? (width - 6) / options.length : 0;
   const x = useSharedValue(0);
-  const grow = useSharedValue(1);
+  const stretch = useSharedValue(0);
   const prev = useRef(index);
   useEffect(() => {
     const moved = prev.current !== index;
     prev.current = index;
-    if (!moved || reduced) { x.value = index * cell; grow.value = 1; return; }
-    // the plate shrinks away where it was, then appears at the chosen tab and grows to its size (no sliding)
-    grow.value = withSequence(withTiming(0, { duration: 90, easing: SMOOTH_OUT }), withTiming(1, { duration: 200, easing: SMOOTH_OUT }));
-    x.value = withDelay(90, withTiming(index * cell, { duration: 0 }));
-  }, [index, cell, reduced, x, grow]);
-  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { scaleX: grow.value }, { scaleY: grow.value }] }));
+    if (!moved || reduced) { x.value = index * cell; return; } // first layout: place it, no slide-in
+    x.value = withTiming(index * cell, { duration: DUR.base, easing: EXPO_OUT });
+    // the plate stretches while it travels and settles back: a liquid feel, no bounce
+    stretch.value = withSequence(withTiming(1, { duration: DUR.fast / 2, easing: EXPO_OUT }), withTiming(0, { duration: DUR.slow, easing: EXPO_OUT }));
+  }, [index, cell, reduced, x, stretch]);
+  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { scaleX: 1 + 0.16 * stretch.value }, { scaleY: 1 - 0.06 * stretch.value }] }));
   return (
     <View style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {cell > 0 && (
