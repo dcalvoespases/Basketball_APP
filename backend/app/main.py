@@ -1,9 +1,10 @@
 """FastAPI application factory. Run: uvicorn app.main:create_app --factory --port 8000"""
+import hashlib
 import hmac
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -60,6 +61,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.live = LiveFeed()  # shared by the live sync (bumps it) and /live/wait (waits on it)
     app.state.db_path = settings.db_path
+    @app.middleware("http")
+    async def conditional_get(request: Request, call_next):
+        """ETag on every API answer: a phone that already has the current data gets a 304 with no body."""
+        response = await call_next(request)
+        path = request.url.path
+        if request.method != "GET" or response.status_code != 200 or not path.startswith("/api/") or path.startswith("/api/live/"):
+            return response
+        body = b"".join([chunk async for chunk in response.body_iterator])
+        tag = f'"{hashlib.sha1(body).hexdigest()[:20]}"'
+        extra = {"ETag": tag, "Cache-Control": "no-cache"}
+        if request.headers.get("if-none-match") == tag:
+            return Response(status_code=304, headers=extra)
+        headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+        return Response(content=body, status_code=200, headers={**headers, **extra})
+
     if settings.app_key:  # a server reachable from the internet: only apps built with the key may use the API
         key = settings.app_key.encode()
 
@@ -74,7 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.add_middleware(GZipMiddleware, minimum_size=1024)  # player pages carry every shot; matches are ~200 KB
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"],
-                       allow_headers=["*"])
+                       allow_headers=["*"], expose_headers=["ETag"])
     app.include_router(router)
     if (settings.frontend_dir / "index.html").is_file():  # optional: only when the web build exists
         app.mount("/", WebApp(directory=settings.frontend_dir), name="web")

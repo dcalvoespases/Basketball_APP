@@ -5,6 +5,7 @@ import Animated from 'react-native-reanimated';
 
 import { useNews } from '@/api/hooks';
 import { enter, Swap } from '@/components/motion';
+import { useProgressive } from '@/lib/progressive';
 import { NewsRow } from '@/components/NewsViews';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { EmptyState, ErrorState, OfflineNotice, Segmented, SkeletonRows } from '@/components/ui';
@@ -20,6 +21,7 @@ export default function NewsScreen() {
   const news = useNews();
   const refresh = useRefresh([news.refetch]);
   const items = useMemo(() => (news.data ?? []).filter((n) => cat === 'all' || n.category === cat), [news.data, cat]);
+  const shown = useProgressive(items.length, 6, 6, cat); // the first six at once, the rest in slices: no long freeze on opening
 
   return (
     <View style={{ flex: 1 }}>
@@ -29,7 +31,7 @@ export default function NewsScreen() {
         {news.isPending ? <SkeletonRows n={5} height={92} />
           : !news.data ? <ErrorState onRetry={() => news.refetch()} />
           : !items.length ? <EmptyState text={t('news.empty')} />
-          : <Swap k={cat} style={{ gap: space.sm, marginTop: space.sm }}>{items.map((n, i) => <Animated.View key={n.id} entering={enter(i)}><NewsRow n={n} /></Animated.View>)}</Swap>}
+          : <Swap k={cat} style={{ gap: space.sm, marginTop: space.sm }}>{items.slice(0, shown).map((n, i) => <Animated.View key={n.id} entering={enter(i)}><NewsRow n={n} /></Animated.View>)}</Swap>}
         <OfflineNotice offline={news.isError && !!news.data} />
       </Page>
     </View>

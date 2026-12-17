@@ -18,6 +18,7 @@ import { buildFeed, type FeedFilter } from '@/lib/feed';
 import { formatDate, formatNumber, madridToday } from '@/lib/format';
 import { matchDays, seasonProgress, tableStatus } from '@/lib/insights';
 import { liveOrToday, teamForm } from '@/lib/matches';
+import { useProgressive } from '@/lib/progressive';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space, touch } from '@/theme/tokens';
@@ -106,6 +107,7 @@ export default function TodayScreen() {
   const nextDay = useMemo(() => [...matchDays(matches.data ?? []).keys()].sort().find((d) => d > today), [matches.data, today]);
   const [filter, setFilter] = useState<FeedFilter>('all');
   const feed = useMemo(() => buildFeed(events.data?.events ?? [], news.data ?? [], filter).slice(0, 40), [events.data, news.data, filter]);
+  const shownFeed = useProgressive(feed.length, 6, 6, filter);
   const fav = prefs.favoriteTeamId;
   const all = matches.data;
   const ready = all && standings.data;
@@ -148,7 +150,7 @@ export default function TodayScreen() {
           <Segmented<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`news.${f}`) }))} />
           {feed.length === 0 && (news.isPending || events.isPending) ? <SkeletonRows n={4} height={72} />
             : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
-            : <Swap k={filter} style={{ gap: space.sm, marginTop: space.xs }}>{feed.map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}</Swap>}
+            : <Swap k={filter} style={{ gap: space.sm, marginTop: space.xs }}>{feed.slice(0, shownFeed).map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}</Swap>}
         </Section>
         <OfflineNotice offline={matches.isError || news.isError} />
       </Page>

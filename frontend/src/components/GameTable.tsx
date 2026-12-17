@@ -13,7 +13,8 @@ import { HomeAway, T, TeamLogo } from './ui';
 
 const W = { res: 58, min: 46, num: 26, pm: 36 };
 
-export function GameTable({ games }: { games: GameRow[] }) {
+/** `dates`: show the day each game was played under the opponent (off for a player's last five). */
+export function GameTable({ games, dates = true }: { games: GameRow[]; dates?: boolean }) {
   const { t } = useTranslation();
   const lang = useLang();
   const { colors } = useTheme();
@@ -31,7 +32,7 @@ export function GameTable({ games }: { games: GameRow[] }) {
             <TeamLogo uri={g.opponent?.logo} size={30} />
             <View style={{ flex: 1, gap: 3, alignItems: 'flex-start' }}>
               <HomeAway home={g.is_home} />
-              <T v="caption" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T>
+              {dates ? <T v="caption" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T> : null}
             </View>
           </TeamLink>
           <View style={{ width: W.res, alignItems: 'center' }}>

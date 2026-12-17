@@ -1,6 +1,7 @@
 .git
-.env*
-!.env.example
+# any folder, not only the top one: frontend/.env holds a LAN address that must never be baked into the web bundle
+**/.env*
+!**/.env.example
 **/node_modules
 **/dist
 **/.expo

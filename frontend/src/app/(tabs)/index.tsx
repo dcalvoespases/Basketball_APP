@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, memo, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -10,7 +10,7 @@ import { FormStrip, SegmentBar } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { LeadersView } from '@/components/Leaders';
 import { MatchCard } from '@/components/MatchViews';
-import { enter, PressableScale, Swap } from '@/components/motion';
+import { enter, Pane, PressableScale } from '@/components/motion';
 import { Page, TabHeader, useRefresh } from '@/components/Screen';
 import { Card, ErrorState, OfflineNotice, Section, Segmented, StandingsSkeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
@@ -112,10 +112,56 @@ function Legend() {
   );
 }
 
-export default function StandingsScreen() {
+/** The league table card with its rows and legend. Memoized: switching to Leaders and back does not redraw it. */
+const StandingsTable = memo(function StandingsTable({ data, forms, zones, favoriteId, offline }: {
+  data: Standing[]; forms: Map<number, ('W' | 'L')[]>; zones: Map<number, RowZone>; favoriteId: number | null; offline: boolean;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useTheme();
+  const n = data.length;
+  return (
+    <>
+      <Card style={{ padding: 0, paddingVertical: space.sm }}>
+        <View style={styles.head}>
+          <T v="tiny" muted style={{ flex: 1, marginLeft: 3 + GAP + POS_W + GAP + 30 + GAP }}>{t('standings.team')}</T>
+          <T v="tiny" muted style={{ width: 56, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')} · ${t('standings.plusMinus')}`}</T>
+          <T v="tiny" muted style={{ width: 34, textAlign: 'right' }}>{t('standings.points')}</T>
+        </View>
+        {data.map((s, i) => (
+          <Fragment key={s.team.id}>
+            {i === n - LEAGUE_RULES.relegation.places ? <Cut label={t('standings.relegationLine')} color={colors.negative} /> : null}
+            {i > 0 && i !== n - LEAGUE_RULES.relegation.places && i !== LEAGUE_RULES.playoffs.places
+              ? <View style={[styles.line, { backgroundColor: colors.border }]} /> : null}
+            <Animated.View entering={enter(i)}>
+              <Row s={s} zone={zones.get(s.team.id)} form={forms.get(s.team.id) ?? []} favorite={s.team.id === favoriteId}
+                copa={copaOn()} onPress={() => router.push(`/team/${s.team.id}`)} />
+            </Animated.View>
+            {i === LEAGUE_RULES.playoffs.places - 1 ? <Cut label={t('standings.playoffLine')} color={colors.accent} /> : null}
+          </Fragment>
+        ))}
+      </Card>
+      <Legend />
+      <OfflineNotice offline={offline} />
+    </>
+  );
+});
+
+/** The strip of the next games at the top. Memoized for the same reason. */
+const UpcomingStrip = memo(function UpcomingStrip({ games, favoriteId }: { games: Match[]; favoriteId: number | null }) {
+  const { t } = useTranslation();
+  if (!games.length) return null;
+  return (
+    <Section title={t('standings.nextMatches')} first>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xs }} style={{ marginHorizontal: -space.xs }}>
+        {games.map((m) => <MatchCard key={m.id} m={m} width={284} showDate highlightTeam={favoriteId} />)}
+      </ScrollView>
+    </Section>
+  );
+});
+
+export default function StandingsScreen() {
+  const { t } = useTranslation();
   const { prefs } = usePrefs();
   const [mode, setMode] = useState<Mode>('table');
   const standings = useStandings();
@@ -130,53 +176,25 @@ export default function StandingsScreen() {
   const upcoming = useMemo(() => (matches.data ?? [])
     .filter((m) => (m.state === 'scheduled' || m.state === 'live') && m.start_utc)
     .sort((a, b) => a.start_utc!.localeCompare(b.start_utc!) || a.id - b.id).slice(0, 6), [matches.data]);
-  const n = standings.data?.length ?? 0;
+  const [leadersBuilt, setLeadersBuilt] = useState(false);
+  useEffect(() => { const h = setTimeout(() => setLeadersBuilt(true), 700); return () => clearTimeout(h); }, []); // after the table has appeared
 
   return (
     <View style={{ flex: 1 }}>
       <TabHeader title={t('standings.title')} refresh={refresh} />
       <Page refresh={refresh} tight>
-        {upcoming.length > 0 ? (
-          <Section title={t('standings.nextMatches')} first>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xs }} style={{ marginHorizontal: -space.xs }}>
-              {upcoming.map((m) => <MatchCard key={m.id} m={m} width={284} showDate highlightTeam={prefs.favoriteTeamId} />)}
-            </ScrollView>
-          </Section>
-        ) : null}
+        <UpcomingStrip games={upcoming} favoriteId={prefs.favoriteTeamId} />
         <SeasonBar matches={matches.data ?? []} />
         <View style={{ height: space.lg }} />
         <Segmented<Mode> value={mode} onChange={setMode} options={[{ key: 'table', label: t('standings.table') }, { key: 'leaders', label: t('info.leaders') }]} />
         <View style={{ height: space.lg }} />
-        <Swap k={mode}>
-        {mode === 'leaders' ? <LeadersView />
-          : standings.isPending ? <StandingsSkeleton />
+        {/* both views stay built: switching is a fade, not a rebuild (the Leaders view is built quietly just after the screen appears) */}
+        <Pane show={mode === 'table'}>
+        {standings.isPending ? <StandingsSkeleton />
           : !standings.data ? <ErrorState onRetry={() => standings.refetch()} />
-          : (
-            <>
-              <Card style={{ padding: 0, paddingVertical: space.sm }}>
-                <View style={styles.head}>
-                  <T v="tiny" muted style={{ flex: 1, marginLeft: 3 + GAP + POS_W + GAP + 30 + GAP }}>{t('standings.team')}</T>
-                  <T v="tiny" muted style={{ width: 56, textAlign: 'right' }}>{`${t('standings.wins')}-${t('standings.losses')} · ${t('standings.plusMinus')}`}</T>
-                  <T v="tiny" muted style={{ width: 34, textAlign: 'right' }}>{t('standings.points')}</T>
-                </View>
-                {standings.data.map((s, i) => (
-                  <Fragment key={s.team.id}>
-                    {i === n - LEAGUE_RULES.relegation.places ? <Cut label={t('standings.relegationLine')} color={colors.negative} /> : null}
-                    {i > 0 && i !== n - LEAGUE_RULES.relegation.places && i !== LEAGUE_RULES.playoffs.places
-                      ? <View style={[styles.line, { backgroundColor: colors.border }]} /> : null}
-                    <Animated.View entering={enter(i)}>
-                      <Row s={s} zone={zones.get(s.team.id)} form={forms.get(s.team.id) ?? []} favorite={s.team.id === prefs.favoriteTeamId}
-                        copa={copaOn()} onPress={() => router.push(`/team/${s.team.id}`)} />
-                    </Animated.View>
-                    {i === LEAGUE_RULES.playoffs.places - 1 ? <Cut label={t('standings.playoffLine')} color={colors.accent} /> : null}
-                  </Fragment>
-                ))}
-              </Card>
-              <Legend />
-              <OfflineNotice offline={standings.isError} />
-            </>
-          )}
-        </Swap>
+          : <StandingsTable data={standings.data} forms={forms} zones={zones} favoriteId={prefs.favoriteTeamId} offline={standings.isError} />}
+        </Pane>
+        <Pane show={mode === 'leaders'} built={leadersBuilt}><LeadersView /></Pane>
       </Page>
     </View>
   );

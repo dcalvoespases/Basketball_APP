@@ -2,8 +2,8 @@ import { LEAGUE_RULES } from '@/config/leagueRules';
 import { circleOf, teamCircles } from '@/lib/teamEmoji';
 import { authUrl, base64Url, codeFromRedirect, DEFAULT_OPTIONS, emailFromIdToken, eventBody, eventId, parseOptions, redirectUri } from '@/lib/gcalCore';
 import { isLiveKey } from '@/api/hooks';
-import { resolveBaseUrl } from '@/api/client';
-import type { ApiEvent, CalendarEntry, Match, NewsItem, RosterPlayer, Standing, TeamBrief } from '@/api/types';
+import { api, resolveBaseUrl } from '@/api/client';
+import type { ApiEvent, CalendarEntry, Match, NewsItem, Standing, TeamBrief } from '@/api/types';
 import { standingZones } from '@/lib/zones';
 import { mix, plusMinusColor, readableOn, signed, volumeColor, zoneColor } from '@/lib/colors';
 import { fromSvg, toSvg, zoneAt } from '@/lib/court';
@@ -11,7 +11,7 @@ import { buildFeed } from '@/lib/feed';
 import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, initialName, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
 import { enabledTypes, notificationTarget, wantsPush } from '@/lib/push';
-import { groupByRound, headToHead, leaders, liveEnded, liveOrToday, matchOfEntry, nextMatchOf, teamForm, withLive } from '@/lib/matches';
+import { groupByRound, headToHead, liveEnded, liveOrToday, matchOfEntry, nextMatchOf, teamForm, withLive } from '@/lib/matches';
 import { addDays, addMonths, defaultDay, matchDays, monthGrid, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
 import { fg2Pct, fgPct } from '@/lib/stats';
 import { parsePrefs, DEFAULT_PREFS } from '@/state/prefs';
@@ -113,11 +113,6 @@ describe('matches', () => {
     expect(liveOrToday([match(1, 2, null, null, '2026-12-11T10:00:00Z', { state: 'live' })], '2026-12-10')).toHaveLength(1);
   });
   it('groups by consecutive round', () => expect(groupByRound(ms).map((g) => g.round)).toEqual([1, 4, 9]));
-  it('ranks leaders and skips low sample sizes', () => {
-    const p = (id: number, pts: number, games: number) => ({ id, name: `P${id}`, averages: { games, points: pts } }) as unknown as RosterPlayer;
-    const out = leaders([{ teamId: 1, players: [p(1, 20, 10), p(2, 30, 1), p(3, 25, 5)] }], 'points', 2);
-    expect(out.map((l) => l.player.id)).toEqual([3, 1]);
-  });
 });
 
 describe('feed', () => {
@@ -400,5 +395,21 @@ describe('team colour circles', () => {
     const tags: [string, string] = ['🔵🔴', '⚪⚪'];
     expect(eventBody('Barça', 'Real Madrid', '2026-12-13T17:00:00Z', 'x', DEFAULT_OPTIONS, ...tags).summary).toBe('🔵🔴 Barça vs ⚪⚪ Real Madrid');
     expect(eventBody('Barça', 'Real Madrid', '2026-12-13T17:00:00Z', 'x', { ...DEFAULT_OPTIONS, circles: false }, ...tags).summary).toBe('Barça vs Real Madrid');
+  });
+});
+
+describe('api conditional requests', () => {
+  it('sends the ETag it was given and reuses its copy when the answer is unchanged (304)', async () => {
+    const sent: Record<string, string>[] = [];
+    globalThis.fetch = jest.fn(async (_url: unknown, init?: { headers?: Record<string, string> }) => {
+      sent.push(init?.headers ?? {});
+      return sent.length === 1 ? new Response(JSON.stringify({ a: 1 }), { status: 200, headers: { ETag: '"t1"' } }) : new Response(null, { status: 304 });
+    }) as unknown as typeof fetch;
+    const first = await api<{ a: number }>('/etag-test');
+    const again = await api<{ a: number }>('/etag-test');
+    expect(first).toEqual({ a: 1 });
+    expect(again).toBe(first); // the very same copy, nothing downloaded
+    expect(sent[0]['If-None-Match']).toBeUndefined();
+    expect(sent[1]['If-None-Match']).toBe('"t1"');
   });
 });

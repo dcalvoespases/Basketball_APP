@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
 import type {
+  LeaderEntry,
   ApiEvent, CalendarEntry, FormerPlayer, GameRow, Match, MatchDetail, MatchPreview, NewsItem, Player, RosterPlayer, Standing, TeamBrief, TeamDetail,
 } from './types';
-import { liveEnded, withLive } from '@/lib/matches';
+import { liveEnded, withLive, type LeaderStat } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
 
 const MIN = 60_000;
@@ -67,7 +68,7 @@ export function useLiveMatches() {
   const lang = useLang();
   return useQuery({
     queryKey: ['matches', 'live', lang], queryFn: () => api<Match[]>('/matches', { status: 'live', lang }),
-    staleTime: 10_000, refetchInterval: 20_000, ...opts,
+    staleTime: 10_000, refetchInterval: (q) => (q.state.data?.length ? 20_000 : 90_000), ...opts, // nothing live: a slow check; /live/wait nudges at a change
   });
 }
 
@@ -189,10 +190,11 @@ export const usePlayerGames = (id: number, enabled: boolean) =>
   useQuery({ queryKey: ['player', id, 'games'], queryFn: () => api<GameRow[]>(`/players/${id}/games`), staleTime: 5 * MIN, enabled });
 
 /** Every rostered player with season averages in one request; only fetched when the Leaders section is open. */
-export function useRosteredPlayers() {
+/** The top five per stat, worked out by the server (a few KB, instead of every player's season line). */
+export function useLeaders() {
   const lang = useLang();
   return useQuery({
-    queryKey: ['players', 'rostered', lang], queryFn: () => api<(RosterPlayer & { team_id: number })[]>('/players', { lang }),
+    queryKey: ['leaders', lang], queryFn: () => api<Record<LeaderStat, LeaderEntry[]>>('/leaders', { lang }),
     staleTime: 30 * MIN,
   });
 }

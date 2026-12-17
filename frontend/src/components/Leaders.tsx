@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { useRosteredPlayers, useTeams } from '@/api/hooks';
-import type { RosterPlayer } from '@/api/types';
-import { leaders, type LeaderStat } from '@/lib/matches';
+import { useLeaders, useTeams } from '@/api/hooks';
+import { useProgressive } from '@/lib/progressive';
+import type { LeaderStat } from '@/lib/matches';
 import { formatNumber, initialName } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { space } from '@/theme/tokens';
@@ -24,24 +24,20 @@ const STATS: { key: LeaderStat; label: string; hint: string }[] = [
 ];
 
 /** Top five of the league per stat as stage bars: the leader in orange, the bar length relative to the leader. */
-export function LeadersView() {
+export const LeadersView = memo(function LeadersView() {
   const { t } = useTranslation();
   const lang = useLang();
   const router = useRouter();
+  const shown = useProgressive(STATS.length, 1, 1, 0, 30);
   const teams = useTeams();
-  const players = useRosteredPlayers();
+  const leaders = useLeaders();
   const byId = useMemo(() => new Map((teams.data ?? []).map((x) => [x.id, x])), [teams.data]);
-  const loaded = useMemo(() => {
-    const m = new Map<number, RosterPlayer[]>();
-    for (const p of players.data ?? []) m.set(p.team_id, [...(m.get(p.team_id) ?? []), p]);
-    return [...m].map(([teamId, list]) => ({ teamId, players: list }));
-  }, [players.data]);
-  if (players.isError && !players.data) return <ErrorState onRetry={() => players.refetch()} />;
-  if (players.isPending) return <View><T v="caption" muted style={{ textAlign: 'center' }}>{t('info.loadingLeaders')}</T><SkeletonRows n={5} /></View>;
+  if (leaders.isError && !leaders.data) return <ErrorState onRetry={() => leaders.refetch()} />;
+  if (leaders.isPending) return <View><T v="caption" muted style={{ textAlign: 'center' }}>{t('info.loadingLeaders')}</T><SkeletonRows n={5} /></View>;
   return (
     <View style={{ gap: space.md }}>
-      {STATS.map((s) => {
-        const top = leaders(loaded, s.key);
+      {STATS.slice(0, shown).map((s) => {
+        const top = leaders.data?.[s.key] ?? [];
         const max = top[0]?.value ?? 0;
         return (
           <Card key={s.key} style={{ gap: space.sm }}>
@@ -55,7 +51,7 @@ export function LeadersView() {
                   left={(
                     <View>
                       <Avatar uri={l.player.photo} name={l.player.name} size={30} />
-                      <View style={{ position: 'absolute', right: -4, bottom: -2 }}><TeamLogo uri={byId.get(l.teamId)?.logo} size={14} /></View>
+                      <View style={{ position: 'absolute', right: -4, bottom: -2 }}><TeamLogo uri={byId.get(l.team_id)?.logo} size={14} /></View>
                     </View>
                   )} />
               </PressableScale>
@@ -65,4 +61,4 @@ export function LeadersView() {
       })}
     </View>
   );
-}
+});
