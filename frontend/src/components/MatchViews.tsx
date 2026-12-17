@@ -64,7 +64,7 @@ function TimeBar({ m, date }: { m: Match; date?: string }) {
       accessible={s.live} accessibilityLabel={s.live ? `${t('info.live')} ${s.label}` : undefined}>
       {s.live ? <LiveDot /> : <Icon name="clock" size={14} color={s.color} />}
       <T v="label" num color={s.color}>{s.label}</T>
-      {date ? <T v="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>{date}</T> : null}
+      {date ? <T v="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{date}</T> : null}
     </View>
   );
 }
