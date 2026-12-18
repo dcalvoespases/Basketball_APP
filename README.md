@@ -73,14 +73,14 @@ On a real phone with Expo Go: put the phone and the PC on the same Wi-Fi (or use
 
 The "Next match" widget shows the next game of the favorite team (or of the league when there is none): the two teams, the time and the day; tapping it opens that game. It is native code, so it needs a development build, not Expo Go, and a new APK/IPA to ship (an `eas update` cannot add it). The app hands the widget its data when it is open, and a background task refreshes it about every 15 minutes while the app is closed (iOS also switches to the following game by itself at tip-off).
 
-Try it on an Android phone. Easiest, no Android tooling needed (the build runs in the cloud, then install the APK it gives you):
+Try it on an Android phone (it is a normal build of the app, so it installs over the current one). Easiest, no Android tooling needed (the build runs in the cloud, then install the APK it gives you):
 
 ```bash
-cd frontend && npx eas-cli@latest build --platform android --profile development      # Bash
+cd frontend && npx eas-cli@latest build --platform android --profile apk      # Bash
 ```
 
 ```powershell
-cd frontend; npx eas-cli@latest build --platform android --profile development        # PowerShell
+cd frontend; npx eas-cli@latest build --platform android --profile apk        # PowerShell
 ```
 
 Then long-press the home screen, open Widgets, and drag "ACB Basketball > Next match" onto it. Building on the PC instead (`npx expo run:android`, phone plugged in with USB debugging) works on Mac/Linux; on Windows it can fail on the 260-character path limit, so turn on long paths first or keep the project in a short folder such as `C:\b`. iOS widgets cannot be built on Windows: use `--platform ios` through EAS with an Apple Developer account and a registered device.
