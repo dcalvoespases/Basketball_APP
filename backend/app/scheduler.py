@@ -4,7 +4,10 @@ import logging
 
 import httpx
 
-from . import push, sync
+from datetime import datetime, timezone
+
+from . import push, recovery, sync
+from .db import session
 from .sync import Ctx, run_job
 
 log = logging.getLogger("acb.scheduler")
@@ -87,8 +90,22 @@ async def push_loop(ctx: Ctx):
                 pass
 
 
+async def recovery_loop(ctx: Ctx):
+    """Sweep for players who are no longer injured: once soon after a start that has not seen one in 12 h (a fresh deploy),
+    then every night at 00:00 Madrid time."""
+    await asyncio.sleep(120)  # after the first syncs
+    with session(ctx.db_path) as conn:
+        r = conn.execute("SELECT value FROM meta WHERE key='job.recoveries.ok'").fetchone()
+    last = datetime.strptime(r[0], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if r else None
+    if last is None or (datetime.now(timezone.utc) - last).total_seconds() > 12 * 3600:
+        await run_job(ctx, "recoveries", recovery.sweep_recoveries)
+    while True:
+        await asyncio.sleep(recovery.seconds_until_midnight(datetime.now(timezone.utc)))
+        await run_job(ctx, "recoveries", recovery.sweep_recoveries)
+
+
 def start(ctx: Ctx) -> list[asyncio.Task]:
-    loops = [league_loop, teams_and_players_loop, backfill_loop, live_loop, news_loop, push_loop]
+    loops = [league_loop, teams_and_players_loop, backfill_loop, live_loop, news_loop, push_loop, recovery_loop]
     return [asyncio.create_task(fn(ctx), name=fn.__name__) for fn in loops]
 
 

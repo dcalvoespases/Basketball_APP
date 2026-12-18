@@ -5,9 +5,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { usePrefetchMatch } from '@/api/hooks';
 import type { Match, Standing, TeamBrief } from '@/api/types';
-import { formatDate } from '@/lib/format';
+import { formatDayMonth } from '@/lib/format';
 import { headToHead, nextMatchOf, teamForm } from '@/lib/matches';
-import { useLang } from '@/state/prefs';
 import { scoreColors } from '@/lib/colors';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
@@ -30,7 +29,6 @@ function Side({ team, standing, form }: { team: TeamBrief | null; standing?: Sta
 /** Next match of the favorite team: both records and recent form, kick-off in the middle, and this season's earlier meeting. */
 export function NextMatchCard({ teamId, matches, standings }: { teamId: number; matches: Match[]; standings: Standing[] }) {
   const { t } = useTranslation();
-  const lang = useLang();
   const { colors } = useTheme();
   const next = nextMatchOf(matches, teamId);
   const prefetch = usePrefetchMatch();
@@ -50,7 +48,7 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
         <Side team={next.home.team} standing={st(next.home.team?.id)} form={teamForm(matches, next.home.team?.id ?? 0)} />
         <View style={[styles.when, { backgroundColor: colors.surfaceAlt, transform: [{ translateY: -16 }] }]}>
           {live ? <LiveDot label={t('info.live')} /> : <T v="title" num>{next.time ?? '—'}</T>}
-          <T v="caption" muted style={{ textAlign: 'center' }}>{live ? `${next.home.score ?? 0}-${next.away.score ?? 0}` : formatDate(next.date, lang)}</T>
+          <T v="caption" muted style={{ textAlign: 'center' }}>{live ? `${next.home.score ?? 0}-${next.away.score ?? 0}` : formatDayMonth(next.date)}</T>
         </View>
         <Side team={next.away.team} standing={st(next.away.team?.id)} form={teamForm(matches, next.away.team?.id ?? 0)} />
       </View>

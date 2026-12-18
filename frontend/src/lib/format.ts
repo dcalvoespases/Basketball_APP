@@ -3,6 +3,13 @@ import i18n from '@/i18n';
 
 const ymd = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 
+/** The day of a match as DD/MM, in every language. No year: a game in January is understood to be next year's. */
+export function formatDayMonth(date: string | null | undefined): string {
+  if (!date) return '';
+  const d = ymd(date);
+  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 /** "Sun, 27 Sep" from a backend "YYYY-MM-DD" (calendar date, no timezone shifts). */
 export function formatDate(date: string | null | undefined, locale: string, opts?: Intl.DateTimeFormatOptions): string {
   if (!date) return '';

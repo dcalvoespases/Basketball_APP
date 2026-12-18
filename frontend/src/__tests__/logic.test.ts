@@ -8,7 +8,7 @@ import { standingZones } from '@/lib/zones';
 import { mix, plusMinusColor, readableOn, signed, volumeColor, zoneColor } from '@/lib/colors';
 import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
-import { ageFromBirth, formatBirthDate, formatDate, formatNumber, madridToday, initialName, shortName, timeAgo } from '@/lib/format';
+import { ageFromBirth, formatBirthDate, formatDate, formatDayMonth, formatNumber, madridToday, initialName, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
 import { enabledTypes, notificationTarget, wantsPush } from '@/lib/push';
 import { groupByRound, headToHead, liveEnded, liveOrToday, matchOfEntry, nextMatchOf, teamForm, withLive } from '@/lib/matches';
@@ -411,5 +411,14 @@ describe('api conditional requests', () => {
     expect(again).toBe(first); // the very same copy, nothing downloaded
     expect(sent[0]['If-None-Match']).toBeUndefined();
     expect(sent[1]['If-None-Match']).toBe('"t1"');
+  });
+});
+
+describe('match dates', () => {
+  it('shows DD/MM with two digits and no year, in every language', () => {
+    expect(formatDayMonth('2026-12-19')).toBe('19/12');
+    expect(formatDayMonth('2027-01-02')).toBe('02/01'); // next year's game: same style, no year
+    expect(formatDayMonth('2027-06-05T18:00:00Z')).toBe('05/06');
+    expect(formatDayMonth(null)).toBe('');
   });
 });
