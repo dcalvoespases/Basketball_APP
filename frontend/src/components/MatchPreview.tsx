@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { useMatchPreview } from '@/api/hooks';
 import type { FormGame, Match, MatchPreview as Preview, Standing, TeamBrief } from '@/api/types';
 import { scoreColors } from '@/lib/colors';
-import { formatDate, formatNumber } from '@/lib/format';
+import { formatDayMonth, formatNumber } from '@/lib/format';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
@@ -116,7 +116,6 @@ function Standings({ home, away, homeForm, awayForm }: { home: Standing; away: S
  * points in orange so it's clear which number is theirs. */
 function FormRow({ g, last }: { g: FormGame; last: boolean }) {
   const { t } = useTranslation();
-  const lang = useLang();
   const router = useRouter();
   const { colors } = useTheme();
   const b = g.best;
@@ -146,7 +145,7 @@ function FormRow({ g, last }: { g: FormGame; last: boolean }) {
               </T>
             </View>
           </View>
-        ) : <T v="caption" muted numberOfLines={1}>{formatDate(g.date, lang)}</T>}
+        ) : <T v="caption" muted numberOfLines={1}>{formatDayMonth(g.date)}</T>}
       </View>
       <T v="label" num>
         <T v="label" num color={colors.accent} style={{ fontWeight: '700' }}>{g.score.team}</T>

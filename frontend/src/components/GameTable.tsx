@@ -3,8 +3,7 @@ import { View } from 'react-native';
 
 import type { GameRow } from '@/api/types';
 import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
-import { formatDate } from '@/lib/format';
-import { useLang } from '@/state/prefs';
+import { formatDayMonth } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
@@ -16,7 +15,6 @@ const W = { res: 58, min: 46, num: 26, pm: 36 };
 /** `dates`: show the day each game was played under the opponent (off for a player's last five). */
 export function GameTable({ games, dates = true }: { games: GameRow[]; dates?: boolean }) {
   const { t } = useTranslation();
-  const lang = useLang();
   const { colors } = useTheme();
   const head = (label: string, w: number) => <T v="tiny" muted numberOfLines={1} style={{ width: w, textAlign: 'center' }}>{label}</T>;
   return (
@@ -32,7 +30,7 @@ export function GameTable({ games, dates = true }: { games: GameRow[]; dates?: b
             <TeamLogo uri={g.opponent?.logo} size={30} />
             <View style={{ flex: 1, gap: 3, alignItems: 'flex-start' }}>
               <HomeAway home={g.is_home} />
-              {dates ? <T v="caption" muted numberOfLines={1}>{formatDate(g.date, lang, { weekday: undefined })}</T> : null}
+              {dates ? <T v="caption" muted numberOfLines={1}>{formatDayMonth(g.date)}</T> : null}
             </View>
           </TeamLink>
           <View style={{ width: W.res, alignItems: 'center' }}>

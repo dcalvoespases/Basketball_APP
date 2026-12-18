@@ -77,6 +77,10 @@ CREATE TABLE IF NOT EXISTS push_registrations (
   types_json TEXT, created_at TEXT, updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_push_team ON push_registrations(favorite_team_id);
+CREATE TABLE IF NOT EXISTS player_clearances (
+  player_id INTEGER NOT NULL, evidence_at TEXT NOT NULL, source TEXT NOT NULL, detail TEXT, url TEXT, checked_at TEXT NOT NULL,
+  PRIMARY KEY (player_id, evidence_at, source)
+);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 

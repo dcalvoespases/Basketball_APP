@@ -4,8 +4,7 @@ import { View } from 'react-native';
 
 import type { Match, TeamBrief } from '@/api/types';
 import { scoreColors } from '@/lib/colors';
-import { formatDate } from '@/lib/format';
-import { useLang } from '@/state/prefs';
+import { formatDayMonth } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
@@ -20,7 +19,6 @@ import { Card, LiveDot, ResultBadge, T, TeamLogo } from './ui';
 /** Status of a match: time, live quarter or the final label. */
 export function useMatchStatus() {
   const { t } = useTranslation();
-  const lang = useLang();
   const { colors } = useTheme();
   return (m: Match) => {
     if (m.state === 'live') {
@@ -29,7 +27,7 @@ export function useMatchStatus() {
     }
     if (m.state === 'finished') return { label: t('calendar.final'), color: colors.textMuted, live: false };
     if (m.state === 'unscheduled' || !m.time) return { label: t('common.tbc'), color: colors.textMuted, live: false };
-    return { label: m.time, color: colors.text, live: false, date: formatDate(m.date, lang, { weekday: 'short', day: 'numeric', month: 'short' }) };
+    return { label: m.time, color: colors.text, live: false, date: formatDayMonth(m.date) };
   };
 }
 
@@ -73,7 +71,6 @@ function TimeBar({ m, date }: { m: Match; date?: string }) {
  * the score on the right, home first. With `teamId` (a team's own lists) a finished game shows that team's W or L
  * where an upcoming game has the calendar button. */
 export function MatchCard({ m, highlightTeam, width, showDate, teamId }: { m: Match; highlightTeam?: number | null; width?: number; showDate?: boolean; teamId?: number }) {
-  const lang = useLang();
   const { t } = useTranslation();
   const { colors } = useTheme();
   const status = useMatchStatus()(m);
@@ -86,7 +83,7 @@ export function MatchCard({ m, highlightTeam, width, showDate, teamId }: { m: Ma
   const open = () => router.push(`/match/${m.id}`);
   const label = `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}`;
   const day = m.date && (m.state === 'finished' || showDate)
-    ? `${formatDate(m.date, lang)}${showDate && m.state !== 'finished' ? ` · ${t('common.roundShort', { n: m.round })}` : ''}` : undefined;
+    ? `${formatDayMonth(m.date)}${showDate && m.state !== 'finished' ? ` · ${t('common.roundShort', { n: m.round })}` : ''}` : undefined;
   const result = teamId != null && w ? ((w === 'home') === (m.home.team?.id === teamId) ? 'W' : 'L') : null;
   return (
     <Card hero={hero} style={{ width, padding: 0, overflow: 'hidden' }}>

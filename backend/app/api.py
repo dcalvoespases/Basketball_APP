@@ -147,12 +147,14 @@ def injury_status(conn, pids: list[int], lang: str, window_days: int) -> dict[in
     rows = conn.execute(
         f"SELECT * FROM news WHERE player_id IN ({marks}) AND (category='injury' OR recovery=1)"
         " AND published_at>=? ORDER BY published_at DESC", (*pids, since)).fetchall()
+    # the nightly sweep found him playing (or reported back) after an injury article: that article no longer counts
+    cleared = {r[0]: r[1] for r in conn.execute(f"SELECT player_id, MAX(evidence_at) FROM player_clearances WHERE player_id IN ({marks}) GROUP BY player_id", pids)}
     seen = set()
     for n in rows:
         if n["player_id"] in seen:
             continue
         seen.add(n["player_id"])  # only the most recent relevant item decides
-        if n["category"] == "injury" and not n["recovery"]:
+        if n["category"] == "injury" and not n["recovery"] and cleared.get(n["player_id"], "") < (n["published_at"] or ""):
             out[n["player_id"]].update({
                 "state": "injured", "label": i18n.t("player_status.injured", lang), "reason": n["title"],
                 "source_url": n["link"], "source": n["source"], "date": n["published_at"], "details": TODO})
