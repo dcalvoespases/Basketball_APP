@@ -36,7 +36,36 @@
         }
       ],
       "expo-localization",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-background-task",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.acbbasketball.app",
+          "groupIdentifier": "group.com.acbbasketball.app",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "NextMatch",
+              "displayName": "Next match",
+              "description": "The next game of your team",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              },
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "ios": {
       "bundleIdentifier": "com.acbbasketball.app"

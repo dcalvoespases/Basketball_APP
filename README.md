@@ -69,6 +69,22 @@ API address: set `EXPO_PUBLIC_API_URL` in `frontend/.env` (no `/api`, no trailin
 
 On a real phone with Expo Go: put the phone and the PC on the same Wi-Fi (or use Tailscale on both), start the backend listening on all interfaces (`python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000`), set `EXPO_PUBLIC_API_URL=http://<PC LAN IP or Tailscale name>:8000`, run `npx expo start` and scan the QR code. Push notifications need a physical device and a development build (Expo Go on Android has no remote push); on web and simulators the app simply skips registration. The notification switches in Settings are sent to the backend with the device's push token, and the backend only sends the types that are on. League-wide alerts work without a favorite team.
 
+### Home-screen widget (Android and iOS)
+
+The "Next match" widget shows the next game of the favorite team (or of the league when there is none): the two teams, the time and the day; tapping it opens that game. It is native code, so it needs a development build, not Expo Go, and a new APK/IPA to ship (an `eas update` cannot add it). The app hands the widget its data when it is open, and a background task refreshes it about every 15 minutes while the app is closed (iOS also switches to the following game by itself at tip-off).
+
+Try it on an Android phone. Easiest, no Android tooling needed (the build runs in the cloud, then install the APK it gives you):
+
+```bash
+cd frontend && npx eas-cli@latest build --platform android --profile development      # Bash
+```
+
+```powershell
+cd frontend; npx eas-cli@latest build --platform android --profile development        # PowerShell
+```
+
+Then long-press the home screen, open Widgets, and drag "ACB Basketball > Next match" onto it. Building on the PC instead (`npx expo run:android`, phone plugged in with USB debugging) works on Mac/Linux; on Windows it can fail on the 260-character path limit, so turn on long paths first or keep the project in a short folder such as `C:\b`. iOS widgets cannot be built on Windows: use `--platform ios` through EAS with an Apple Developer account and a registered device.
+
 Production web build (hashed file names, output in `frontend/dist`):
 
 ```bash

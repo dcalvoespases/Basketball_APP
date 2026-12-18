@@ -23,9 +23,14 @@ export function liveOrToday(matches: Match[], today: string): Match[] {
   return matches.filter((m) => m.state === 'live' || (m.date === today && m.state !== 'unscheduled')).sort(byStart);
 }
 
+/** Games still to play (or live), soonest first: of one team, or of the whole league when `teamId` is null. */
+export function upcomingOf(matches: Match[], teamId: number | null): Match[] {
+  return matches.filter((m) => (m.state === 'scheduled' || m.state === 'live') && m.start_utc
+    && (teamId == null || m.home.team?.id === teamId || m.away.team?.id === teamId)).sort(byStart);
+}
+
 export function nextMatchOf(matches: Match[], teamId: number): Match | null {
-  return matches.filter((m) => (m.state === 'scheduled' || m.state === 'live') && (m.home.team?.id === teamId || m.away.team?.id === teamId))
-    .sort(byStart)[0] ?? null;
+  return upcomingOf(matches, teamId)[0] ?? null;
 }
 
 /** Finished matches already played between two teams this season, newest first. */

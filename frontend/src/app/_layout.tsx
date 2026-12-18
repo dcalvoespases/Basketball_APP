@@ -26,6 +26,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useLiveFeed } from '@/api/hooks';
 import { installNotificationHandler } from '@/lib/push';
 import { PrefsProvider } from '@/state/prefs';
+import { registerWidgetRefresh, useWidgetSync } from '@/widgets/sync';
 import { useTheme } from '@/theme';
 import { Backdrop } from '@/components/Backdrop';
 import { ChangeVeil } from '@/components/ChangeVeil';
@@ -52,6 +53,8 @@ const persister = createAsyncStoragePersister({ storage: AsyncStorage, throttleT
 
 function Shell() {
   useLiveFeed();
+  useWidgetSync();
+  useEffect(() => { registerWidgetRefresh().catch(() => undefined); }, []);
   const { colors, scheme } = useTheme();
   const { t } = useTranslation();
   const [fontsReady, fontError] = useFonts({

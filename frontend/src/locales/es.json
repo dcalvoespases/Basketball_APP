@@ -399,5 +399,8 @@
     "SF": "A",
     "PF": "AP",
     "C": "P"
+  },
+  "widget": {
+    "empty": "No hay partidos próximos"
   }
 }
