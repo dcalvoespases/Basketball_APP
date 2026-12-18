@@ -399,5 +399,8 @@
     "SF": "SF",
     "PF": "PF",
     "C": "C"
+  },
+  "widget": {
+    "empty": "No upcoming games"
   }
 }
