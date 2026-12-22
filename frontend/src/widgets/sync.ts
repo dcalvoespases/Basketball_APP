@@ -9,27 +9,44 @@ import { useAllMatches } from '@/api/hooks';
 import type { Match } from '@/api/types';
 import i18n, { deviceLanguage } from '@/i18n';
 import { LANG_CODES, type LangCode } from '@/i18n/languages';
-import { parsePrefs, usePrefs } from '@/state/prefs';
+import { parsePrefs, usePrefs, type ThemeMode } from '@/state/prefs';
+import { useTheme } from '@/theme';
 
 import NextMatch from './NextMatch';
-import { nextMatchProps, nextMatchTimeline } from './data';
+import { nextMatches, type NextMatchProps } from './data';
+import { crestFile } from './images';
+import { courtLines, digitsOf } from './ink';
 
 const TASK = 'widgets-refresh';
 const native = Platform.OS === 'ios' || Platform.OS === 'android';
 
-/** Hands the widget what it shows. iOS also gets the next few games so it moves on to the following one at each tip-off by itself. */
-export function pushToWidget(matches: Match[], favoriteId: number | null, lang: LangCode) {
-  if (!native) return;
-  const t = i18n.getFixedT(lang) as (key: string) => string;
-  if (Platform.OS === 'ios') NextMatch.updateTimeline(nextMatchTimeline(matches, favoriteId, t, new Date()));
-  else NextMatch.updateSnapshot(nextMatchProps(matches, favoriteId, t));
+async function withImages(p: NextMatchProps): Promise<NextMatchProps> {
+  const [home, away] = await Promise.all([crestFile(p.home.logo), crestFile(p.away.logo)]);
+  const ink = Platform.OS === 'android' ? { digits: digitsOf(p.time), court: courtLines() } : {};
+  return { ...p, ...ink, home: { ...p.home, logo: home }, away: { ...p.away, logo: away } };
 }
 
-/** While the app is open: refresh the widget whenever the games, the favorite team or the language change. */
+let latest = 0;
+/** Hands the widget what it shows. iOS also gets the next few games so it moves on to the following one at each tip-off by itself. */
+export async function pushToWidget(matches: Match[], favoriteId: number | null, lang: LangCode, theme: ThemeMode) {
+  if (!native) return;
+  const mine = ++latest;
+  const t = i18n.getFixedT(lang) as (key: string) => string;
+  const games = nextMatches(matches, favoriteId, t, theme, new Date(), Platform.OS === 'ios' ? 3 : 1);
+  const entries = await Promise.all(games.map(async (g) => ({ ...g, props: await withImages(g.props) })));
+  if (mine !== latest) return; // a newer change (another favorite team, say) overtook this one while the crests downloaded
+  if (Platform.OS === 'ios') NextMatch.updateTimeline(entries);
+  else NextMatch.updateSnapshot(entries[0].props);
+}
+
+/** While the app is open: refresh the widget whenever the games, the favorite team, the language or the theme change. */
 export function useWidgetSync() {
   const { data } = useAllMatches();
   const { prefs, lang } = usePrefs();
-  useEffect(() => { if (data) pushToWidget(data, prefs.favoriteTeamId, lang); }, [data, prefs.favoriteTeamId, lang]);
+  const { scheme } = useTheme(); // also re-draws it when the phone itself goes dark or light
+  useEffect(() => {
+    if (data) pushToWidget(data, prefs.favoriteTeamId, lang, prefs.theme).catch(() => undefined);
+  }, [data, prefs.favoriteTeamId, lang, prefs.theme, scheme]);
 }
 
 // With the app closed, the system wakes this task now and then (every 15 minutes at best, when it decides to) so the widget
@@ -39,7 +56,7 @@ if (native) {
     try {
       const prefs = parsePrefs(await AsyncStorage.getItem('prefs.v1'));
       const lang: LangCode = prefs.language === 'auto' || !LANG_CODES.includes(prefs.language) ? deviceLanguage() : prefs.language;
-      pushToWidget(await api<Match[]>('/matches', { limit: 400, lang }), prefs.favoriteTeamId, lang);
+      await pushToWidget(await api<Match[]>('/matches', { limit: 400, lang }), prefs.favoriteTeamId, lang, prefs.theme);
       return BackgroundTask.BackgroundTaskResult.Success;
     } catch {
       return BackgroundTask.BackgroundTaskResult.Failed;

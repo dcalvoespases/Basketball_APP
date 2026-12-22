@@ -33,6 +33,9 @@ import { ChangeVeil } from '@/components/ChangeVeil';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { FACES } from '@/theme/tokens';
 
+// A tap on the widget can start the app straight at a match: keep the tabs underneath so Back leads into the app.
+export const unstable_settings = { anchor: '(tabs)' };
+
 SplashScreen.preventAutoHideAsync();
 installNotificationHandler();
 

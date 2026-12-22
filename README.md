@@ -71,7 +71,7 @@ On a real phone with Expo Go: put the phone and the PC on the same Wi-Fi (or use
 
 ### Home-screen widget (Android and iOS)
 
-The "Next match" widget shows the next game of the favorite team (or of the league when there is none): the two teams, the time and the day; tapping it opens that game. It is native code, so it needs a development build, not Expo Go, and a new APK/IPA to ship (an `eas update` cannot add it). The app hands the widget its data when it is open, and a background task refreshes it about every 15 minutes while the app is closed (iOS also switches to the following game by itself at tip-off).
+The "Next match" widget shows the next game of the favorite team (or of the league when there is none): the home crest on the left, the away crest on the right, and the time and day (DD/MM) between them, in the app's light or dark theme; tapping it opens that game. It is native code, so it needs a development build, not Expo Go, and a new APK/IPA to ship (an `eas update` cannot add it). The app hands the widget its data when it is open, and a background task refreshes it about every 15 minutes while the app is closed (iOS also switches to the following game by itself at tip-off).
 
 Try it on an Android phone (it is a normal build of the app, so it installs over the current one). Easiest, no Android tooling needed (the build runs in the cloud, then install the APK it gives you):
 

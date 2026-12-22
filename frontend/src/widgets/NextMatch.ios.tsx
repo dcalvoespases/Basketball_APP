@@ -1,61 +1,41 @@
-import { Circle, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { containerBackground, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { HStack, Image, Spacer, Text, VStack, ZStack, Circle } from '@expo/ui/swift-ui';
+import { aspectRatio, background, containerBackground, cornerRadius, font, foregroundStyle, frame, lineLimit, padding, resizable, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-import { emptyProps, type NextMatchProps } from './data';
+import { emptyProps, type NextMatchProps, type Side } from './data';
 
-// The layout below is copied as plain text into the widget's own runtime: it can only use what it imports here and what it
-// declares inside itself (no helpers from this file, no translations, no fetching). The app hands it everything in `props`.
+// Same rule as the Android file: this function is copied as text into the widget's own runtime, so it is self-contained.
 const NextMatch = (props: NextMatchProps, environment: WidgetEnvironment) => {
   'widget';
-  const dark = environment.colorScheme !== 'light';
-  const bg = dark ? '#141414' : '#FFFFFF';
-  const text = dark ? '#F5F5F2' : '#141414';
+  const dark = (props.theme === 'system' ? environment.colorScheme : props.theme) !== 'light';
+  const text = dark ? '#F5F5F2' : '#0A0A0A';
   const muted = dark ? '#9A9A94' : '#62625D';
-  const accent = dark ? '#FF6A13' : '#F2600C';
   const wide = environment.widgetFamily === 'systemMedium';
-  const root = [padding({ all: 16 }), containerBackground(bg, 'widget'), widgetURL(props.url)];
-  const team = (name: string, color: string) => (
-    <HStack spacing={8} alignment="center">
-      <Circle modifiers={[frame({ width: 10, height: 10 }), foregroundStyle(color)]} />
-      <Text modifiers={[font({ size: wide ? 19 : 15, weight: 'semibold' }), foregroundStyle(text), lineLimit(1), minimumScaleFactor(0.7)]}>{name}</Text>
-    </HStack>
+  const root = [padding({ all: 14 }), frame({ maxWidth: 9999, maxHeight: 9999 }), containerBackground(dark ? '#141414' : '#FFFFFF', 'widget'), widgetURL(props.url)];
+  const plateSize = wide ? 76 : 54;
+  const crest = (team: Side) => (
+    <ZStack modifiers={[frame({ width: plateSize, height: plateSize })]}>
+      <Circle modifiers={[foregroundStyle(dark ? '#F5F5F2' : '#EEEEEB')]} />
+      {team.logo
+        ? <Image uiImage={team.logo} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: plateSize * 0.74, height: plateSize * 0.74 })]} />
+        : <Text modifiers={[font({ size: 15, weight: 'bold' }), foregroundStyle('#0A0A0A')]}>{team.abbr}</Text>}
+    </ZStack>
   );
-  const label = <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(accent)]}>{props.label}</Text>;
-  if (props.empty) {
-    return (
-      <VStack alignment="leading" spacing={6} modifiers={root}>
-        {label}
-        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(text)]}>{props.emptyText}</Text>
-        <Spacer />
-      </VStack>
-    );
-  }
   const when = (
-    <VStack alignment={wide ? 'trailing' : 'leading'} spacing={2}>
-      <Text modifiers={[font({ size: wide ? 34 : 28, weight: 'bold', design: 'rounded' }), foregroundStyle(text)]}>{props.time}</Text>
+    <VStack spacing={2} modifiers={[padding({ horizontal: 12, vertical: 8 }), background(dark ? '#1D1D1D' : '#EEEEEB'), cornerRadius(16)]}>
+      <Text modifiers={[font({ size: wide ? 26 : 22, weight: 'bold' }), foregroundStyle(text), lineLimit(1)]}>{props.time}</Text>
       <Text modifiers={[font({ size: 14, weight: 'medium' }), foregroundStyle(muted)]}>{props.day}</Text>
     </VStack>
   );
+  if (props.empty) return <VStack modifiers={root}><Text modifiers={[font({ size: 15, weight: 'medium' }), foregroundStyle(text)]}>{props.emptyText}</Text></VStack>;
   return wide ? (
-    <HStack alignment="center" modifiers={root}>
-      <VStack alignment="leading" spacing={8}>
-        {label}
-        {team(props.home, props.homeColor)}
-        {team(props.away, props.awayColor)}
-      </VStack>
-      <Spacer />
-      {when}
-    </HStack>
-  ) : (
-    <VStack alignment="leading" spacing={6} modifiers={root}>
-      {label}
-      {team(props.home, props.homeColor)}
-      {team(props.away, props.awayColor)}
-      <Spacer />
+    <HStack modifiers={root}>{crest(props.home)}<Spacer />{when}<Spacer />{crest(props.away)}</HStack>
+  ) : ( // the small square is too narrow for three in a row: crests on top, time below
+    <VStack spacing={10} modifiers={root}>
+      <HStack>{crest(props.home)}<Spacer />{crest(props.away)}</HStack>
       {when}
     </VStack>
   );
 };
 
-export default createWidget<NextMatchProps>('NextMatch', NextMatch, emptyProps((k) => k));
+export default createWidget<NextMatchProps>('NextMatch', NextMatch, emptyProps(() => ''));

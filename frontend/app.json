@@ -2,7 +2,7 @@
   "expo": {
     "name": "ACB Basketball",
     "slug": "acb-basketball",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": [
@@ -56,10 +56,10 @@
                 ]
               },
               "android": {
-                "minWidth": 180,
-                "minHeight": 110,
-                "targetCellWidth": 3,
-                "targetCellHeight": 2,
+                "minWidth": 270,
+                "minHeight": 72,
+                "targetCellWidth": 4,
+                "targetCellHeight": 1,
                 "resizeMode": "both"
               }
             }
