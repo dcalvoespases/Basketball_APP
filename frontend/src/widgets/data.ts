@@ -1,44 +1,44 @@
-import type { Match } from '@/api/types';
+import type { Match, TeamBrief } from '@/api/types';
 import { formatDayMonth } from '@/lib/format';
 import { upcomingOf } from '@/lib/matches';
+import type { ThemeMode } from '@/state/prefs';
 
-/** Everything the "Next match" widget shows, already translated and formatted: the widget itself runs in a separate,
- * minimal runtime that cannot translate, fetch or compute, so the app prepares it all. */
+/** One side of the game. `logo` starts as the crest's web address; sync.ts swaps it for a file on the phone, or null. */
+export type Side = { name: string; abbr: string; logo: string | null };
+
+/** Everything the "Next match" widget shows, already formatted: the widget itself runs in a separate, minimal runtime that
+ * cannot translate, fetch or compute, so the app prepares it all. */
 export type NextMatchProps = {
-  label: string; emptyText: string; empty: boolean;
-  home: string; away: string; homeColor: string; awayColor: string;
+  empty: boolean; emptyText: string;
+  home: Side; away: Side;
   time: string; day: string;
   url: string; // where a tap goes: that game's screen
+  theme: ThemeMode; // the app's own light/dark setting
+  digits: { uri: string; width: number }[]; // the time drawn in the app's title font (Android widgets only have system fonts)
+  court: string | null; // faint court lines behind everything
 };
 
 type Say = (key: string) => string;
-const GREY = '#8A8A85';
+const NOBODY: Side = { name: '', abbr: '', logo: null };
 
-export const emptyProps = (t: Say): NextMatchProps => ({
-  label: t('info.nextMatch'), emptyText: t('widget.empty'), empty: true,
-  home: '', away: '', homeColor: GREY, awayColor: GREY, time: '', day: '', url: 'acbbasketball://today',
+export const emptyProps = (t: Say, theme: ThemeMode = 'system'): NextMatchProps => ({
+  empty: true, emptyText: t('widget.empty'), home: NOBODY, away: NOBODY, time: '', day: '', url: 'acbbasketball://today', theme, digits: [], court: null,
 });
 
-export function propsOf(m: Match, t: Say): NextMatchProps {
+const side = (team: TeamBrief | null): Side => (team ? { name: team.name, abbr: team.abbr, logo: team.logo } : NOBODY);
+
+function propsOf(m: Match, t: Say, theme: ThemeMode): NextMatchProps {
   return {
-    label: t('info.nextMatch'), emptyText: t('widget.empty'), empty: false,
-    home: m.home.team?.short_name ?? '', away: m.away.team?.short_name ?? '',
-    homeColor: m.home.team?.color ?? GREY, awayColor: m.away.team?.color ?? GREY,
-    time: m.time ?? '--:--', day: m.state === 'live' ? t('info.live') : formatDayMonth(m.date),
-    url: `acbbasketball://match/${m.id}`,
+    ...emptyProps(t, theme), empty: false, home: side(m.home.team), away: side(m.away.team),
+    time: m.time ?? '—', day: formatDayMonth(m.date), url: `acbbasketball://match/${m.id}`,
   };
 }
 
-/** The next game of the favorite team, or of the league when there is no favorite (or it has nothing left to play). */
-export function nextMatchProps(matches: Match[], favoriteId: number | null, t: Say): NextMatchProps {
-  const m = (favoriteId != null ? upcomingOf(matches, favoriteId)[0] : null) ?? upcomingOf(matches, null)[0];
-  return m ? propsOf(m, t) : emptyProps(t);
-}
-
-/** For iOS, which can switch content by itself: the next game now, then the one after it from the moment the first one starts. */
-export function nextMatchTimeline(matches: Match[], favoriteId: number | null, t: Say, now: Date, count = 3): { date: Date; props: NextMatchProps }[] {
+/** The next games of the favorite team, or of the league when there is no favorite (or it has nothing left to play), each with
+ * the moment it should appear: the first now, every other one when the game before it starts. Android shows only the first. */
+export function nextMatches(matches: Match[], favoriteId: number | null, t: Say, theme: ThemeMode, now: Date, count: number): { date: Date; props: NextMatchProps }[] {
   const mine = favoriteId != null ? upcomingOf(matches, favoriteId) : [];
   const list = (mine.length ? mine : upcomingOf(matches, null)).slice(0, count);
-  if (!list.length) return [{ date: now, props: emptyProps(t) }];
-  return list.map((m, i) => ({ date: i === 0 ? now : new Date(list[i - 1].start_utc as string), props: propsOf(m, t) }));
+  if (!list.length) return [{ date: now, props: emptyProps(t, theme) }];
+  return list.map((m, i) => ({ date: i === 0 ? now : new Date(list[i - 1].start_utc as string), props: propsOf(m, t, theme) }));
 }
