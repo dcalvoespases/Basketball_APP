@@ -12,11 +12,12 @@ export type Prefs = {
   language: 'auto' | LangCode;
   theme: ThemeMode;
   favoriteTeamId: number | null;
+  attending: number[]; // games you said you are going to
   notif: Record<NotifType, boolean>;
 };
 
 export const DEFAULT_PREFS: Prefs = {
-  language: 'auto', theme: 'system', favoriteTeamId: null,
+  language: 'auto', theme: 'system', favoriteTeamId: null, attending: [],
   notif: {
     match_start: true, quarter_end: true, match_end: true, top_player: true, trade: true, team_news: true,
     injury: true, injury_all: false, round_done: true, copa_set: true, coach: true,
@@ -33,6 +34,7 @@ export function parsePrefs(raw: string | null): Prefs {
       language: p.language === 'auto' || LANG_CODES.includes(p.language) ? p.language : DEFAULT_PREFS.language,
       theme: ['system', 'light', 'dark'].includes(p.theme) ? p.theme : DEFAULT_PREFS.theme,
       favoriteTeamId: typeof p.favoriteTeamId === 'number' ? p.favoriteTeamId : null,
+      attending: Array.isArray(p.attending) ? p.attending.filter((id: unknown) => typeof id === 'number') : [],
       notif: { ...DEFAULT_PREFS.notif, ...(p.notif && typeof p.notif === 'object' ? p.notif : {}) },
     };
   } catch {

@@ -33,18 +33,18 @@ function DayRing({ stats, size = 26 }: { stats?: DayStats; size?: number }) {
   );
 }
 
-/** One day cell: weekday letter (week view only), progress ring, the date, and a star when your team plays. */
-function DayCell({ d, s, sel, today, star, dim, letter, onSelect }: {
-  d: string; s?: DayStats; sel: boolean; today: boolean; star: boolean; dim?: boolean; letter?: boolean; onSelect: (d: string) => void;
+/** One day cell: weekday letter (week view only), progress ring, the date, a star when your team plays, and a soft orange background when you attend a game. */
+function DayCell({ d, s, sel, today, star, going, dim, letter, onSelect }: {
+  d: string; s?: DayStats; sel: boolean; today: boolean; star: boolean; going: boolean; dim?: boolean; letter?: boolean; onSelect: (d: string) => void;
 }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const lang = useLang();
   return (
     <PressableScale accessibilityRole="button" accessibilityState={{ selected: sel }} scaleTo={0.94}
-      accessibilityLabel={`${formatDate(d, lang, { weekday: 'long', day: 'numeric', month: 'long' })}${s ? `, ${s.total}` : ''}${star ? `, ${t('calendar.favoritePlays')}` : ''}`}
+      accessibilityLabel={`${formatDate(d, lang, { weekday: 'long', day: 'numeric', month: 'long' })}${s ? `, ${s.total}` : ''}${star ? `, ${t('calendar.favoritePlays')}` : ''}${going ? `, ${t('attend.on')}` : ''}`}
       onPress={() => { tick(); onSelect(d); }}
-      style={[styles.day, letter ? null : styles.monthDay, sel && { backgroundColor: colors.text }, dim && !sel && { opacity: 0.35 }]}>
+      style={[styles.day, letter ? null : styles.monthDay, going && { backgroundColor: colors.goingBar }, sel && { backgroundColor: colors.text }, dim && !sel && { opacity: 0.35 }]}>
       {letter ? (
         <T v="tiny" color={sel ? colors.bg : today ? colors.accent : colors.textMuted}>
           {formatDate(d, lang, { weekday: 'narrow', day: undefined, month: undefined })}
@@ -57,16 +57,16 @@ function DayCell({ d, s, sel, today, star, dim, letter, onSelect }: {
   );
 }
 
-function WeekStrip({ days, ...rest }: { days: string[]; stats: Map<string, DayStats>; selected: string; today: string; fav: Set<string>; onSelect: (d: string) => void }) {
+function WeekStrip({ days, ...rest }: { days: string[]; stats: Map<string, DayStats>; selected: string; today: string; fav: Set<string>; going: Set<string>; onSelect: (d: string) => void }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {days.map((d) => <DayCell key={d} d={d} s={rest.stats.get(d)} sel={d === rest.selected} today={d === rest.today} star={rest.fav.has(d)} letter onSelect={rest.onSelect} />)}
+      {days.map((d) => <DayCell key={d} d={d} s={rest.stats.get(d)} sel={d === rest.selected} today={d === rest.today} star={rest.fav.has(d)} going={rest.going.has(d)} letter onSelect={rest.onSelect} />)}
     </View>
   );
 }
 
 /** The whole month: a weekday header, then one row per week; days of the next/previous month are faded. */
-function MonthGrid({ day, stats, selected, today, fav, onSelect }: { day: string; stats: Map<string, DayStats>; selected: string; today: string; fav: Set<string>; onSelect: (d: string) => void }) {
+function MonthGrid({ day, stats, selected, today, fav, going, onSelect }: { day: string; stats: Map<string, DayStats>; selected: string; today: string; fav: Set<string>; going: Set<string>; onSelect: (d: string) => void }) {
   const lang = useLang();
   const weeks = monthGrid(day);
   return (
@@ -78,7 +78,7 @@ function MonthGrid({ day, stats, selected, today, fav, onSelect }: { day: string
       </View>
       {weeks.map((w) => (
         <View key={w[0]} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {w.map((d) => <DayCell key={d} d={d} s={stats.get(d)} sel={d === selected} today={d === today} star={fav.has(d)}
+          {w.map((d) => <DayCell key={d} d={d} s={stats.get(d)} sel={d === selected} today={d === today} star={fav.has(d)} going={going.has(d)}
             dim={d.slice(0, 7) !== day.slice(0, 7)} onSelect={onSelect} />)}
         </View>
       ))}
@@ -102,6 +102,7 @@ export default function CalendarScreen() {
   const [month, setMonth] = useState(false);
   const fav = useMemo(() => new Set(prefs.favoriteTeamId == null ? []
     : all.filter((m) => m.home.team?.id === prefs.favoriteTeamId || m.away.team?.id === prefs.favoriteTeamId).map((m) => m.date ?? '')), [all, prefs.favoriteTeamId]);
+  const going = useMemo(() => new Set(all.filter((m) => prefs.attending.includes(m.id)).map((m) => m.date ?? '')), [all, prefs.attending]);
   const games = useMemo(() => all.filter((m) => m.date === day && m.state !== 'unscheduled')
     .sort((a, b) => (a.start_utc ?? '').localeCompare(b.start_utc ?? '') || a.id - b.id), [all, day]);
   const rounds = [...new Set(games.map((m: Match) => m.round))];
@@ -141,8 +142,8 @@ export default function CalendarScreen() {
           </PressableScale>
         </View>
         <Swap k={month ? `m${day.slice(0, 7)}` : `w${week[0]}`}>
-          {month ? <MonthGrid day={day} stats={stats} selected={day} today={today} fav={fav} onSelect={setSelected} />
-            : <WeekStrip days={week} stats={stats} selected={day} today={today} fav={fav} onSelect={setSelected} />}
+          {month ? <MonthGrid day={day} stats={stats} selected={day} today={today} fav={fav} going={going} onSelect={setSelected} />
+            : <WeekStrip days={week} stats={stats} selected={day} today={today} fav={fav} going={going} onSelect={setSelected} />}
         </Swap>
 
         <View style={{ marginTop: space.xl, marginBottom: space.md, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: space.xs }}>

@@ -260,7 +260,7 @@
     "gamesToday_one": "{{count}} game",
     "gamesToday_other": "{{count}} games",
     "nextDay": "No games today. Next game day: {{day}}",
-    "latest": "Latest"
+    "latest": "Latest news"
   },
   "calendar": {
     "title": "Calendar",
@@ -366,7 +366,6 @@
   "gcal": {
     "add": "Add to Google Calendar",
     "added": "In Google Calendar",
-    "update": "Tap to update or remove it",
     "connectError": "Could not open the Google sign-in. Check the connection and try again.",
     "addError": "Could not add the game to Google Calendar. Try again.",
     "remove": "Remove from Google Calendar",
@@ -402,5 +401,9 @@
   },
   "widget": {
     "empty": "No upcoming games"
+  },
+  "attend": {
+    "on": "Going",
+    "off": "Going?"
   }
 }

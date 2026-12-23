@@ -19,6 +19,7 @@ describe.each([['light', light], ['dark', dark]] as [string, ThemeColors][])('%s
     ['text on backdrop top', c.text, c.bgTop], ['text on backdrop bottom', c.text, c.bgBottom],
     ['muted on backdrop top', c.textMuted, c.bgTop], ['muted on backdrop bottom', c.textMuted, c.bgBottom],
     ['negative on backdrop bottom', c.negative, c.bgBottom], ['text on soft accent', c.text, c.accentSoft], ['muted on soft accent', c.textMuted, c.accentSoft],
+    ['text on attended bar', c.text, c.goingBar], ['muted on attended bar', c.textMuted, c.goingBar],
     ['positive on surface', c.positive, c.surface], ['accent on alt', c.accent, c.surfaceAlt], ['live on surface', c.live, c.surface], ['negative on surface', c.negative, c.surface], ['negative on its bg', c.negative, c.negativeBg],
   ])('%s', (_label, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);

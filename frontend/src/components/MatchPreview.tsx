@@ -12,6 +12,7 @@ import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
 import { gameOf } from '@/lib/gcal';
+import { AttendButton } from './AttendButton';
 import { CalendarButton } from './CalendarButton';
 import { PressableScale } from './motion';
 import { Avatar, Card, ErrorState, HomeAway, ResultBadge, Section, Skeleton, T, TeamLogo, TeamName } from './ui';
@@ -182,19 +183,20 @@ function Form({ team, games }: { team: TeamBrief | null; games: FormGame[] }) {
   );
 }
 
-/** Before tip-off: add to calendar, estimated result, standings side by side and each team's last five games. */
+/** Before tip-off: whether you are going, add to calendar, estimated result, standings side by side and each team's last five games. */
 export function MatchPreview({ m }: { m: Match }) {
   const { t } = useTranslation();
   const q = useMatchPreview(m.id, true);
-  if (q.isPending) return <View style={{ gap: space.md, marginTop: space.md }}><Skeleton height={56} /><Skeleton height={160} /><Skeleton height={260} /></View>;
+  if (q.isPending) return <View style={{ gap: space.md, marginTop: space.md }}><Skeleton height={44} /><Skeleton height={160} /><Skeleton height={260} /></View>;
   if (!q.data) return <ErrorState onRetry={() => q.refetch()} />;
   const p = q.data;
   const { home, away } = p.standings;
   return (
     <>
-      <View style={{ marginTop: space.md, gap: space.sm }}>
-        <CalendarButton m={gameOf(m)} wide />
-        {p.venue ? <T v="caption" muted style={{ textAlign: 'center' }}>{p.venue}</T> : null}
+      <View style={{ marginTop: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xs }}>
+        <AttendButton id={m.id} />
+        <T v="caption" muted style={{ flex: 1, textAlign: 'right' }}>{p.venue ?? ''}</T>
+        <CalendarButton m={gameOf(m)} />
       </View>
       {p.estimate ? (
         <Section title={t('preview.estimate')}>

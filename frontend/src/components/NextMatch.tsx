@@ -8,6 +8,7 @@ import type { Match, Standing, TeamBrief } from '@/api/types';
 import { formatDayMonth } from '@/lib/format';
 import { headToHead, nextMatchOf, teamForm } from '@/lib/matches';
 import { scoreColors } from '@/lib/colors';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
@@ -31,6 +32,7 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
   const { t } = useTranslation();
   const { colors } = useTheme();
   const next = nextMatchOf(matches, teamId);
+  const { prefs } = usePrefs();
   const prefetch = usePrefetchMatch();
   const nextId = next?.id;
   useEffect(() => { if (nextId != null) prefetch(nextId, false); }, [nextId, prefetch]); // ready before the tap
@@ -39,7 +41,7 @@ export function NextMatchCard({ teamId, matches, standings }: { teamId: number; 
   const prior = headToHead(matches, next.home.team?.id ?? 0, next.away.team?.id ?? 0);
   const live = next.state === 'live';
   return (
-    <Card style={{ gap: space.md }} onPress={() => router.push(`/match/${next.id}`)} label={t('live.open')}>
+    <Card style={[{ gap: space.md }, prefs.attending.includes(next.id) && { backgroundColor: colors.accentSoft, borderColor: colors.goingBar }]} onPress={() => router.push(`/match/${next.id}`)} label={t('live.open')}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T v="label" color={colors.accent}>{t('info.nextMatch')}</T>
         <T v="caption" muted>{t('common.round', { n: next.round })}</T>
