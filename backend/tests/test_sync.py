@@ -263,3 +263,19 @@ def test_a_story_naming_two_clubs_does_not_take_a_player_off_his_new_club(seeded
         conn.executemany("INSERT INTO news_teams(news_id, team_id) VALUES (?,?)", [(nid, 4476), (nid, 4471)])
         assert sync.apply_departures(conn, now) == set()
         assert conn.execute("SELECT team_id FROM players WHERE id=39990001").fetchone()[0] == 4476
+
+
+def test_the_daily_sweep_reads_the_news_first_then_every_team_and_player_again(seeded):
+    with session(seeded.db_path) as conn:  # read an hour ago: far too recent for the ordinary 12-hour pass
+        conn.execute("UPDATE players SET stats_synced_at=strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 hour')")
+    seeded.fetcher.requested.clear()
+    asyncio.run(sync.daily_sweep(seeded))
+    asked = seeded.fetcher.requested
+    news, team, player = (next(i for i, u in enumerate(asked) if k in u) for k in ("feeds.as.com", "/equipos/real-madrid-9?", "/jugadores/"))
+    assert news < team
+    with session(seeded.db_path) as conn:
+        teams = conn.execute("SELECT COUNT(*) FROM teams").fetchone()[0]
+        players = {r[0] for r in conn.execute("SELECT id FROM players WHERE team_id IS NOT NULL")}
+    assert sum(1 for u in asked if "/equipos/" in u and "/plantilla" not in u and "/estadisticas" not in u) >= teams
+    assert all(any(f"player-{p}?" in u for u in asked) for p in players)  # also the ones read minutes ago
+    assert player > news

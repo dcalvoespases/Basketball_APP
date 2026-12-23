@@ -570,3 +570,12 @@ async def sync_news(ctx: Ctx) -> None:
         await run_job(ctx, f"team.{tid}", sync_team, tid)
     for pid in sorted(players):
         await run_job(ctx, f"player.{pid}", sync_player, pid)
+
+
+async def daily_sweep(ctx: Ctx) -> None:
+    """The 05:00 pass: the current news (signings, departures, injuries), then every roster, team page and player page whatever
+    their age, so the day starts with everything up to date. About 15 minutes at one request every 2 seconds."""
+    await run_job(ctx, "news", sync_news)
+    await run_job(ctx, "teams_list", sync_teams_list)
+    await sync_all_teams(ctx)
+    await sync_players(ctx, max_age_seconds=0)

@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote
 from xml.etree import ElementTree
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -37,13 +38,13 @@ def euro_season_year(now: datetime) -> int:
     return now.year if now.month >= 7 else now.year - 1
 
 
-def seconds_until_midnight(now: datetime, tz_name: str = "Europe/Madrid") -> float:
-    """Seconds from `now` to the next 00:00 in that timezone (the sweep runs when the day changes in Madrid)."""
-    from zoneinfo import ZoneInfo
-    tz = ZoneInfo(tz_name)
-    local = now.astimezone(tz)
-    nxt = (local + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    return max(1.0, (nxt - local).total_seconds())
+def seconds_until(hour: int, now: datetime) -> float:
+    """Seconds from `now` to the next time the clocks in Madrid show that hour (also right when they change for summer or winter)."""
+    local = now.astimezone(ZoneInfo("Europe/Madrid"))
+    nxt = local.replace(hour=hour, minute=0, second=0, microsecond=0)
+    if nxt <= local:
+        nxt += timedelta(days=1)
+    return max(1.0, (nxt.astimezone(timezone.utc) - now).total_seconds())
 
 
 def same_person(first: str | None, last: str | None, euro_name: str | None) -> bool:

@@ -56,8 +56,15 @@ def test_names_from_the_statistics_service_match_the_acb_player():
 
 
 def test_the_sweep_runs_when_the_day_changes_in_madrid():
-    assert recovery.seconds_until_midnight(datetime(2026, 12, 17, 22, 30, tzinfo=timezone.utc)) == 1800   # 23:30 in Madrid
-    assert recovery.seconds_until_midnight(datetime(2026, 12, 17, 23, 0, 1, tzinfo=timezone.utc)) > 23 * 3600  # just after 00:00
+    assert recovery.seconds_until(0, datetime(2026, 12, 17, 22, 30, tzinfo=timezone.utc)) == 1800   # 23:30 in Madrid
+    assert recovery.seconds_until(0, datetime(2026, 12, 17, 23, 0, 1, tzinfo=timezone.utc)) > 23 * 3600  # just after 00:00
+
+
+def test_the_daily_sweep_waits_for_five_in_the_morning_in_madrid():
+    assert recovery.seconds_until(5, datetime(2026, 12, 17, 3, 0, tzinfo=timezone.utc)) == 3600     # winter: 04:00 there
+    assert recovery.seconds_until(5, datetime(2026, 12, 17, 4, 0, tzinfo=timezone.utc)) == 86400    # exactly 05:00: tomorrow's
+    assert recovery.seconds_until(5, datetime(2027, 7, 1, 2, 0, tzinfo=timezone.utc)) == 3600       # summer: 04:00 there
+    assert recovery.seconds_until(5, datetime(2027, 3, 28, 0, 0, tzinfo=timezone.utc)) == 3 * 3600  # clocks jump 02:00 -> 03:00
 
 
 def test_an_acb_game_with_minutes_after_the_injury_clears_him(seeded):
