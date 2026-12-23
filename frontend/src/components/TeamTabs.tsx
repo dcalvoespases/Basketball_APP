@@ -15,8 +15,8 @@ import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
 import { PressableScale } from './motion';
-import { NewsRow } from './NewsViews';
-import { bouncy, Page, Pullable, useRefresh } from './Screen';
+import { NewsRow, newsType } from './NewsViews';
+import { bouncy, ListPage, Page, Pullable, useRefresh } from './Screen';
 import { MatchCard } from './MatchViews';
 import { Icon } from './Icon';
 import { Avatar, EmptyState, ErrorState, OfflineNotice, SkeletonRows, T } from './ui';
@@ -164,9 +164,9 @@ export function TeamNewsTab({ teamId }: { teamId: number }) {
   if (!news.data) return <Page refresh={refresh}><ErrorState onRetry={() => news.refetch()} /></Page>;
   if (!news.data.length) return <Page refresh={refresh}><EmptyState text={t('team.noNews')} /></Page>;
   return (
-    <Pullable refresh={refresh}><FlatList {...bouncy} data={news.data} keyExtractor={(n) => String(n.id)} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
-      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 120, gap: space.sm }}
+    <ListPage refresh={refresh} data={news.data} keyExtractor={(n) => String(n.id)} getItemType={newsType} extraData={news.dataUpdatedAt}
+      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 120 }}
       ListFooterComponent={<OfflineNotice offline={news.isError} />}
-      renderItem={({ item }) => <NewsRow n={item} />} /></Pullable>
+      renderItem={({ item }) => <NewsRow n={item} />} />
   );
 }

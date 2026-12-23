@@ -1,27 +1,28 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useEvents, useMatchesWithLive, useNews, useStandings } from '@/api/hooks';
 import type { Match, Standing } from '@/api/types';
 import { FormStrip, RollingNumber, SegmentBar, TickRing } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { MatchCard } from '@/components/MatchViews';
-import { PressableScale, Swap } from '@/components/motion';
+import { DUR, enter, EXPO_OUT, PressableScale, Swap } from '@/components/motion';
 import { NextMatchCard } from '@/components/NextMatch';
-import { EventRow, NewsRow } from '@/components/NewsViews';
-import { Page, TabHeader, useRefresh } from '@/components/Screen';
+import { EventRow, NewsRow, newsType } from '@/components/NewsViews';
+import { ListPage, TabHeader, useRefresh } from '@/components/Screen';
 import { Card, EmptyState, ErrorState, OfflineNotice, Section, Skeleton, SkeletonRows, T, Segmented, TeamLogo, TeamName } from '@/components/ui';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { buildFeed, type FeedFilter } from '@/lib/feed';
 import { formatDate, formatNumber, madridToday } from '@/lib/format';
+import { tick } from '@/lib/haptics';
 import { matchDays, seasonProgress, tableStatus } from '@/lib/insights';
 import { liveOrToday, teamForm } from '@/lib/matches';
-import { useProgressive } from '@/lib/progressive';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { space, touch } from '@/theme/tokens';
+import { radius, space, touch } from '@/theme/tokens';
 
 /** One hero number for your team: its win share as a ring of ticks, the record inside, what it means beside it. */
 function TeamHero({ teamId, standings, matches }: { teamId: number; standings: Standing[]; matches: Match[] }) {
@@ -88,6 +89,24 @@ function SeasonCard({ matches, hero }: { matches: Match[]; hero: boolean }) {
   );
 }
 
+/** The row that opens and folds the news: closed until you ask for it. */
+function NewsFold({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const angle = useSharedValue(open ? 90 : 0);
+  useEffect(() => { angle.value = withTiming(open ? 90 : 0, { duration: reduced ? 0 : DUR.fast, easing: EXPO_OUT }); }, [open, reduced, angle]);
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.value}deg` }] }));
+  return (
+    <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => { tick(); onToggle(); }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch + 12, paddingHorizontal: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+      <Icon name="news" size={18} color={colors.textMuted} />
+      <T v="heading" style={{ flex: 1 }}>{t('today.latest')}</T>
+      <Animated.View style={turn}><Icon name="chevron" size={18} color={colors.accent} /></Animated.View>
+    </PressableScale>
+  );
+}
+
 const FILTERS: FeedFilter[] = ['all', 'transfer', 'injury', 'general'];
 
 export default function TodayScreen() {
@@ -97,17 +116,17 @@ export default function TodayScreen() {
   const { colors } = useTheme();
   const { prefs } = usePrefs();
   const matches = useMatchesWithLive();
-  const events = useEvents();
-  const news = useNews();
+  const [open, setOpen] = useState(false); // the news stays folded, and is not even loaded, until asked for
+  const events = useEvents(open);
+  const news = useNews(open);
   const standings = useStandings();
-  const refresh = useRefresh([matches.refetch, events.refetch, news.refetch, standings.refetch]);
+  const refresh = useRefresh([matches.refetch, standings.refetch, ...(open ? [events.refetch, news.refetch] : [])]);
 
   const today = madridToday();
   const strip = useMemo(() => liveOrToday(matches.data ?? [], today), [matches.data, today]);
   const nextDay = useMemo(() => [...matchDays(matches.data ?? []).keys()].sort().find((d) => d > today), [matches.data, today]);
   const [filter, setFilter] = useState<FeedFilter>('all');
-  const feed = useMemo(() => buildFeed(events.data?.events ?? [], news.data ?? [], filter).slice(0, 40), [events.data, news.data, filter]);
-  const shownFeed = useProgressive(feed.length, 6, 6, filter);
+  const feed = useMemo(() => !open ? [] : buildFeed(events.data?.events ?? [], news.data ?? [], filter).slice(0, 40), [open, events.data, news.data, filter]);
   const fav = prefs.favoriteTeamId;
   const all = matches.data;
   const ready = all && standings.data;
@@ -115,7 +134,11 @@ export default function TodayScreen() {
   return (
     <View style={{ flex: 1 }}>
       <TabHeader title={t('today.title')} subtitle={formatDate(today, lang, { weekday: 'long', day: 'numeric', month: 'long' })} refresh={refresh} />
-      <Page refresh={refresh}>
+      <ListPage refresh={refresh} data={feed} keyExtractor={(i) => i.key} getItemType={(i) => (i.kind === 'news' ? newsType(i.news) : 'event')} extraData={news.dataUpdatedAt}
+        renderItem={({ item: i, index }) => <Animated.View entering={enter(index)}>{i.kind === 'news' ? <NewsRow n={i.news} compact /> : <EventRow e={i.event} />}</Animated.View>}
+        ListEmptyComponent={!open ? null : news.isPending || events.isPending ? <SkeletonRows n={4} height={72} /> : <EmptyState text={t('info.feedEmpty')} />}
+        ListFooterComponent={<OfflineNotice offline={matches.isError || (open && news.isError)} />}
+        ListHeaderComponent={<>
         {!ready ? (matches.isError || standings.isError ? <ErrorState onRetry={() => { matches.refetch(); standings.refetch(); }} /> : <Skeleton height={168} radiusPx={22} />) : (
           <Swap k="ready" style={{ gap: space.md }}>
             {fav ? <TeamHero teamId={fav} standings={standings.data} matches={all} /> : null}
@@ -142,18 +165,16 @@ export default function TodayScreen() {
           <View style={{ marginTop: space.xl }}><NextMatchCard teamId={fav} matches={all} standings={standings.data} /></View>
         ) : null}
 
-        <Section title={t('today.latest')} right={(
-          <PressableScale accessibilityRole="link" onPress={() => router.push('/news')} style={{ minHeight: touch, justifyContent: 'center' }}>
-            <T v="label" color={colors.accent}>{t('common.viewAll')}</T>
-          </PressableScale>
-        )}>
-          <Segmented<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`news.${f}`) }))} />
-          {feed.length === 0 && (news.isPending || events.isPending) ? <SkeletonRows n={4} height={72} />
-            : feed.length === 0 ? <EmptyState text={t('info.feedEmpty')} />
-            : <Swap k={filter} style={{ gap: space.sm, marginTop: space.xs }}>{feed.slice(0, shownFeed).map((i) => i.kind === 'news' ? <NewsRow key={i.key} n={i.news} compact /> : <EventRow key={i.key} e={i.event} />)}</Swap>}
-        </Section>
-        <OfflineNotice offline={matches.isError || news.isError} />
-      </Page>
+        <View style={{ marginTop: space.xl + space.xs, marginBottom: open ? space.md : 0, gap: space.sm }}>
+          <NewsFold open={open} onToggle={() => setOpen((v) => !v)} />
+          {open ? <>
+            <Segmented<FeedFilter> value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: t(`news.${f}`) }))} />
+            <PressableScale accessibilityRole="link" onPress={() => router.push('/news')} style={{ minHeight: touch, justifyContent: 'center', alignSelf: 'flex-end', paddingHorizontal: space.xs }}>
+              <T v="label" color={colors.accent}>{t('common.viewAll')}</T>
+            </PressableScale>
+          </> : null}
+        </View>
+        </>} />
     </View>
   );
 }

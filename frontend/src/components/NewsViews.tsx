@@ -27,6 +27,9 @@ function Source({ n }: { n: NewsItem }) {
   );
 }
 
+/** Cards with a photo are reused only for cards with a photo. */
+export const newsType = (n: NewsItem) => (n.image ? 'photo' : 'text');
+
 /** A story as a soft card: avatar, source and time, headline, then the photo. The outline is tinted by kind
  * (orange for general news, red for injuries, blue for transfers) so the feed reads at a glance without shouting.
  * Tapping opens the original. */
@@ -53,7 +56,7 @@ export function NewsRow({ n, compact }: { n: NewsItem; compact?: boolean }) {
         </View>
         <T v="heading" numberOfLines={compact ? 3 : 5} style={{ lineHeight: 22 }}>{n.title}</T>
         {n.image && !compact ? (
-          <Image source={{ uri: n.image }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, marginTop: 4 }}
+          <Image source={{ uri: n.image }} recyclingKey={n.image} cachePolicy="memory-disk" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, marginTop: 4 }}
             contentFit="cover" transition={200} accessibilityLabel="" />
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>

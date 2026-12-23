@@ -131,7 +131,7 @@ export function TeamLogo({ uri, size = 32 }: { uri: string | null | undefined; s
   const { colors } = useTheme();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.logoPlate, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {uri ? <Image source={{ uri }} style={{ width: size * 0.74, height: size * 0.74 }} contentFit="contain" transition={150} aria-hidden /> : null}
+      {uri ? <Image source={{ uri }} style={{ width: size * 0.74, height: size * 0.74 }} recyclingKey={uri} contentFit="contain" transition={150} aria-hidden /> : null}
     </View>
   );
 }
@@ -141,7 +141,7 @@ export function Avatar({ uri, name, size = 44, ring }: { uri: string | null | un
   const initials = name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: ring ? 2 : 0, borderColor: colors.accentFill }}>
-      {uri ? <Image source={{ uri }} style={{ width: size, height: size }} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={name} />
+      {uri ? <Image source={{ uri }} style={{ width: size, height: size }} recyclingKey={uri} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={name} />
         : <T v="label" muted>{initials}</T>}
     </View>
   );
