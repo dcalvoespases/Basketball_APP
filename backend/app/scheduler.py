@@ -100,12 +100,20 @@ async def recovery_loop(ctx: Ctx):
     if last is None or (datetime.now(timezone.utc) - last).total_seconds() > 12 * 3600:
         await run_job(ctx, "recoveries", recovery.sweep_recoveries)
     while True:
-        await asyncio.sleep(recovery.seconds_until_midnight(datetime.now(timezone.utc)))
+        await asyncio.sleep(recovery.seconds_until(0, datetime.now(timezone.utc)))
         await run_job(ctx, "recoveries", recovery.sweep_recoveries)
 
 
+async def daily_loop(ctx: Ctx):
+    """Every day at 05:00 Madrid time: read the news, then every team and player again. A start needs no catch-up, the other
+    loops already read everything then."""
+    while True:
+        await asyncio.sleep(recovery.seconds_until(5, datetime.now(timezone.utc)))
+        await run_job(ctx, "daily_sweep", sync.daily_sweep)
+
+
 def start(ctx: Ctx) -> list[asyncio.Task]:
-    loops = [league_loop, teams_and_players_loop, backfill_loop, live_loop, news_loop, push_loop, recovery_loop]
+    loops = [league_loop, teams_and_players_loop, backfill_loop, live_loop, news_loop, push_loop, recovery_loop, daily_loop]
     return [asyncio.create_task(fn(ctx), name=fn.__name__) for fn in loops]
 
 
