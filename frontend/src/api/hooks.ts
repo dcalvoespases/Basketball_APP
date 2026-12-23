@@ -119,19 +119,19 @@ export function useMatchesWithLive() {
   };
 }
 
-export function useEvents() {
+export function useEvents(enabled = true) {
   const lang = useLang();
   return useQuery({
     queryKey: ['events', lang], queryFn: () => api<{ events: ApiEvent[] }>('/events', { limit: 100, lang }),
-    staleTime: MIN, refetchInterval: 2 * MIN, ...opts,
+    staleTime: MIN, refetchInterval: 2 * MIN, enabled, ...opts,
   });
 }
 
-export function useNews() {
+export function useNews(enabled = true) {
   const lang = useLang();
   return useQuery({
     queryKey: ['news', lang], queryFn: () => api<NewsItem[]>('/news', { limit: 100, lang }),
-    staleTime: 2 * MIN, refetchInterval: 5 * MIN, ...opts,
+    staleTime: 2 * MIN, refetchInterval: 5 * MIN, enabled, ...opts,
   });
 }
 

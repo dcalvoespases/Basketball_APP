@@ -1,3 +1,4 @@
+import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, ScrollView, View, type RefreshControlProps } from 'react-native';
@@ -128,6 +129,22 @@ export function Page({ children, refresh, tight }: { children: ReactNode; refres
         contentContainerStyle={{ padding: space.lg, paddingTop: tight ? space.xs : space.lg, paddingBottom: 130, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
+    </Pullable>
+  );
+}
+
+const Gap = () => <View style={{ height: space.sm }} />;
+
+/** A page that is one long list (news). Only the cards near the screen exist, and a card that scrolls out is reused for the next
+ * one (FlashList), so a hundred stories scroll like ten. Rows must take everything from their item: they keep no state of their own. */
+export function ListPage<I>({ refresh, ...list }: FlashListProps<I> & { refresh: RefreshControlProps }) {
+  return (
+    <Pullable refresh={refresh}>
+      <View style={{ flex: 1, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }}>
+        <FlashList {...bouncy} refreshControl={<RefreshControl {...refresh} />} ItemSeparatorComponent={Gap} keyboardShouldPersistTaps="handled"
+          maintainVisibleContentPosition={{ disabled: true }} // a filter replaces the whole list: nothing to hold in place
+          contentContainerStyle={{ padding: space.lg, paddingBottom: 130 }} {...list} />
+      </View>
     </Pullable>
   );
 }

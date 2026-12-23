@@ -12,6 +12,7 @@ import { GameTable } from '@/components/GameTable';
 import { Icon } from '@/components/Icon';
 import { PressableScale, Swap } from '@/components/motion';
 import { NewsRow } from '@/components/NewsViews';
+import { useProgressive } from '@/lib/progressive';
 import { Frame, Page, RefreshButton, useRefresh } from '@/components/Screen';
 import { Backend, Card, Chip, EmptyState, ErrorState, InfoChip, OfflineNotice, openLink, Pill, Section, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, signed } from '@/lib/colors';
@@ -75,6 +76,7 @@ export default function PlayerScreen() {
   const [allGames, setAllGames] = useState(false);
   const [tab, setTab] = useState<'stats' | 'news'>('stats');
   const news = usePlayerNews(pid);
+  const shownNews = useProgressive(news.data?.length ?? 0, 3, 3, tab); // the first stories at once, the rest in slices
   const games = usePlayerGames(pid, allGames);
   const refresh = useRefresh([q.refetch, news.refetch, () => (allGames ? games.refetch() : Promise.resolve())]);
   const p = q.data;
@@ -123,7 +125,7 @@ export default function PlayerScreen() {
           { key: 'stats', label: t('player.tabStats') }, { key: 'news', label: t('player.tabNews') }]} /></View> : null}
 
         <Swap k={showNews ? 'news' : 'stats'}>
-        {showNews ? <View style={{ marginTop: space.sm, gap: space.sm }}>{news.data!.map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
+        {showNews ? <View style={{ marginTop: space.sm, gap: space.sm }}>{news.data!.slice(0, shownNews).map((n) => <NewsRow key={n.id} n={n} />)}</View> : <>
         <Section title={t('player.season')} hint={t('player.seasonHint')}><PlayerStats s={avg ?? {}} /></Section>
         {p.last5.length ? <View style={{ marginTop: space.md }}><PointsChart games={allGames && games.data ? games.data : p.last5} /></View> : null}
 
