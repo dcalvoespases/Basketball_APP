@@ -11,7 +11,7 @@ const GLYPHS: Record<string, number> = {
 const HEIGHT = 20; // dp in the widget
 
 // Only an image inside the app works in a widget; under the dev server they are web addresses, so the widget uses plain text.
-const local = (uri: string | undefined) => (uri && !uri.startsWith('http') ? uri : null);
+const local = (uri: string | undefined) => (uri && !uri.startsWith('http') ? uri : '');
 
 export const courtLines = () => local(Image.resolveAssetSource(require('../../assets/widget/court.png'))?.uri);
 
@@ -19,7 +19,7 @@ export const courtLines = () => local(Image.resolveAssetSource(require('../../as
 export function digitsOf(time: string): { uri: string; width: number }[] {
   const out = [...time].map((c) => {
     const a = GLYPHS[c] ? Image.resolveAssetSource(GLYPHS[c]) : null;
-    return { uri: local(a?.uri) ?? '', width: a ? Math.round(((a.width ?? 0) * HEIGHT) / (a.height || 1)) : 0 };
+    return { uri: local(a?.uri), width: a ? Math.round(((a.width ?? 0) * HEIGHT) / (a.height || 1)) : 0 };
   });
   return out.every((d) => d.uri) ? out : [];
 }

@@ -73,7 +73,8 @@
       "/dist/"
     ],
     "moduleNameMapper": {
-      "^@/(.*)$": "<rootDir>/src/$1"
+      "^@/(.*)$": "<rootDir>/src/$1",
+      "/assets/widget/(\\w+)\\.png$": "<rootDir>/assets/widget/$1@4x.png"
     },
     "setupFiles": [
       "./jest.setup.js"
