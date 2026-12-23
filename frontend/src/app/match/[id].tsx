@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useMatch } from '@/api/hooks';
 import type { BoxPlayer, BoxSide, BoxTotals, MatchDetail, TeamBrief } from '@/api/types';
+import { AttendButton } from '@/components/AttendButton';
 import { MatchPreview, StatRows } from '@/components/MatchPreview';
 import { useMatchStatus } from '@/components/MatchViews';
 import { LiveCourt } from '@/components/LiveCourt';
@@ -13,7 +14,7 @@ import { TeamLink } from '@/components/TeamLink';
 import { Card, EmptyState, ErrorState, LiveDot, OfflineNotice, PlayerTag, Section, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
 import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
-import { useLang } from '@/state/prefs';
+import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space } from '@/theme/tokens';
 
@@ -150,6 +151,7 @@ export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const q = useMatch(Number(id));
+  const { prefs } = usePrefs();
   const refresh = useRefresh([q.refetch]);
   const m = q.data;
   const title = m ? t('common.roundShort', { n: m.round }) : '';
@@ -165,6 +167,8 @@ export default function MatchScreen() {
         {/* fades in over the placeholder instead of popping */}
         <Swap k="ready">
         <Scoreboard m={m} />
+        {/* once it has started, only a game already marked shows the mark, so it can still be taken off */}
+        {!before && prefs.attending.includes(m.id) ? <AttendButton id={m.id} /> : null}
         {before ? <MatchPreview m={m} /> : !b ? <EmptyState text={t(m.state === 'live' ? 'live.pending' : 'live.finalPending')} /> : <>
           <Section title={t('live.teamStats')}><TeamStats home={b.home.totals} away={b.away.totals} /></Section>
           {m.state === 'finished' ? (

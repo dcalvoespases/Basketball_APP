@@ -12,6 +12,7 @@ import { Icon } from './Icon';
 import { TeamLink } from './TeamLink';
 import { usePrefetchMatch } from '@/api/hooks';
 import { gameOf } from '@/lib/gcal';
+import { usePrefs } from '@/state/prefs';
 import { CalendarButton } from './CalendarButton';
 import { PressableScale } from './motion';
 import { Card, LiveDot, ResultBadge, T, TeamLogo } from './ui';
@@ -69,7 +70,7 @@ function TimeBar({ m, date }: { m: Match; date?: string }) {
 
 /** The one match card of the app (the Standings strip's style): time bar on top, the two teams on the left with
  * the score on the right, home first. With `teamId` (a team's own lists) a finished game shows that team's W or L
- * where an upcoming game has the calendar button. */
+ * where an upcoming game has the calendar button. A game you attend is tinted orange. */
 export function MatchCard({ m, highlightTeam, width, showDate, teamId }: { m: Match; highlightTeam?: number | null; width?: number; showDate?: boolean; teamId?: number }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -78,22 +79,23 @@ export function MatchCard({ m, highlightTeam, width, showDate, teamId }: { m: Ma
   const [hc, ac] = scoreColors(m.home.score, m.away.score, colors);
   const mine = (id?: number) => highlightTeam != null && id === highlightTeam;
   const hero = mine(m.home.team?.id) || mine(m.away.team?.id);
+  const going = usePrefs().prefs.attending.includes(m.id);
   const prefetch = usePrefetchMatch();
   const warm = () => prefetch(m.id, m.state === 'finished');
   const open = () => router.push(`/match/${m.id}`);
-  const label = `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}`;
+  const label = `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}${going ? `. ${t('attend.on')}` : ''}`;
   const day = m.date && (m.state === 'finished' || showDate)
     ? `${formatDayMonth(m.date)}${showDate && m.state !== 'finished' ? ` · ${t('common.roundShort', { n: m.round })}` : ''}` : undefined;
   const result = teamId != null && w ? ((w === 'home') === (m.home.team?.id === teamId) ? 'W' : 'L') : null;
   return (
-    <Card hero={hero} style={{ width, padding: 0, overflow: 'hidden' }}>
+    <Card hero={hero} style={[{ width, padding: 0, overflow: 'hidden' }, going && { backgroundColor: colors.accentSoft }, going && !hero && { borderColor: colors.goingBar }]}>
       {/* the time as a bar across the top; the button on its right sits beside the pressable part (no button within a button on web) */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: status.live ? colors.accentSoft : colors.surfaceAlt }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: status.live ? colors.accentSoft : going ? colors.goingBar : colors.surfaceAlt }}>
         <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={open} onPressIn={warm} accessibilityLabel={label}
           style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
           <TimeBar m={m} date={day} />
         </PressableScale>
-        {m.state === 'finished' ? (result ? <View style={{ marginRight: space.md }}><ResultBadge result={result} size={28} /></View> : null) : <CalendarButton m={gameOf(m)} />}
+        {m.state === 'finished' ? (result ? <View style={{ marginRight: space.md }}><ResultBadge result={result} size={28} /></View> : null) : <View style={{ marginRight: space.md }}><CalendarButton m={gameOf(m)} /></View>}
       </View>
       <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={open} onPressIn={warm} accessibilityLabel={label}
         style={{ paddingHorizontal: space.md, paddingVertical: space.md, gap: 2 }}>

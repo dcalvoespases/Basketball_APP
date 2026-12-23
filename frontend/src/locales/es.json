@@ -260,7 +260,7 @@
     "gamesToday_one": "{{count}} partido",
     "gamesToday_other": "{{count}} partidos",
     "nextDay": "Hoy no hay partidos. Próxima jornada: {{day}}",
-    "latest": "Lo último"
+    "latest": "Últimas noticias"
   },
   "calendar": {
     "title": "Calendario",
@@ -366,7 +366,6 @@
   "gcal": {
     "add": "Añadir a Google Calendar",
     "added": "En Google Calendar",
-    "update": "Toca para actualizarlo o quitarlo",
     "connectError": "No se ha podido abrir el acceso a Google. Revisa la conexión y vuelve a intentarlo.",
     "addError": "No se ha podido añadir el partido a Google Calendar. Vuelve a intentarlo.",
     "remove": "Quitar de Google Calendar",
@@ -402,5 +401,9 @@
   },
   "widget": {
     "empty": "No hay partidos próximos"
+  },
+  "attend": {
+    "on": "Vas a ir",
+    "off": "¿Vas a ir?"
   }
 }

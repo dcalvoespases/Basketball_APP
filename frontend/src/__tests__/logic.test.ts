@@ -185,6 +185,8 @@ describe('config', () => {
     const p = parsePrefs('{"language":"ca","theme":"dark","favoriteTeamId":4476,"notif":{"injury":false}}');
     expect([p.language, p.theme, p.favoriteTeamId, p.notif.injury, p.notif.trade]).toEqual(['ca', 'dark', 4476, false, true]);
     expect(parsePrefs('{"language":"xx","theme":"neon"}')).toEqual(DEFAULT_PREFS);
+    expect(parsePrefs('{"attending":[105500,"x",null]}').attending).toEqual([105500]);
+    expect(parsePrefs('{"attending":7}').attending).toEqual([]);
   });
 });
 

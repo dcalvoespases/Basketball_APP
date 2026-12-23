@@ -260,7 +260,7 @@
     "gamesToday_one": "{{count}} partit",
     "gamesToday_other": "{{count}} partits",
     "nextDay": "Avui no hi ha partits. Propera jornada: {{day}}",
-    "latest": "El més recent"
+    "latest": "Últimes notícies"
   },
   "calendar": {
     "title": "Calendari",
@@ -366,7 +366,6 @@
   "gcal": {
     "add": "Afegir a Google Calendar",
     "added": "A Google Calendar",
-    "update": "Toca per actualitzar-lo o treure'l",
     "connectError": "No s'ha pogut obrir l'accés a Google. Revisa la connexió i torna-ho a provar.",
     "addError": "No s'ha pogut afegir el partit a Google Calendar. Torna-ho a provar.",
     "remove": "Treure de Google Calendar",
@@ -402,5 +401,9 @@
   },
   "widget": {
     "empty": "No hi ha partits propers"
+  },
+  "attend": {
+    "on": "Hi aniràs",
+    "off": "Hi aniràs?"
   }
 }

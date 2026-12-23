@@ -23,6 +23,7 @@ export type ThemeColors = {
   accentDeep: string; // third step of the orange ramp
   onAccent: string;
   accentSoft: string; // tinted background of the accent
+  goingBar: string; // time bar and outline of a game you attend (its card is accentSoft)
   track: string; // empty part of gauges and bars
   positive: string;
   negative: string;
@@ -67,6 +68,7 @@ export const light: ThemeColors = {
   accentDeep: '#9A3412',
   onAccent: '#0A0A0A',
   accentSoft: '#FFEDE0',
+  goingBar: '#FFDCC0',
   track: '#E6E6E2',
   positive: '#B53C0A', // a good number is orange; a bad one stays neutral
   negative: '#B42318', // red is kept for warnings: injuries, relegation
@@ -111,6 +113,7 @@ export const dark: ThemeColors = {
   accentDeep: '#6B2A0B',
   onAccent: '#0A0A0A',
   accentSoft: '#2A1709',
+  goingBar: '#45230B',
   track: '#2A2A2A',
   positive: '#FF7A2B',
   negative: '#FF6B5E',
