@@ -12,13 +12,21 @@ import { LANG_CODES, type LangCode } from '@/i18n/languages';
 import { parsePrefs, usePrefs, type ThemeMode } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
-import NextMatch from './NextMatch';
 import { nextMatches, type NextMatchProps } from './data';
 import { crestFile } from './images';
 import { courtLines, digitsOf } from './ink';
 
 const TASK = 'widgets-refresh';
 const native = Platform.OS === 'ios' || Platform.OS === 'android';
+
+// Loading the widget registers it with the phone. It is an extra: if the phone refuses it, the app opens without it.
+let NextMatch: typeof import('./NextMatch').default | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import cannot be caught
+  NextMatch = (require('./NextMatch') as typeof import('./NextMatch')).default;
+} catch (e) {
+  console.warn('widget not available', e);
+}
 
 async function withImages(p: NextMatchProps): Promise<NextMatchProps> {
   const [home, away] = await Promise.all([crestFile(p.home.logo), crestFile(p.away.logo)]);
@@ -29,7 +37,7 @@ async function withImages(p: NextMatchProps): Promise<NextMatchProps> {
 let latest = 0;
 /** Hands the widget what it shows. iOS also gets the next few games so it moves on to the following one at each tip-off by itself. */
 export async function pushToWidget(matches: Match[], favoriteId: number | null, lang: LangCode, theme: ThemeMode) {
-  if (!native) return;
+  if (!native || !NextMatch) return;
   const mine = ++latest;
   const t = i18n.getFixedT(lang) as (key: string) => string;
   const games = nextMatches(matches, favoriteId, t, theme, new Date(), Platform.OS === 'ios' ? 3 : 1);
