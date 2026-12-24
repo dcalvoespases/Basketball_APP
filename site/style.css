@@ -1,11 +1,108 @@
-:root { color-scheme: dark light; --orange: #F26B1D; --bg: #0b0b0b; --text: #f3f3f0; --muted: #a8a8a2; }
-@media (prefers-color-scheme: light) { :root { --bg: #f6f6f4; --text: #141414; --muted: #5d5d58; } }
+/* Same look as dcalvoespases.github.io: one large typeface, flat colors, eight columns */
+@font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --ink: #15171a; --paper: #eceeeb; --muted: #50565b; --orange: #ff6b1a;
+  --m: clamp(1.25rem, 2.3vw, 2.25rem);
+  --cols: 8;
+  --out: cubic-bezier(.22, 1, .36, 1);
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
-h1 { font-size: 2.2rem; line-height: 1.15; margin: 0 0 .5rem; letter-spacing: -.01em; }
-h2 { font-size: 1.25rem; margin: 2.2rem 0 .4rem; color: var(--orange); }
-p, li { color: var(--text); }
-.lead { font-size: 1.15rem; color: var(--muted); margin-bottom: 2rem; }
-a { color: var(--orange); }
-footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; overflow-x: clip; background: var(--paper); color: var(--ink); font: 450 1.0625rem/1.5 Archivo, "Helvetica Neue", Arial, sans-serif; }
+h1, h2, h3, p, ul, dl, dd, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h2, h3 { font-weight: 550; text-wrap: balance; }
+p { text-wrap: pretty; }
+img, svg { display: block; max-width: 100%; height: auto; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1.5px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.skip { position: absolute; left: -99rem; z-index: 20; background: var(--ink); color: #fff; padding: .8rem 1rem; }
+.skip:focus { left: 1rem; top: 1rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* sections */
+.hero, .does, .calendar, .end, .doc { position: relative; padding-inline: var(--m); }
+.cols { display: grid; grid-template-columns: repeat(var(--cols), 1fr); }
+.link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 550; }
+.link:hover { text-decoration-thickness: 3px; }
+
+/* header */
+.bar { position: fixed; inset: 0 0 auto; z-index: 10; padding: .85rem var(--m); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.bar a, .bar button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; font-weight: 550; text-decoration: none; }
+.bar nav { display: flex; }
+.bar .chip { background: transparent; transition: background-color .35s, color .35s; }
+.bar .home { margin-left: -1rem; }
+.bar .cv { margin-right: -1rem; }
+.bar.float .chip { background: var(--ink); color: #fff; }
+.bar.float .home { margin-left: 0; } .bar.float .cv { margin-right: 0; }
+.bar a:hover, .bar button:hover { text-decoration: underline; }
+.menu-btn { display: none !important; }
+#menu { border: 0; margin: 0; padding: 5rem var(--m) 2rem; width: 100vw; max-width: none; height: 100dvh; max-height: none; background: var(--ink); color: #fff; }
+#menu a { display: block; padding: .35rem 0; font-size: 2.6rem; font-weight: 550; letter-spacing: -.02em; line-height: 1.2; text-decoration: none; }
+#menu button { position: absolute; top: .85rem; right: calc(var(--m) - 1rem); min-height: 2.75rem; padding: 0 1rem; font-weight: 550; }
+
+/* phones */
+.phone { position: relative; aspect-ratio: 390 / 844; border-radius: 13% / 6%; background: #0b0c0e; will-change: transform; box-shadow: 0 0 0 1px #3a3e44 inset, 0 2.2rem 4rem -1.2rem var(--sh, rgb(60 20 0 / .5)); }
+.phone img { position: absolute; inset: 1.2% 2.6%; width: 94.8%; height: 97.6%; object-fit: cover; object-position: top; border-radius: 10.5% / 4.9%; }
+
+/* title, with the app in the middle of it */
+.hero { background: var(--orange); overflow: clip; height: 100svh; min-height: 40rem; max-height: 62rem; padding-top: clamp(5rem, 12svh, 7.5rem); }
+.hero h1 { font-size: min(14.4vw, 38svh); font-weight: 600; line-height: .86; letter-spacing: -.035em; margin-left: -.05em; white-space: nowrap; }
+.hero h1 b { display: block; font-weight: inherit; animation: up 1s var(--out) both; }
+.lead { font-size: clamp(1.2rem, 1.9vw, 1.9rem); line-height: 1.3; font-weight: 500; letter-spacing: -.008em; }
+.hero .lead { position: absolute; left: var(--m); bottom: clamp(1.75rem, 5svh, 3.25rem); width: calc((100% - 2 * var(--m)) / 8 * 3 - 2rem); }
+.trio { position: absolute; right: var(--m); top: calc(clamp(5rem, 12svh, 7.5rem) + min(14.4vw, 38svh) * .86 + 5svh); width: calc((100% - 2 * var(--m)) / 8 * 5); display: flex; justify-content: flex-end; align-items: flex-start; gap: 3%; }
+.trio .phone { flex: none; width: min(30%, 36svh); animation: rise 1.2s var(--out) .15s both; }
+.trio .phone:nth-child(odd) { margin-top: 7%; animation-delay: .28s; }
+@keyframes up { from { transform: translateY(18%); opacity: 0; } }
+@keyframes rise { from { transform: translateY(38%); } }
+
+/* what it does */
+h2 { font-size: clamp(2.7rem, 7.7vw, 8.6rem); line-height: 1; letter-spacing: -.03em; }
+.does { padding-block: clamp(5rem, 10vw, 9rem); }
+.does ul { margin-top: clamp(2.25rem, 4.5vw, 4.5rem); }
+.does li { grid-column: 3 / -1; padding-block: clamp(.8rem, 1.45vw, 1.4rem); font-size: clamp(1.4rem, 2.75vw, 2.9rem); line-height: 1.16; letter-spacing: -.016em; font-weight: 500; text-wrap: pretty; }
+
+/* google calendar */
+.calendar { background: var(--ink); color: #fff; padding-block: clamp(5rem, 9vw, 8rem); }
+.calendar p { grid-column: 3 / -1; margin-top: clamp(2.25rem, 4.5vw, 4.5rem); font-size: clamp(1.25rem, 2.1vw, 2.15rem); line-height: 1.35; letter-spacing: -.01em; font-weight: 450; }
+
+/* more */
+.end { background: var(--orange); padding-block: clamp(4rem, 8vw, 7rem) 1.75rem; }
+.end ul { grid-column: 3 / -1; margin-top: clamp(1.75rem, 3.5vw, 3.5rem); font-size: clamp(1.4rem, 2.75vw, 2.9rem); line-height: 1.16; letter-spacing: -.016em; font-weight: 500; }
+.end li { padding-block: .4em; } .end li a { text-decoration-thickness: 2px; } .end li a:hover { text-decoration-thickness: 4px; }
+.fine { margin-top: clamp(3rem, 6vw, 5rem); }
+.fine nav { grid-column: 1 / span 4; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 2rem; }
+.fine p { grid-column: 5 / -1; font-weight: 500; }
+
+/* privacy policy and terms */
+.top { background: var(--orange); position: relative; padding: clamp(6rem, 14svh, 9rem) var(--m) clamp(2.5rem, 5vw, 4rem); }
+.top h1 { font-size: clamp(3.2rem, 9.6vw, 10.6rem); font-weight: 600; line-height: .9; letter-spacing: -.03em; margin-left: -.045em; }
+.top .lead { margin-top: clamp(1.75rem, 3.5vw, 3rem); max-width: 34em; }
+.doc { padding-block: clamp(3rem, 6vw, 5.5rem); }
+.doc section { padding-block: clamp(1.4rem, 2.4vw, 2.2rem); }
+.doc h2 { grid-column: 1 / span 3; font-size: clamp(1.5rem, 2.3vw, 2.3rem); line-height: 1.12; letter-spacing: -.018em; padding-right: 2rem; }
+.doc section > div { grid-column: 4 / span 4; display: grid; gap: 1rem; font-size: 1.125rem; line-height: 1.55; min-width: 0; }
+.doc ul { display: grid; gap: .8rem; padding-left: 1.15rem; list-style: square; } .doc li::marker { color: var(--orange); }
+.doc a { overflow-wrap: anywhere; } .doc code { font-size: .95em; background: #dcdfdb; padding: .1em .35em; }
+.doc strong { font-weight: 650; }
+.foot { padding: 0 var(--m) 1.75rem; }
+
+@media (max-width: 61.99rem) {
+  :root { --cols: 4; }
+  .bar nav, .bar .cv { display: none; }
+  .menu-btn { display: inline-flex !important; margin-right: -1rem; } .bar.float .menu-btn { margin-right: 0; }
+  .hero { height: auto; min-height: 0; max-height: none; padding-block: 5rem 3.5rem; }
+  .hero h1 { font-size: min(19.4vw, 12rem); white-space: normal; }
+  .hero .lead { position: static; width: auto; margin-top: 1.5rem; }
+  .trio { position: static; width: auto; margin-top: 2.5rem; justify-content: space-between; gap: 0; } .trio .phone { width: 31.8%; }
+  .does li, .calendar p, .end ul, .fine nav, .fine p { grid-column: 1 / -1; } .fine { row-gap: 1.25rem; }
+  .doc h2, .doc section > div { grid-column: 1 / -1; } .doc h2 { padding: 0 0 .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+}

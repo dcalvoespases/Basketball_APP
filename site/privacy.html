@@ -5,31 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy - ACB Basketball</title>
 <meta name="description" content="How the ACB Basketball app handles your data, including Google Calendar.">
+<meta name="theme-color" content="#ff6b1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff6b1a' d='M0 0h32v32H0z'/%3E%3Cg fill='none' stroke='%2315171a' stroke-width='2.500'%3E%3Ccircle cx='16' cy='16' r='10'/%3E%3Cpath d='M6 16h20M16 6v20M9 9c4 4 4 10 0 14M23 9c-4 4-4 10 0 14'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="main.js" defer></script>
 </head>
 <body>
+<header class="bar">
+  <a class="chip home" href="./">ACB Basketball</a>
+  <nav class="chip" aria-label="Main"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></nav>
+  <a class="chip cv" href="https://github.com/dcalvoespases/Basketball_APP">Source code</a>
+  <button class="chip menu-btn" type="button" aria-haspopup="dialog">Menu</button>
+</header>
+<dialog id="menu" aria-label="Menu"><button type="button">Close</button><a href="./">ACB Basketball</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="https://github.com/dcalvoespases/Basketball_APP">Source code</a></dialog>
 <main>
-  <p><a href="./">&larr; ACB Basketball</a></p>
-  <h1>Privacy policy</h1>
-  <p class="lead">Last updated: 14 December 2026. This policy applies to the ACB Basketball app for Android and iOS and to its server.</p>
-
-  <h2>Summary</h2>
+<div class="top"><h1>Privacy policy</h1><p class="lead">Last updated: 14 December 2026. This policy applies to the ACB Basketball app for Android and iOS and to its server.</p></div>
+<div class="doc">
+<section class="cols"><h2>Summary</h2><div>
   <p>The app has no user accounts, no advertising and no analytics. It collects the minimum needed to send the notifications you ask for, and, only if you connect it, to add games to your Google Calendar. We do not sell or share your data.</p>
-
-  <h2>What the app stores on your phone</h2>
+</div></section>
+<section class="cols"><h2>What the app stores on your phone</h2><div>
   <ul>
     <li>Your settings: language, theme, favorite team and which notifications you switched on.</li>
     <li>If you connect Google Calendar: the Google sign-in token, kept in your phone's secure storage (Android Keystore or the iOS Keychain), and a list of which games you added.</li>
   </ul>
-
-  <h2>What our server stores</h2>
+</div></section>
+<section class="cols"><h2>What our server stores</h2><div>
   <ul>
     <li>The public sports data it reads from public websites (standings, games, players, news). It is not personal data.</li>
     <li>Only if you turn notifications on: an anonymous push-notification token for your phone, together with your favorite team, your language and the notification types you chose. It has no name, no email and no contact details. It is deleted when you switch all notifications off, and it is also removed automatically when your phone stops accepting notifications.</li>
   </ul>
   <p>The server's technical logs may briefly contain your IP address, as with any web server. They are not used to identify you.</p>
-
-  <h2>Google Calendar and Google user data</h2>
+</div></section>
+<section class="cols"><h2>Google Calendar and Google user data</h2><div>
   <p>Connecting Google Calendar is optional and is done from the app's Settings.</p>
   <ul>
     <li><strong>What we ask for:</strong> permission to create and edit events in your Google Calendar (<code>calendar.events</code>), and your Google account's email address, shown in Settings so you can see which account is connected.</li>
@@ -38,33 +47,35 @@
     <li><strong>No sharing, no advertising:</strong> we do not transfer, sell or share Google user data, and we do not use it for advertising, profiling, or to train any AI or machine-learning model.</li>
     <li><strong>Limited Use:</strong> the app's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</li>
   </ul>
-
-  <h2>Your choices and deleting your data</h2>
+</div></section>
+<section class="cols"><h2>Your choices and deleting your data</h2><div>
   <ul>
     <li><strong>Disconnect Google:</strong> in Settings, tap Disconnect. The app deletes the token from your phone and tells Google to revoke the access. You can also remove it at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
     <li><strong>Events already created</strong> stay in your calendar until you delete them there; they are yours.</li>
     <li><strong>Notifications:</strong> switch every notification off in Settings and the server forgets your push token.</li>
     <li><strong>Uninstalling the app</strong> removes everything stored on your phone.</li>
   </ul>
-
-  <h2>How your data is protected and how long it is kept</h2>
+</div></section>
+<section class="cols"><h2>How your data is protected and how long it is kept</h2><div>
   <ul>
     <li>All communication between the app, our server and Google uses HTTPS.</li>
     <li>The Google sign-in token is kept only in your phone's secure storage, never on our server. The app's API key is only a light gate against casual use, not a way to identify you.</li>
     <li>The push token on our server is kept only while you have notifications switched on, and is deleted when you switch them all off.</li>
     <li>The app does not store your calendar, only which games you added from it (a short list on your phone).</li>
   </ul>
-
-  <h2>Children</h2>
+</div></section>
+<section class="cols"><h2>Children</h2><div>
   <p>The app is not directed at children under 13 and does not knowingly collect their data.</p>
-
-  <h2>Changes</h2>
+</div></section>
+<section class="cols"><h2>Changes</h2><div>
   <p>If this policy changes, the new version will be published on this page with a new date.</p>
-
-  <h2>Contact</h2>
+</div></section>
+<section class="cols"><h2>Contact</h2><div>
   <p>The ACB Basketball app is developed and run by one individual, "dcalvoespases" on GitHub.</p>
   <p>Questions or requests about your data: open an issue at <a href="https://github.com/dcalvoespases/Basketball_APP/issues">github.com/dcalvoespases/Basketball_APP/issues</a>.</p>
-  <footer><a href="terms.html">Terms of service</a></footer>
+</div></section>
+</div>
 </main>
+<footer class="foot"><a class="link" href="terms.html">Terms of service</a></footer>
 </body>
 </html>

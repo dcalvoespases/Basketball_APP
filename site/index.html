@@ -5,32 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACB Basketball</title>
 <meta name="description" content="A personal app to follow the Spanish ACB basketball league: standings, calendar, live games, rosters and news.">
+<meta name="theme-color" content="#ff6b1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff6b1a' d='M0 0h32v32H0z'/%3E%3Cg fill='none' stroke='%2315171a' stroke-width='2.500'%3E%3Ccircle cx='16' cy='16' r='10'/%3E%3Cpath d='M6 16h20M16 6v20M9 9c4 4 4 10 0 14M23 9c-4 4-4 10 0 14'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="main.js" defer></script>
 </head>
 <body>
+<header class="bar">
+  <a class="chip home" href="./">ACB Basketball</a>
+  <nav class="chip" aria-label="Main"><a href="#does">What it does</a><a href="#calendar">Google Calendar</a><a href="#more">More</a></nav>
+  <a class="chip cv" href="privacy.html">Privacy policy</a>
+  <button class="chip menu-btn" type="button" aria-haspopup="dialog">Menu</button>
+</header>
+<dialog id="menu" aria-label="Menu"><button type="button">Close</button><a href="#does">What it does</a><a href="#calendar">Google Calendar</a><a href="#more">More</a><a href="privacy.html">Privacy policy</a></dialog>
 <main>
-  <h1>ACB Basketball</h1>
+<section class="hero">
+  <h1><b>ACB Basketball</b></h1>
   <p class="lead">A personal app to follow the Spanish ACB basketball league (Liga Endesa), in Catalan, Spanish and English.</p>
-
+  <div class="trio">
+    <div class="phone"><img src="img/acb-barca.webp" width="640" height="1385" alt="Barça screen in the app: results so far and the next games"></div>
+    <div class="phone"><img src="img/acb-manresa-girona-light.webp" width="640" height="1385" alt="A finished game, Manresa 91, Girona 92, with team stats"></div>
+    <div class="phone"><img src="img/acb-girona-box.webp" width="640" height="1385" alt="Box score with every player's numbers"></div>
+  </div>
+</section>
+<section class="does" id="does">
   <h2>What it does</h2>
-  <ul>
+  <ul class="cols">
     <li>Standings, results and the full calendar of the season.</li>
     <li>A screen for every game: a preview with an estimated result, live scores and box score, and full player stats afterwards.</li>
     <li>Team rosters, player pages with shot zones, and the latest news.</li>
     <li>Optional notifications for your favorite team (match start, final score, transfers, injuries).</li>
     <li>Optional: add upcoming games to your own Google Calendar.</li>
   </ul>
-
+</section>
+<section class="calendar" id="calendar">
   <h2>Google Calendar</h2>
-  <p>If you choose to connect Google Calendar in the app's Settings, the app asks Google for permission to add events to your calendar and nothing else. Games are added as events from tip-off to two and a half hours later, with a reminder 30 minutes before. See the <a href="privacy.html">privacy policy</a> for exactly how your data is handled.</p>
-
+  <div class="cols"><p>If you choose to connect Google Calendar in the app's Settings, the app asks Google for permission to add events to your calendar and nothing else. Games are added as events from tip-off to two and a half hours later, with a reminder 30 minutes before. See the <a href="privacy.html">privacy policy</a> for exactly how your data is handled.</p></div>
+</section>
+</main>
+<footer class="end" id="more">
   <h2>More</h2>
-  <ul>
+  <div class="cols"><ul>
     <li><a href="privacy.html">Privacy policy</a></li>
     <li><a href="terms.html">Terms of service</a></li>
     <li><a href="https://github.com/dcalvoespases/Basketball_APP">Source code and issues on GitHub</a> (open source, MIT license)</li>
-  </ul>
-  <footer><a href="privacy.html">Privacy policy</a> &middot; <a href="terms.html">Terms of service</a><br>ACB Basketball is an independent personal project and is not affiliated with the Asociaci&oacute;n de Clubes de Baloncesto (ACB).</footer>
-</main>
+  </ul></div>
+  <div class="fine cols"><nav aria-label="Legal"><a class="link" href="privacy.html">Privacy policy</a><a class="link" href="terms.html">Terms of service</a></nav><p>ACB Basketball is an independent personal project and is not affiliated with the Asociaci&oacute;n de Clubes de Baloncesto (ACB).</p></div>
+</footer>
 </body>
 </html>
