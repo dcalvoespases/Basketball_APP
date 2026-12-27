@@ -343,7 +343,9 @@
     "t1": "FT",
     "startersHint": "Starters in bold. Swipe the stats sideways for more.",
     "finalPending": "The full box score appears here a few minutes after the final buzzer.",
-    "boxScore": "Box score"
+    "boxScore": "Box score",
+    "landscape": "Landscape",
+    "timeouts": "Timeouts"
   },
   "update": {
     "tap": "Update ready. Tap this to update"

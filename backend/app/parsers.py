@@ -235,6 +235,23 @@ def _int(v: Any) -> int | None:
         return None
 
 
+def _counters(header: dict, comparative: dict | None) -> dict | None:
+    """Scoreboard counters per side: team fouls in this quarter, and timeouts taken out of those allowed in this
+    half (FIBA: 2 in the first, 3 in the second, 1 per overtime). A number the page does not give is None."""
+    q = header.get("currentQuarter")
+    if not q:
+        return None
+    span, allowed = ((1, 2), 2) if q <= 2 else ((3, 4), 3) if q <= 4 else ((q,), 1)
+    taken = [(p.get("stats") or {}).get("timeOuts") or {} for p in (comparative or {}).get("statsByQuarters") or []
+             if p.get("quarter") in span]
+    out = {}
+    for side in ("home", "away"):
+        counts = [n for t in taken if (n := _int((t.get(side) or {}).get("title"))) is not None]
+        out[side] = {"fouls": _int(header.get(f"current{side.capitalize()}Bonus")),
+                     "timeouts": sum(counts) if counts else None, "timeouts_max": allowed}
+    return out
+
+
 def parse_match_page(html: str) -> dict:
     page = Page(html)
     h = page.get("initialMatchHeader", lambda v: isinstance(v, dict) and "status" in v)
@@ -254,6 +271,7 @@ def parse_match_page(html: str) -> dict:
         ],
         "home_team_id": home_id,
         "away_team_id": away_id,
+        "counters": _counters(h, page.get("initialMatchStatsComparative", lambda v: isinstance(v, dict) and "statsByQuarters" in v)),
     }
 
     players = []

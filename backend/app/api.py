@@ -519,6 +519,7 @@ def match_detail(match_id: int, request: Request, lang: str = Lang, conn=Conn):
         })
     out["box_score"] = box
     out["top_scorers"] = {s: (box[s][0] if box[s] else None) for s in ("home", "away")}
+    out["counters"] = _json(m["counters_json"]) if out["state"] == "live" else None
     out["boxscore"] = _live_boxscore(conn, m, lang, request.app.state.settings.injury_window_days)
     return out
 

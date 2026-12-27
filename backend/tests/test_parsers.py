@@ -62,6 +62,19 @@ def test_match_page_header_boxscore_and_shots_with_zones():
     assert parsers.top_scorer(m["players"], h["home_team_id"])["points"] == 12
 
 
+def test_counters_take_the_quarters_fouls_and_the_halfs_timeouts():
+    def quarter(n, home, away):
+        return {"quarter": n, "stats": {"timeOuts": {"home": {"title": home}, "away": {"title": away}}}}
+    comp = {"statsByQuarters": [quarter(1, "1", "0"), quarter(2, "1", "0"), quarter(3, "1", "1"), quarter(4, "2", "0")]}
+    head = {"currentHomeBonus": 0, "currentAwayBonus": 5}
+    view = lambda q, c=comp: [tuple(s.values()) for s in parsers._counters({**head, "currentQuarter": q}, c).values()]  # noqa: E731
+    assert view(2) == [(0, 2, 2), (5, 0, 2)]  # first half: both quarters
+    assert view(4) == [(0, 3, 3), (5, 1, 3)]  # second half starts again
+    assert view(5) == [(0, None, 1), (5, None, 1)]  # overtime not on the page yet
+    assert view(1, None) == [(0, None, 2), (5, None, 2)]
+    assert parsers._counters({"currentQuarter": None}, comp) is None
+
+
 def test_aggregate_player_shots_counts_by_quarter():
     shots = [
         {"player_id": 1, "made": 1, "points": 2, "quarter": 1},

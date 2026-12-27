@@ -38,8 +38,10 @@ export type BoxSide = {
   totals: BoxTotals; coach: string | null; on_court: BoxPlayer[]; bench: BoxPlayer[];
   not_playing: { player_id: number; name: string | null; number: string | null; photo: string | null; status: PlayerStatus | null }[];
 };
-/** One match with its full box score (null until the server has fetched it). */
-export type MatchDetail = Match & { boxscore: { home: BoxSide; away: BoxSide } | null };
+/** Team fouls in this quarter, and timeouts taken out of those allowed in this half. */
+export type SideCounters = { fouls: number | null; timeouts: number | null; timeouts_max: number };
+/** One match with its full box score (null until the server has fetched it). `counters`: only while live, missing on an older server. */
+export type MatchDetail = Match & { boxscore: { home: BoxSide; away: BoxSide } | null; counters?: { home: SideCounters; away: SideCounters } | null };
 
 /** A game of a team's recent form, with its best player (highest rating). */
 export type FormGame = {

@@ -343,7 +343,9 @@
     "t1": "TL",
     "startersHint": "Titulares en negrita. Desliza las estadísticas hacia el lado para ver más.",
     "finalPending": "La estadística completa aparece aquí unos minutos después del final.",
-    "boxScore": "Estadística de jugadores"
+    "boxScore": "Estadística de jugadores",
+    "landscape": "Horizontal",
+    "timeouts": "Tiempos muertos"
   },
   "update": {
     "tap": "Actualización lista. Toca aquí para actualizar"
