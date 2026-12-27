@@ -19,6 +19,8 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 # 3) Runtime
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 DATABASE_PATH=/data/acb.db FRONTEND_DIR=/app/web
+# Give the memory of each parsed page back at once: by default it stays reserved and a 256 MB server runs out.
+ENV MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_MMAP_THRESHOLD_=131072
 RUN useradd --system --uid 10001 app && mkdir /data && chown app /data
 COPY --from=build /install /usr/local
 WORKDIR /app
