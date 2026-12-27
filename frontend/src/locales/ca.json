@@ -343,7 +343,9 @@
     "t1": "TL",
     "startersHint": "Titulars en negreta. Llisca les estadístiques cap al costat per veure'n més.",
     "finalPending": "L'estadística completa apareix aquí uns minuts després del final.",
-    "boxScore": "Estadística de jugadors"
+    "boxScore": "Estadística de jugadors",
+    "landscape": "Horitzontal",
+    "timeouts": "Temps morts"
   },
   "update": {
     "tap": "Actualització a punt. Toca aquí per actualitzar"

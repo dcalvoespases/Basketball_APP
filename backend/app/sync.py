@@ -294,9 +294,9 @@ def store_match_details(conn, parsed: dict) -> bool:
     mid = h["match_id"]
     conn.execute(
         "UPDATE matches SET status=?, quarter=?, home_score=?, away_score=?, time_left=?,"
-        " quarter_scores_json=?, updated_at=? WHERE id=?",
+        " quarter_scores_json=?, counters_json=?, updated_at=? WHERE id=?",
         (h["status"], h["quarter"], h["home_score"], h["away_score"], h["time_left"],
-         json.dumps(h["quarter_scores"]), _iso(_now()), mid))
+         json.dumps(h["quarter_scores"]), json.dumps(h["counters"]), _iso(_now()), mid))
     if h["status"] != "FINALIZED" or not (parsed["players"] or parsed["shots"]):
         return False
     agg = parsers.aggregate_player_shots(parsed["shots"])
@@ -353,7 +353,7 @@ async def sync_boxscore(ctx: Ctx, match_id: int, header: dict, lane: str | None 
         conn.execute("UPDATE matches SET boxscore_json=? WHERE id=?", (json.dumps(sides), match_id))
 
 
-_SIGNATURE = "SELECT status, home_score, away_score, quarter, time_left FROM matches WHERE id=?"
+_SIGNATURE = "SELECT status, home_score, away_score, quarter, time_left, counters_json FROM matches WHERE id=?"
 
 
 async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:

@@ -7,6 +7,7 @@ import type { BoxPlayer, BoxSide, BoxTotals, MatchDetail, TeamBrief } from '@/ap
 import { AttendButton } from '@/components/AttendButton';
 import { MatchPreview, StatRows } from '@/components/MatchPreview';
 import { useMatchStatus } from '@/components/MatchViews';
+import { Icon } from '@/components/Icon';
 import { LiveCourt } from '@/components/LiveCourt';
 import { PressableScale, Swap } from '@/components/motion';
 import { Frame, Page, RefreshButton, useRefresh } from '@/components/Screen';
@@ -16,7 +17,7 @@ import { plusMinusColor, scoreColors, signed } from '@/lib/colors';
 import { formatDate } from '@/lib/format';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { space } from '@/theme/tokens';
+import { radius, space, touch } from '@/theme/tokens';
 
 // Home on the left and away on the right everywhere on this screen; the order tells which is which.
 
@@ -62,6 +63,21 @@ function Scoreboard({ m }: { m: MatchDetail }) {
       )}
       <TeamHead team={m.away.team} />
     </Card>
+  );
+}
+
+/** Opens the live view for a phone held on its side. */
+function LandscapeButton({ id }: { id: number }) {
+  const router = useRouter();
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  return (
+    <PressableScale accessibilityRole="button" onPress={() => router.push(`/landscape/${id}`)}
+      style={{ alignSelf: 'center', marginTop: space.md, minHeight: touch, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm,
+        borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.surface }}>
+      <Icon name="landscape" size={20} color={colors.accent} />
+      <T v="label">{t('live.landscape')}</T>
+    </PressableScale>
   );
 }
 
@@ -167,6 +183,7 @@ export default function MatchScreen() {
         {/* fades in over the placeholder instead of popping */}
         <Swap k="ready">
         <Scoreboard m={m} />
+        {m.state === 'live' ? <LandscapeButton id={m.id} /> : null}
         {/* once it has started, only a game already marked shows the mark, so it can still be taken off */}
         {!before && prefs.attending.includes(m.id) ? <AttendButton id={m.id} /> : null}
         {before ? <MatchPreview m={m} /> : !b ? <EmptyState text={t(m.state === 'live' ? 'live.pending' : 'live.finalPending')} /> : <>

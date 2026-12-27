@@ -236,6 +236,16 @@ def test_match_detail_has_full_boxscore_grouped_for_the_live_screen(client, seed
     assert all(p["player_id"] not in dressed and p["status"]["state"] for p in home["not_playing"])
 
 
+def test_match_detail_has_the_counters_only_while_live(client, seeded):
+    side = {"fouls": 5, "timeouts": 1, "timeouts_max": 3}
+    with session(seeded.db_path) as conn:
+        conn.execute("UPDATE matches SET counters_json=? WHERE id=105375", (json.dumps({"home": side, "away": side}),))
+    assert client.get("/api/matches/105375").json()["counters"] is None
+    with session(seeded.db_path) as conn:
+        conn.execute("UPDATE matches SET status='STARTED' WHERE id=105375")
+    assert client.get("/api/matches/105375").json()["counters"]["home"] == side
+
+
 def test_former_players_of_this_season_with_the_reason_they_left(client, seeded):
     with session(seeded.db_path) as conn:
         pid = conn.execute("SELECT player_id FROM player_games WHERE team_id=4475 LIMIT 1").fetchone()[0]

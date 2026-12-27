@@ -78,12 +78,14 @@ function Shell() {
         headerStyle: { backgroundColor: 'transparent' }, headerTransparent: false, headerTintColor: colors.text, headerTitleStyle: { fontFamily: FACES.display['700'], fontSize: 16 },
         headerShadowVisible: false, contentStyle: { backgroundColor: 'transparent' }, headerBackTitle: t('common.close'),
         animation: 'ios_from_right', fullScreenGestureEnabled: true,
+        ...(Platform.OS === 'android' ? { orientation: 'portrait_up' } : null), // turns the phone back when the landscape view closes
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* opened over the tabs: solid (the screen paints its own court), so nothing shows through while it slides in */}
         <Stack.Screen name="team/[id]" options={{ title: '', ...solid }} />
         <Stack.Screen name="player/[id]" options={{ title: '', ...solid }} />
         <Stack.Screen name="match/[id]" options={{ title: '', ...solid }} />
+        <Stack.Screen name="landscape/[id]" options={{ headerShown: false, animation: 'fade', ...solid, ...(Platform.OS === 'android' ? { orientation: 'landscape' } : null) }} />
         <Stack.Screen name="calendar-alerts" options={{ title: t('gcal.customize'), ...solid }} />
         <Stack.Screen name="oauth2redirect" options={{ headerShown: false, animation: 'none' }} />
       </Stack>
