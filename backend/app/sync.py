@@ -153,7 +153,9 @@ def upsert_match(conn, m: dict) -> None:
         " VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET round=excluded.round,"
         " home_id=excluded.home_id, away_id=excluded.away_id, home_score=excluded.home_score,"
         " away_score=excluded.away_score, start_utc=excluded.start_utc, status=excluded.status,"
-        " quarter=excluded.quarter, updated_at=excluded.updated_at",
+        " quarter=excluded.quarter, updated_at=excluded.updated_at"
+        # the calendar page can lag behind the live page: it never puts a finished game back in play
+        " WHERE NOT (matches.status='FINALIZED' AND excluded.status!='FINALIZED')",
         (m["id"], m["round"], m["home"]["id"], m["away"]["id"], m["home_score"], m["away_score"],
          m["start_utc"], m["status"], m["quarter"], now))
 
