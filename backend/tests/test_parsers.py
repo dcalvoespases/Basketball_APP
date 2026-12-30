@@ -100,6 +100,7 @@ def test_rss_parsing_images_dates_and_cdata():
     b = parsers.parse_rss(fx("feed_other.xml"), "MD")
     assert b[2]["image"] == "https://example.test/img/5.png"  # first <img> of the description
     assert "renueva" in b[2]["text"]
+    assert parsers.parse_rss("\n" + fx("feed_as.xml"), "AS") == a  # Eurohoops starts its feed with a blank line
 
 
 def test_acb_sitemap():
