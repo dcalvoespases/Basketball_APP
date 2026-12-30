@@ -73,7 +73,7 @@ def test_poll_live_picks_started_unfinished_match_and_finalizes_it(seeded):
                      " away_score=0 WHERE id=105375", (start,))
     seeded.fetcher.requested.clear()
     assert asyncio.run(sync.poll_live(seeded)) == 1
-    assert len(seeded.fetcher.requested) == 1
+    assert len(seeded.fetcher.requested) == 2  # the game and, now that it has ended, its final box score
     with session(seeded.db_path) as conn:
         m = conn.execute("SELECT status, home_score, details_synced FROM matches WHERE id=105375").fetchone()
         keys = {r["key"] for r in conn.execute("SELECT key FROM events WHERE match_id=105375")}
@@ -306,3 +306,29 @@ def test_the_daily_sweep_reads_the_news_first_then_every_team_and_player_again(s
     assert sum(1 for u in asked if "/equipos/" in u and "/plantilla" not in u and "/estadisticas" not in u) >= teams
     assert all(any(f"player-{p}?" in u for u in asked) for p in players)  # also the ones read minutes ago
     assert player > news
+
+
+def test_a_game_that_ends_gets_its_final_box_score(seeded, monkeypatch):
+    """The box score stored while the game was live lacks its last seconds: it is read once more at the end."""
+    def box():
+        with session(seeded.db_path) as conn:
+            return tuple(conn.execute("SELECT boxscore_json, details_synced FROM matches WHERE id=105375").fetchone())
+
+    final, _ = box()
+    live = "UPDATE matches SET status='IN_PROGRESS', details_synced=0, boxscore_json='{}' WHERE id=105375"
+    with session(seeded.db_path) as conn:
+        conn.execute(live)
+    asyncio.run(sync.sync_match(seeded, 105375, "live"))
+    assert box() == (final, 1)
+    seeded.fetcher.requested.clear()
+    asyncio.run(sync.sync_match(seeded, 105375))
+    assert not any("/estadisticas" in u for u in seeded.fetcher.requested)  # once is enough
+
+    with session(seeded.db_path) as conn:  # the page fails at that moment: the live one stays and the backfill tries again
+        conn.execute(live)
+    with monkeypatch.context() as m:
+        m.setattr(sync.parsers, "parse_statistics_page", lambda html: {})
+        asyncio.run(sync.sync_match(seeded, 105375, "live"))
+    assert box() == ("{}", 0)
+    assert asyncio.run(sync.backfill_matches(seeded)) == 1
+    assert box() == (final, 1)

@@ -343,7 +343,7 @@ async def fetch_match(ctx: Ctx, match_id: int, lane: str | None = None) -> dict:
 
 
 async def sync_boxscore(ctx: Ctx, match_id: int, header: dict, lane: str | None = None) -> None:
-    """Full box score (live screen): refreshed every BOX_SECONDS while live, fetched once when final."""
+    """Full box score (live screen): refreshed every BOX_SECONDS while live, fetched once more when final."""
     html = await ctx.fetcher.get(f"{LIVE}/es/partidos/match-{match_id}/estadisticas", ttl=2, lane=lane)
     teams = parsers.parse_statistics_page(html)
     sides = {"home": teams.get(header["home_team_id"]), "away": teams.get(header["away_team_id"])}
@@ -364,7 +364,7 @@ async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
     if parsed["header"]["match_id"] != match_id:
         raise SchemaError(f"match page id mismatch {parsed['header']['match_id']} != {match_id}")
     with session(ctx.db_path) as conn:
-        was_final = conn.execute("SELECT status FROM matches WHERE id=?", (match_id,)).fetchone()
+        was = conn.execute("SELECT status, details_synced FROM matches WHERE id=?", (match_id,)).fetchone()
         before = conn.execute(_SIGNATURE, (match_id,)).fetchone()
         stored = store_match_details(conn, parsed)
         changed = tuple(before or ()) != tuple(conn.execute(_SIGNATURE, (match_id,)).fetchone() or ())
@@ -376,7 +376,9 @@ async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
     ctx.push_dirty.set()  # any new match event goes out now, not at the next push check
     state = events.match_state(parsed["header"]["status"])
     box_due = state == "live" and time.monotonic() - ctx.box_at.get(match_id, float("-inf")) >= BOX_SECONDS
-    if box_due or (state == "finished" and not _has_boxscore(ctx, match_id)):
+    # a game that has just ended is read once more: the box score stored while it was live lacks its last seconds
+    final_due = state == "finished" and not (was and was["details_synced"] and _has_boxscore(ctx, match_id))
+    if box_due or final_due:
         ctx.box_at[match_id] = time.monotonic()  # also when it fails: a broken page is retried every BOX_SECONDS, not every poll
         try:
             await sync_boxscore(ctx, match_id, parsed["header"], lane)
@@ -385,7 +387,10 @@ async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
             raise
         except Exception as e:  # the score is already stored; the box score is a bonus
             log.warning("box score of match %s failed: %s", match_id, e)
-    if parsed["header"]["status"] == "FINALIZED" and not (was_final and was_final["status"] == "FINALIZED"):
+            if final_due:  # the backfill tries again; until then the last live one stays
+                with session(ctx.db_path) as conn:
+                    conn.execute("UPDATE matches SET details_synced=0 WHERE id=?", (match_id,))
+    if parsed["header"]["status"] == "FINALIZED" and not (was and was["status"] == "FINALIZED"):
         ctx.league_dirty.set()  # standings changed
     if not stored and parsed["header"]["status"] == "FINALIZED":
         log.warning("match %s is final but has no box score/shots yet", match_id)
