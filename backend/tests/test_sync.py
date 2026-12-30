@@ -332,3 +332,13 @@ def test_a_game_that_ends_gets_its_final_box_score(seeded, monkeypatch):
     assert box() == ("{}", 0)
     assert asyncio.run(sync.backfill_matches(seeded)) == 1
     assert box() == (final, 1)
+
+
+def test_a_calendar_page_behind_the_live_one_does_not_reopen_a_finished_game(seeded):
+    m = next(m for m in sync.parsers.parse_calendar(fixture_text("calendar.html")) if m["id"] == 105375)
+    with session(seeded.db_path) as conn:
+        score = lambda: tuple(conn.execute("SELECT status, home_score FROM matches WHERE id=105375").fetchone())  # noqa: E731
+        sync.upsert_match(conn, {**m, "status": "IN_PROGRESS", "home_score": 100})
+        assert score() == ("FINALIZED", 107)
+        sync.upsert_match(conn, {**m, "home_score": 108})  # a corrected final score still counts
+        assert score() == ("FINALIZED", 108)
