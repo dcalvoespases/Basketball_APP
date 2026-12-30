@@ -14,9 +14,10 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from . import classify, i18n, push
-from .db import connect
+from .db import connect, session
 from .events import TODO, match_state, render_event
 from .zones import aggregate_zones
 
@@ -462,12 +463,21 @@ def player_games(player_id: int, conn=Conn):
 # ------------------------------------------------------------------ matches
 
 @router.get("/live/wait")
-async def live_wait(request: Request, since: int = -1, timeout: float = Query(25, ge=0, le=50)):
+async def live_wait(request: Request, since: int = -1, timeout: float = Query(25, ge=0, le=50), lang: str = Lang):
     """Long poll: answers as soon as a live game changes after version `since`, or after `timeout` seconds.
-    `live` is false when no game is on, so the app can stop waiting until later."""
+    `live` is false when no game is on, so the app can stop waiting until later. After a change `matches` carries
+    the live games as /matches?status=live gives them, so the app shows the score without asking again."""
     feed = request.app.state.live
     await feed.wait(since, timeout)
-    return {"version": feed.version, "live": feed.active}
+    out = {"version": feed.version, "live": feed.active}  # the version first: the games read next are never older than it
+    if out["version"] != since:
+        out["matches"] = await run_in_threadpool(_live_matches, request.app.state.db_path, lang)
+    return out
+
+
+def _live_matches(db_path, lang: str) -> list[dict]:
+    with session(db_path) as conn:
+        return matches(status="live", round=None, team=None, limit=100, offset=0, order=None, lang=lang, conn=conn)
 
 
 @router.get("/matches")

@@ -1,4 +1,4 @@
-import { focusManager, keepPreviousData, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { focusManager, keepPreviousData, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { api } from './client';
@@ -17,11 +17,26 @@ export const isLiveKey = (k: QueryKey) =>
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Shows the live games that came with the backend's answer at once, then refetches what they do not carry (box score,
+ *  counters, events). A backend that sends no games makes everything live refetch. */
+export async function applyLive(qc: QueryClient, lang: string, games?: Match[]) {
+  if (games) {
+    const list = ['matches', 'live', lang];
+    const open = games.map((g) => ({ g, key: ['match', g.id, lang] })).filter(({ key }) => qc.getQueryData(key));
+    // an older answer still on its way must not put the previous score back
+    await Promise.all([list, ...open.map(({ key }) => key)].map((queryKey) => qc.cancelQueries({ queryKey, exact: true })));
+    qc.setQueryData(list, games);
+    for (const { g, key } of open) qc.setQueryData<MatchDetail>(key, (old) => old && { ...old, ...g });
+  }
+  await qc.invalidateQueries({ predicate: (q) => isLiveKey(q.queryKey) && !(games && q.queryKey[1] === 'live') });
+}
+
 /** Keeps one request open to the backend, which answers as soon as a live game changes (score, clock, quarter,
- *  box score); the screens showing live data then refetch at once instead of at their next poll. While no game is
+ *  box score) and brings the live games along, so the score is on screen without asking again. While no game is
  *  on it only checks every 30 s, and nothing runs while the app is in the background. */
 export function useLiveFeed() {
   const qc = useQueryClient();
+  const lang = useLang();
   useEffect(() => {
     let stopped = false;
     (async () => {
@@ -29,8 +44,9 @@ export function useLiveFeed() {
       while (!stopped) {
         if (!focusManager.isFocused()) { await pause(2000); continue; }
         try {
-          const r = await api<{ version: number; live: boolean }>('/live/wait', { since, timeout: 25 }, 35_000);
-          if (since !== -1 && r.version !== since) qc.invalidateQueries({ predicate: (q) => isLiveKey(q.queryKey) });
+          const r = await api<{ version: number; live: boolean; matches?: Match[] }>('/live/wait', { since, timeout: 25, lang }, 35_000);
+          if (stopped) return; // the language changed meanwhile
+          if (since !== -1 && r.version !== since) void applyLive(qc, lang, r.matches);
           since = r.version;
           wait = 5000;
           if (!r.live) await pause(30_000);
@@ -41,7 +57,7 @@ export function useLiveFeed() {
       }
     })();
     return () => { stopped = true; };
-  }, [qc]);
+  }, [qc, lang]);
 }
 const opts = { placeholderData: keepPreviousData } as const;
 

@@ -50,5 +50,12 @@ def test_unknown_reference_is_left_untouched_and_cycles_terminate():
     assert "b" in out  # depth limit stops the self reference
 
 
+def test_extract_payload_joins_chunks_and_skips_broken_ones():
+    push = lambda body: f"<script>self.__next_f.push([1,{body}])</script>"  # noqa: E731
+    html = (push('"a\\"b\\\\"') + push('"bad \\x escape"') + push('"no end' + "x" * 5 + '"+1')
+            + push('"\\u00e9\\n])"') + push('"last"') + 'self.__next_f.push([1,"cut off')
+    assert extract_payload(html) == 'a"b\\é\n])last'
+
+
 def test_extract_payload_ignores_pages_without_rsc():
     assert extract_payload("<html>nothing</html>") == ""

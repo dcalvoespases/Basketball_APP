@@ -281,6 +281,19 @@ def test_live_wait_answers_at_once_when_nothing_is_live(client):
     assert r == {"version": 0, "live": False}
 
 
+def test_live_wait_brings_the_live_games_with_a_change(client, seeded):
+    with session(seeded.db_path) as conn:
+        conn.execute("UPDATE matches SET status='IN_PROGRESS', home_score=12, away_score=9 WHERE id=105375")
+    feed = client.app.state.live
+    feed.active = True
+    feed.version = 7
+    r = client.get("/api/live/wait", params={"since": 6, "timeout": 20, "lang": "es"}).json()
+    assert (r["version"], r["live"]) == (7, True)
+    assert r["matches"] == client.get("/api/matches", params={"status": "live", "lang": "es"}).json()
+    assert [(m["id"], m["home"]["score"], m["away"]["score"]) for m in r["matches"]] == [(105375, 12, 9)]
+    assert "matches" not in client.get("/api/live/wait", params={"since": 7, "timeout": 0}).json()  # nothing new
+
+
 def test_leaders_are_the_top_five_per_stat_in_a_small_answer(client):
     out = client.get("/api/leaders").json()
     assert list(out) == ["points", "rebounds", "assists", "steals", "blocks", "plus_minus"]
