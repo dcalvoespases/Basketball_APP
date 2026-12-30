@@ -122,7 +122,7 @@ export function Pullable({ refresh, children }: { refresh?: RefreshControlProps;
   );
 }
 
-const BAR_ROOM = 144; // the last row can scroll clear of the floating tab bar, also above a phone's three-button navigation
+const BAR_ROOM = 128; // the last row can scroll clear of the floating tab bar, also above a phone's three-button navigation
 
 export function Page({ children, refresh, tight }: { children: ReactNode; refresh?: RefreshControlProps; tight?: boolean }) {
   return (

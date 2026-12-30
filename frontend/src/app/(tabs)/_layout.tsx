@@ -1,14 +1,14 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps, BottomTabNavigationOptions } from 'expo-router/tabs';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Easing as RNEasing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { DUR, EXPO_OUT, PressableScale, SMOOTH_OUT } from '@/components/motion';
+import { DUR, EXPO_OUT, PressableScale } from '@/components/motion';
 import { T } from '@/components/ui';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
@@ -27,27 +27,21 @@ const glide: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> =
 const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: RNEasing.bezier(0.22, 1, 0.36, 1) } } as const;
 
 // Geometry of the bar (px). The bar floats above the bottom of the screen, with rounded corners and the page showing around it.
-// Every tab keeps its place in the row; behind the selected one sits an orange circle, and a small bump rises from the bar's
-// top edge above it. Bump and circle slide along when the tab changes.
-const H = 62, BW = 34, BH = 9, CIRCLE = 38, ICON_Y = 22;
-const SIDE = 12, MAX_W = 440, R = 26;
-const END = BW + 0.7 * R; // the first and last tab's centre is at least this far in, so their bump rises from the straight edge, not the corner
-// The bump's trip when the tab changes: it shrinks (never vanishes), travels and grows back. The phases overlap (it starts
-// moving while it shrinks and grows while it arrives), so the whole trip takes about a quarter of a second.
-const SHRINK = 90, GROW = 190, MOVE = 230, MOVE_AFTER = 40, MIN = 0.4;
+// Inside it a low court sits behind the icons (the names stay below it): free-throw line and circle, three-point arc and centre circle
+// on each half, a small rim at each end. The selected tab's place on the court (its lane, its arc area or the centre circle) is lit.
+const H = 54, R = 14, SIDE = 12, MAX_W = 440, END = 41; // END: the first and last tab's centre is at least this far in, clear of the corner
+const CT = 8, CY = 5, CH = 28, ICON = 18; // the court: inset from the bar's sides, top, height; the icon size
+const RING = 20, ED = 0.75, RIM = 7, FT = 9, BULGE = 15; // centre circle radius, lit lines' inset from the court's edge, rim's distance from the end, free-throw circle radius, arc depth
+const MOVE = 230, LAG = 50, SWAP = 160; // ms: the light's front edge, how long its back edge waits, icon and name change
 
 const BAR = { dark: '#1C1C1C', light: '#FFFFFF' };
 const LINE = { dark: 'rgba(255,255,255,0.10)', light: 'rgba(0,0,0,0.14)' };
+const INK = { dark: 'rgba(255,255,255,0.12)', light: 'rgba(0,0,0,0.13)' }; // the court at rest: far fainter than the icons
 const DIM = { dark: '#8A8A85', light: '#77776F' };
 const SHADOW = { dark: '0 4px 14px rgba(0,0,0,0.6)', light: '0 4px 14px rgba(20,20,20,0.16)' }; // tight: a wide soft shadow over the scrolling page is costly to draw
 
-// The bump: a smooth swell on the bar's top edge, overlapping it by 2 px so both read as one piece.
-const SWELL = `C${0.5 * BW} ${BH} ${0.5 * BW} 0 ${BW} 0C${1.5 * BW} 0 ${1.5 * BW} ${BH} ${2 * BW} ${BH}`;
-const SWELL_FILL = `M0 ${BH + 2}L0 ${BH}${SWELL}L${2 * BW} ${BH + 2}Z`;
-const SWELL_EDGE = `M0 ${BH}${SWELL}`;
-
-/** Floating bottom bar. Tabs stay where they are; the selected one has a coloured circle behind its icon and a small bump above it.
- * Changing tab, the bump and the circle glide along the bar (ease-out, no bounce) while the icons change colour. */
+/** Floating bottom bar. Tabs stay where they are; the selected one's place on the court lights up. Changing tab, the light runs
+ * along the court: its front edge arrives first and the back edge follows, so the lines it passes light up on the way. */
 function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -57,29 +51,57 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
   const W = Math.min(screen - 2 * SIDE, MAX_W);
   const pad = Math.max(0, (END - W / (2 * n)) / (1 - 1 / n));
   const cell = (W - 2 * pad) / n;
-  const at = useSharedValue(state.index); // the circle and the icons
-  const bumpAt = useSharedValue(state.index); // the bump
-  const bumpScale = useSharedValue(1);
+  const lo = useSharedValue(state.index); // the lit stretch of the court, in tabs: from lo to hi
+  const hi = useSharedValue(state.index + 1);
+  const shown = useRef(state.index);
   useEffect(() => {
-    if (reduced) { at.value = state.index; bumpAt.value = state.index; bumpScale.value = 1; return; }
-    at.value = withTiming(state.index, { duration: DUR.base, easing: EXPO_OUT });
-    bumpScale.value = withSequence(withTiming(MIN, { duration: SHRINK, easing: SMOOTH_OUT }), withTiming(1, { duration: GROW, easing: SMOOTH_OUT }));
-    bumpAt.value = withDelay(MOVE_AFTER, withTiming(state.index, { duration: MOVE, easing: EXPO_OUT }));
-  }, [state.index, reduced, at, bumpAt, bumpScale]);
-  const bar = BAR[scheme], line = LINE[scheme];
-  // only numbers and shared values inside these: the UI thread cannot call ordinary functions
-  const bump = useAnimatedStyle(() => ({ transform: [{ translateX: pad + (bumpAt.value + 0.5) * cell - BW }, { scaleX: bumpScale.value }, { scaleY: bumpScale.value }] }));
-  const disc = useAnimatedStyle(() => ({ transform: [{ translateX: pad + (at.value + 0.5) * cell - CIRCLE / 2 }] }));
+    const from = shown.current, to = state.index;
+    if (from === to) return;
+    shown.current = to;
+    if (reduced) { lo.value = to; hi.value = to + 1; return; }
+    const move = { duration: MOVE, easing: EXPO_OUT };
+    if (to > from) { hi.value = withTiming(to + 1, move); lo.value = withDelay(LAG, withTiming(to, move)); } // the edge that leads is the one on the side it goes to
+    else { lo.value = withTiming(to, move); hi.value = withDelay(LAG, withTiming(to + 1, move)); }
+  }, [state.index, reduced, lo, hi]);
+  const bar = BAR[scheme], line = LINE[scheme], ink = INK[scheme], lit = colors.accentFill;
+
+  // The court, left half (the right half is its mirror). x runs across the court, from its left end; free-throw line at k, start of the arc at e.
+  const CW = W - 2 * CT, m = CH / 2, T = ED, B = CH - ED;
+  const k = pad + cell / 2 - CT + cell / 2 - RIM, e = pad + cell * 1.5 - CT + cell / 2 - 8 - 14;
+  const arc = `Q${e + 14 + BULGE} ${m} ${e} `;
+  const ft = `V${m - FT}A${FT} ${FT} 0 0 1 ${k} ${m + FT}`; // the free-throw circle, bulging toward the middle
+  const dx = Math.sqrt(RING * RING - (m - T) ** 2); // where the centre circle meets the lit lines' top and bottom
+  const half = `M${k} 0${ft}V${CH}M${e} 0${arc}${CH}`;
+  const centre = `M${CW / 2 + dx} ${T}A${RING} ${RING} 0 0 1 ${CW / 2 + dx} ${B}M${CW / 2 - dx} ${B}A${RING} ${RING} 0 0 1 ${CW / 2 - dx} ${T}`;
+  const lane = `M5 ${T}H${k}${ft}V${B}H5A5 5 0 0 1 ${ED} ${B - 5}V${T + 5}A5 5 0 0 1 5 ${T}Z`;
+  const zone = `M${k} ${T}H${e}${arc}${B}H${k}V${m + FT}A${FT} ${FT} 0 0 0 ${k} ${m - FT}Z`;
+  const ring = `M${CW / 2 - dx} ${T}H${CW / 2 + dx}A${RING} ${RING} 0 0 1 ${CW / 2 + dx} ${B}H${CW / 2 - dx}A${RING} ${RING} 0 0 1 ${CW / 2 - dx} ${T}Z`;
+  const mirror = `translate(${CW} 0) scale(-1 1)`;
+  const places = [
+    { x0: 0, x1: k + FT, mir: false, d: lane, rim: true }, { x0: k, x1: e + 15, mir: false, d: zone },
+    { x0: e, x1: CW - e, d: ring },
+    { x0: CW - e - 15, x1: CW - k, mir: true, d: zone }, { x0: CW - k - FT, x1: CW, mir: true, d: lane, rim: true },
+  ];
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { width: W, left: (screen - W) / 2, bottom: Math.max(insets.bottom, 10) + 4 }]} accessibilityRole="tablist">
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: BH, bottom: 0, borderRadius: R, backgroundColor: bar, borderWidth: StyleSheet.hairlineWidth, borderColor: line, boxShadow: SHADOW[scheme] }} />
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 2 * BW, height: BH + 3, transformOrigin: '50% 100%' }, bump]}>
-        <Svg width={2 * BW} height={BH + 3}>
-          <Path d={SWELL_FILL} fill={bar} />
-          <Path d={SWELL_EDGE} fill="none" stroke={line} strokeWidth={StyleSheet.hairlineWidth} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: R, backgroundColor: bar, borderWidth: StyleSheet.hairlineWidth, borderColor: line, boxShadow: SHADOW[scheme] }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: CT, top: CY, width: CW, height: CH }}>
+        <Svg width={CW} height={CH}>
+          <Path d={half} stroke={ink} strokeWidth={1} fill="none" />
+          <Path d={half} stroke={ink} strokeWidth={1} fill="none" transform={mirror} />
+          <Path d={centre} stroke={ink} strokeWidth={1} fill="none" />
+          <Circle cx={RIM} cy={m} r={2.2} stroke={ink} strokeWidth={1} fill="none" />
+          <Circle cx={CW - RIM} cy={m} r={2.2} stroke={ink} strokeWidth={1} fill="none" />
         </Svg>
-      </Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.disc, { backgroundColor: colors.accentFill }, disc]} />
+        {places.map((pl, i) => (
+          <Lit key={i} lo={lo} hi={hi} i={i} x0={pl.x0} x1={pl.x1} w={CW} h={CH}>
+            <Svg width={CW} height={CH}>
+              <Path d={pl.d} fill={`${lit}2B`} stroke={lit} strokeWidth={1.5} strokeLinejoin="round" transform={pl.mir ? mirror : undefined} />
+              {pl.rim && <Circle cx={pl.mir ? CW - RIM : RIM} cy={m} r={2.2} stroke={lit} strokeWidth={1.5} fill="none" />}
+            </Svg>
+          </Lit>
+        ))}
+      </View>
       <View style={[styles.row, { left: pad, right: pad }]}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
@@ -91,7 +113,7 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
                 if (!focused && !e.defaultPrevented) { tick(); navigateToTab(route.key); }
               }}
               style={styles.tab}>
-              <TabFace at={at} i={i} icon={ICONS[route.name] ?? 'ball'} label={label} dim={DIM[scheme]} lit={colors.onAccent} text={colors.text} />
+              <TabFace focused={focused} icon={ICONS[route.name] ?? 'ball'} label={label} dim={DIM[scheme]} text={colors.text} />
             </PressableScale>
           );
         })}
@@ -100,20 +122,40 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
   );
 }
 
-/** One tab: the icon changes from dim to the colour that reads on the circle, and the label from dim to bright, as the circle passes. */
-function TabFace({ at, i, icon, label, dim, lit, text }: { at: SharedValue<number>; i: number; icon: IconName; label: string; dim: string; lit: string; text: string }) {
-  const off = useAnimatedStyle(() => ({ opacity: 1 - Math.max(0, 1 - Math.abs(at.value - i)) }));
-  const on = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value - i)) }));
+/** One lit place of the court, shown only between the light's two edges. Two nested views with hidden overflow cut away what is
+ * left of the back edge and right of the front edge; the drawing inside is moved back so it never shifts. */
+function Lit({ lo, hi, i, x0, x1, w, h, children }: { lo: SharedValue<number>; hi: SharedValue<number>; i: number; x0: number; x1: number; w: number; h: number; children: ReactNode }) {
+  // only numbers and shared values inside these: the UI thread cannot call ordinary functions
+  const right = useAnimatedStyle(() => ({ transform: [{ translateX: x0 + (x1 - x0) * Math.min(1, Math.max(0, hi.value - i)) - w }] }));
+  const left = useAnimatedStyle(() => ({ transform: [{ translateX: x0 + (x1 - x0) * Math.min(1, Math.max(0, lo.value - i)) - (x0 + (x1 - x0) * Math.min(1, Math.max(0, hi.value - i))) + w }] }));
+  const still = useAnimatedStyle(() => ({ transform: [{ translateX: -(x0 + (x1 - x0) * Math.min(1, Math.max(0, lo.value - i))) }] }));
+  const box = { position: 'absolute', left: 0, top: 0, width: w, height: h, overflow: 'hidden' } as const;
+  return (
+    <Animated.View style={[box, right]}>
+      <Animated.View style={[box, left]}>
+        <Animated.View style={[box, still]}>{children}</Animated.View>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** One tab: icon and name go from dim to bright when it is picked. */
+function TabFace({ focused, icon, label, dim, text }: { focused: boolean; icon: IconName; label: string; dim: string; text: string }) {
+  const reduced = useReducedMotion();
+  const on = useSharedValue(focused ? 1 : 0);
+  useEffect(() => { on.value = reduced ? (focused ? 1 : 0) : withTiming(focused ? 1 : 0, { duration: SWAP, easing: EXPO_OUT }); }, [focused, reduced, on]);
+  const lit = useAnimatedStyle(() => ({ opacity: on.value }));
+  const off = useAnimatedStyle(() => ({ opacity: 1 - on.value }));
   const t = (color: string) => <T v="tiny" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T>;
   return (
     <View style={styles.face}>
       <View style={styles.icon}>
-        <Animated.View style={off}><Icon name={icon} size={22} color={dim} /></Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, on]}><Icon name={icon} size={22} color={lit} /></Animated.View>
+        <Animated.View style={off}><Icon name={icon} size={ICON} color={dim} /></Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.center, lit]}><Icon name={icon} size={ICON} color={text} /></Animated.View>
       </View>
       <View style={styles.center}>
         <Animated.View style={off}>{t(dim)}</Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, on]}>{t(text)}</Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.center, lit]}>{t(text)}</Animated.View>
       </View>
     </View>
   );
@@ -125,7 +167,8 @@ export default function TabsLayout() {
   return (
     <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{
       headerShown: false, sceneStyle: { backgroundColor: 'transparent' },
-      ...(reduced ? {} : { animation: 'shift', sceneStyleInterpolator: glide, transitionSpec: GLIDE_SPEC }),
+      // with reduced motion it takes no time, but it still runs: on the web it is what hides the tabs you are not on
+      animation: 'shift', sceneStyleInterpolator: glide, transitionSpec: reduced ? { animation: 'timing', config: { duration: 0 } } : GLIDE_SPEC,
     }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.standings') }} />
       <Tabs.Screen name="today" options={{ title: t('tabs.today') }} />
@@ -137,11 +180,10 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', height: BH + H },
-  row: { position: 'absolute', top: BH, height: H, flexDirection: 'row' },
-  tab: { flex: 1, height: H, alignItems: 'center', paddingTop: ICON_Y - 12 },
-  face: { alignItems: 'center', gap: 8, width: 84 }, // wider than the tab: a long label (Classificació) may spill over its neighbours
-  icon: { alignItems: 'center', justifyContent: 'center', width: 24, height: 24 },
+  wrap: { position: 'absolute', height: H },
+  row: { position: 'absolute', top: 0, height: H, flexDirection: 'row' },
+  tab: { flex: 1, height: H, alignItems: 'center', paddingTop: CY + CH / 2 - ICON / 2 },
+  face: { alignItems: 'center', gap: 9, width: 84 }, // wider than the tab: a long label (Classificació) may spill over its neighbours
+  icon: { alignItems: 'center', justifyContent: 'center', width: ICON, height: ICON },
   center: { alignItems: 'center', justifyContent: 'center' },
-  disc: { position: 'absolute', left: 0, top: BH + ICON_Y - CIRCLE / 2, width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2 },
 });
