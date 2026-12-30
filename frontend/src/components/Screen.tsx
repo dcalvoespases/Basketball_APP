@@ -122,11 +122,13 @@ export function Pullable({ refresh, children }: { refresh?: RefreshControlProps;
   );
 }
 
+const BAR_ROOM = 144; // the last row can scroll clear of the floating tab bar, also above a phone's three-button navigation
+
 export function Page({ children, refresh, tight }: { children: ReactNode; refresh?: RefreshControlProps; tight?: boolean }) {
   return (
     <Pullable refresh={refresh}>
       <ScrollView style={{ flex: 1 }} {...bouncy} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
-        contentContainerStyle={{ padding: space.lg, paddingTop: tight ? space.xs : space.lg, paddingBottom: 130, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.lg, paddingTop: tight ? space.xs : space.lg, paddingBottom: BAR_ROOM, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </Pullable>
@@ -143,7 +145,7 @@ export function ListPage<I>({ refresh, ...list }: FlashListProps<I> & { refresh:
       <View style={{ flex: 1, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }}>
         <FlashList {...bouncy} refreshControl={<RefreshControl {...refresh} />} ItemSeparatorComponent={Gap} keyboardShouldPersistTaps="handled"
           maintainVisibleContentPosition={{ disabled: true }} // a filter replaces the whole list: nothing to hold in place
-          contentContainerStyle={{ padding: space.lg, paddingBottom: 130 }} {...list} />
+          contentContainerStyle={{ padding: space.lg, paddingBottom: BAR_ROOM }} {...list} />
       </View>
     </Pullable>
   );
