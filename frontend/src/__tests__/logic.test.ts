@@ -1,7 +1,9 @@
+import { QueryClient } from '@tanstack/react-query';
+
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { circleOf, teamCircles } from '@/lib/teamEmoji';
 import { authUrl, base64Url, codeFromRedirect, DEFAULT_OPTIONS, emailFromIdToken, eventBody, eventId, parseOptions, redirectUri } from '@/lib/gcalCore';
-import { isLiveKey } from '@/api/hooks';
+import { applyLive, isLiveKey } from '@/api/hooks';
 import { api, resolveBaseUrl } from '@/api/client';
 import type { ApiEvent, CalendarEntry, Match, NewsItem, Standing, TeamBrief } from '@/api/types';
 import { standingZones } from '@/lib/zones';
@@ -316,6 +318,38 @@ describe('live feed', () => {
     expect(isLiveKey(['matches', 'all', 'en'])).toBe(false);
     expect(isLiveKey(['news', 'en'])).toBe(false);
     expect(isLiveKey(['team', 4, 'roster', 'en'])).toBe(false);
+  });
+
+  const game = (home: number) => ({ id: 1, state: 'live', home: { team: null, score: home }, away: { team: null, score: 0 } }) as unknown as Match;
+  const stale = (qc: QueryClient, key: unknown[]) => qc.getQueryState(key)?.isInvalidated;
+  it('shows the score that came with the change and refetches only the rest', async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['matches', 'live', 'en'], [game(10)]);
+    qc.setQueryData(['match', 1, 'en'], { ...game(10), boxscore: 'kept' });
+    await applyLive(qc, 'en', [game(12)]);
+    expect(qc.getQueryData(['matches', 'live', 'en'])).toEqual([game(12)]);
+    expect(qc.getQueryData(['match', 1, 'en'])).toEqual({ ...game(12), boxscore: 'kept' });
+    expect(stale(qc, ['matches', 'live', 'en'])).toBe(false);
+    expect(stale(qc, ['match', 1, 'en'])).toBe(true); // the box score still has to be asked for
+    qc.clear();
+  });
+  it('never lets an older answer on its way put the previous score back', async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['match', 1, 'en'], game(10));
+    let answer: (m: Match) => void = () => undefined;
+    const slow = qc.fetchQuery({ queryKey: ['match', 1, 'en'], queryFn: () => new Promise<Match>((r) => { answer = r; }), staleTime: 0 }).catch(() => undefined);
+    await applyLive(qc, 'en', [game(12)]);
+    answer(game(10));
+    await slow;
+    expect((qc.getQueryData(['match', 1, 'en']) as Match).home.score).toBe(12);
+    qc.clear();
+  });
+  it('refetches everything live when the backend sends no games', async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['matches', 'live', 'en'], [game(10)]);
+    await applyLive(qc, 'en');
+    expect(stale(qc, ['matches', 'live', 'en'])).toBe(true);
+    qc.clear();
   });
 });
 

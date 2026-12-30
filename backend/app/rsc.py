@@ -4,7 +4,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-_PUSH = re.compile(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)')
+_PUSH = 'self.__next_f.push([1,"'
 _REF = re.compile(r"^\$([0-9a-f]+)((?::[^:]+)*)$")
 _ROW = re.compile(r"([0-9a-f]+):")
 _MAX_DEPTH = 8
@@ -13,11 +13,18 @@ _MAX_DEPTH = 8
 def extract_payload(html: str) -> str:
     """Concatenate and JSON-unescape every RSC chunk of a page."""
     parts = []
-    for m in _PUSH.finditer(html):
+    dec = json.JSONDecoder()  # its C string reader is many times faster than a regular expression on half a megabyte
+    pos = html.find(_PUSH)
+    while pos >= 0:
+        pos += len(_PUSH)
         try:
-            parts.append(json.loads('"' + m.group(1) + '"'))
+            text, end = dec.raw_decode(html, pos - 1)  # from the opening quote
+            if html.startswith("])", end):
+                parts.append(text)
+                pos = end
         except ValueError:
-            continue
+            pass
+        pos = html.find(_PUSH, pos)
     return "".join(parts)
 
 

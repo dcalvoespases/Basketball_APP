@@ -358,7 +358,8 @@ _SIGNATURE = "SELECT status, home_score, away_score, quarter, time_left, counter
 
 async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
     """Fetch one match center page, store state, details (if final), the full box score and events.
-    Any change to the score, clock or state bumps the live version so waiting apps refresh at once."""
+    Any change to the score, clock or state bumps the live version so waiting apps refresh at once, before the box
+    score is read; the box score then bumps it again."""
     parsed = await fetch_match(ctx, match_id, lane)
     if parsed["header"]["match_id"] != match_id:
         raise SchemaError(f"match page id mismatch {parsed['header']['match_id']} != {match_id}")
@@ -370,6 +371,8 @@ async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
         evs = events.compute_match_events(parsed["header"], parsed["players"], _team_names(conn))
         start = conn.execute("SELECT start_utc FROM matches WHERE id=?", (match_id,)).fetchone()
         events.store_match_events(conn, match_id, evs, start["start_utc"] if start else None)
+    if changed:
+        ctx.live.bump()
     ctx.push_dirty.set()  # any new match event goes out now, not at the next push check
     state = events.match_state(parsed["header"]["status"])
     box_due = state == "live" and time.monotonic() - ctx.box_at.get(match_id, float("-inf")) >= BOX_SECONDS
@@ -377,13 +380,11 @@ async def sync_match(ctx: Ctx, match_id: int, lane: str | None = None) -> None:
         ctx.box_at[match_id] = time.monotonic()  # also when it fails: a broken page is retried every BOX_SECONDS, not every poll
         try:
             await sync_boxscore(ctx, match_id, parsed["header"], lane)
-            changed = True
+            ctx.live.bump()
         except OfflineError:
             raise
         except Exception as e:  # the score is already stored; the box score is a bonus
             log.warning("box score of match %s failed: %s", match_id, e)
-    if changed:
-        ctx.live.bump()
     if parsed["header"]["status"] == "FINALIZED" and not (was_final and was_final["status"] == "FINALIZED"):
         ctx.league_dirty.set()  # standings changed
     if not stored and parsed["header"]["status"] == "FINALIZED":

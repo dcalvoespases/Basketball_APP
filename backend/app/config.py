@@ -60,7 +60,7 @@ def load_settings() -> Settings:
         teams_seconds=_num("SYNC_TEAMS_SECONDS", 21600),
         players_seconds=_num("SYNC_PLAYERS_SECONDS", 43200),
         news_seconds=_num("SYNC_NEWS_SECONDS", 600),
-        live_seconds=_num("LIVE_POLL_SECONDS", 5),
+        live_seconds=_num("LIVE_POLL_SECONDS", 3),
         live_idle_seconds=_num("LIVE_IDLE_SECONDS", 30),
         live_min_interval=_num("ACB_LIVE_MIN_INTERVAL_SECONDS", 0.5),
         backfill_seconds=_num("BACKFILL_CHECK_SECONDS", 60),

@@ -1,6 +1,7 @@
 """Background loops (plain asyncio tasks). Intervals come from the environment."""
 import asyncio
 import logging
+import time
 
 import httpx
 
@@ -53,17 +54,24 @@ async def backfill_loop(ctx: Ctx):
     await _every(ctx.settings.backfill_seconds, sync.backfill_matches, ctx)
 
 
+def live_pause(ctx: Ctx, spent: float) -> float:
+    """Seconds until the next live poll: polls start at a steady pace, so the time the last one took counts."""
+    gap = ctx.settings.live_seconds if ctx.live.active else ctx.settings.live_idle_seconds
+    return max(0.5, gap - spent)
+
+
 async def live_loop(ctx: Ctx):
     """Every few seconds while a game is live (or about to start), every LIVE_IDLE_SECONDS otherwise."""
     await asyncio.sleep(10)
     while True:
+        began = time.monotonic()
         try:
             await sync.poll_live(ctx)
         except asyncio.CancelledError:
             raise
         except Exception:  # a loop must never die
             log.exception("live poll crashed, continuing")
-        await asyncio.sleep(ctx.settings.live_seconds if ctx.live.active else ctx.settings.live_idle_seconds)
+        await asyncio.sleep(live_pause(ctx, time.monotonic() - began))
 
 
 async def news_loop(ctx: Ctx):

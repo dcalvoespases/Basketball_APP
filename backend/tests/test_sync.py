@@ -2,6 +2,7 @@ import asyncio
 
 from app import sync
 from app.db import session
+from tests.conftest import fixture_text
 
 
 def test_sync_fills_tables_and_backfill_is_resumable(seeded):
@@ -202,6 +203,32 @@ def test_live_changes_bump_the_feed_and_wake_waiters(seeded):
     assert seeded.live.version > v and seeded.push_dirty.is_set()
     asyncio.run(sync.poll_live(seeded))
     assert seeded.live.active is False  # the game is final now: the next poll finds nothing live
+
+
+def test_live_score_is_announced_before_the_box_score_is_read(seeded, monkeypatch):
+    parsed = sync.parsers.parse_match_page(fixture_text("match.html"))
+    parsed["header"].update(status="IN_PROGRESS", home_score=50)  # a game under way whose score has just changed
+    monkeypatch.setattr(sync.parsers, "parse_match_page", lambda html: parsed)
+    seeded.box_at.clear()  # the box score is due
+    before, at_box = seeded.live.version, []
+
+    async def box(ctx, match_id, header, lane=None):
+        at_box.append(ctx.live.version)
+
+    monkeypatch.setattr(sync, "sync_boxscore", box)
+    asyncio.run(sync.sync_match(seeded, 105375, "live"))
+    assert at_box == [before + 1]                  # waiting apps were already told
+    assert seeded.live.version == before + 2       # and told again once the box score was in
+
+
+def test_live_polls_start_at_a_steady_pace(seeded):
+    from app.scheduler import live_pause
+    s = seeded.settings
+    seeded.live.active = True
+    assert live_pause(seeded, 1.0) == s.live_seconds - 1.0
+    assert live_pause(seeded, 60.0) == 0.5         # a slow round never makes the next ones pile up
+    seeded.live.active = False
+    assert live_pause(seeded, 1.0) == s.live_idle_seconds - 1.0
 
 
 def test_fetcher_live_lane_does_not_wait_behind_the_background_queue():
