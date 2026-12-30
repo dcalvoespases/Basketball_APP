@@ -420,6 +420,7 @@ _IMG = re.compile(r'<img[^>]+src=["\']([^"\']+)', re.I)
 def _safe_xml(xml_text, source: str):
     """Parse feed XML; refuse DOCTYPE/ENTITY declarations (XXE / entity-expansion safety)."""
     raw = xml_text.encode("utf-8") if isinstance(xml_text, str) else xml_text
+    raw = raw.lstrip()  # Eurohoops sends a blank line before the XML declaration, which XML does not allow
     if b"<!ENTITY" in raw or b"<!DOCTYPE" in raw[:2000].upper():
         raise SchemaError(f"{source}: DOCTYPE/ENTITY declarations are not accepted")
     try:
