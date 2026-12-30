@@ -26,10 +26,12 @@ const glide: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> =
 });
 const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: RNEasing.bezier(0.22, 1, 0.36, 1) } } as const;
 
-// Geometry of the bar (px). The bar is fixed to the bottom of the screen, full width. Every tab keeps its place in the row;
-// behind the selected one sits an orange circle, and a small bump rises from the bar's top edge above it. Bump and circle
-// slide along when the tab changes.
-const H = 62, BW = 42, BH = 10, CIRCLE = 38, ICON_Y = 22;
+// Geometry of the bar (px). The bar floats above the bottom of the screen, with rounded corners and the page showing around it.
+// Every tab keeps its place in the row; behind the selected one sits an orange circle, and a small bump rises from the bar's
+// top edge above it. Bump and circle slide along when the tab changes.
+const H = 62, BW = 34, BH = 9, CIRCLE = 38, ICON_Y = 22;
+const SIDE = 12, MAX_W = 440, R = 26;
+const END = BW + 0.7 * R; // the first and last tab's centre is at least this far in, so their bump rises from the straight edge, not the corner
 // The bump's trip when the tab changes: it shrinks (never vanishes), travels and grows back. The phases overlap (it starts
 // moving while it shrinks and grows while it arrives), so the whole trip takes about a quarter of a second.
 const SHRINK = 90, GROW = 190, MOVE = 230, MOVE_AFTER = 40, MIN = 0.4;
@@ -37,22 +39,24 @@ const SHRINK = 90, GROW = 190, MOVE = 230, MOVE_AFTER = 40, MIN = 0.4;
 const BAR = { dark: '#1C1C1C', light: '#FFFFFF' };
 const LINE = { dark: 'rgba(255,255,255,0.10)', light: 'rgba(0,0,0,0.14)' };
 const DIM = { dark: '#8A8A85', light: '#77776F' };
-const SHADOW = { dark: '0 -2px 8px rgba(0,0,0,0.5)', light: '0 -2px 8px rgba(20,20,20,0.10)' }; // tight: a wide soft shadow over the scrolling page is costly to draw
+const SHADOW = { dark: '0 4px 14px rgba(0,0,0,0.6)', light: '0 4px 14px rgba(20,20,20,0.16)' }; // tight: a wide soft shadow over the scrolling page is costly to draw
 
 // The bump: a smooth swell on the bar's top edge, overlapping it by 2 px so both read as one piece.
 const SWELL = `C${0.5 * BW} ${BH} ${0.5 * BW} 0 ${BW} 0C${1.5 * BW} 0 ${1.5 * BW} ${BH} ${2 * BW} ${BH}`;
 const SWELL_FILL = `M0 ${BH + 2}L0 ${BH}${SWELL}L${2 * BW} ${BH + 2}Z`;
 const SWELL_EDGE = `M0 ${BH}${SWELL}`;
 
-/** Bottom bar. Tabs stay where they are; the selected one has a coloured circle behind its icon and a small bump above it.
+/** Floating bottom bar. Tabs stay where they are; the selected one has a coloured circle behind its icon and a small bump above it.
  * Changing tab, the bump and the circle glide along the bar (ease-out, no bounce) while the icons change colour. */
 function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const { width: W } = useWindowDimensions();
+  const { width: screen } = useWindowDimensions();
   const n = state.routes.length;
-  const cell = W / n;
+  const W = Math.min(screen - 2 * SIDE, MAX_W);
+  const pad = Math.max(0, (END - W / (2 * n)) / (1 - 1 / n));
+  const cell = (W - 2 * pad) / n;
   const at = useSharedValue(state.index); // the circle and the icons
   const bumpAt = useSharedValue(state.index); // the bump
   const bumpScale = useSharedValue(1);
@@ -64,19 +68,19 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
   }, [state.index, reduced, at, bumpAt, bumpScale]);
   const bar = BAR[scheme], line = LINE[scheme];
   // only numbers and shared values inside these: the UI thread cannot call ordinary functions
-  const bump = useAnimatedStyle(() => ({ transform: [{ translateX: (bumpAt.value + 0.5) * cell - BW }, { scaleX: bumpScale.value }, { scaleY: bumpScale.value }] }));
-  const disc = useAnimatedStyle(() => ({ transform: [{ translateX: (at.value + 0.5) * cell - CIRCLE / 2 }] }));
+  const bump = useAnimatedStyle(() => ({ transform: [{ translateX: pad + (bumpAt.value + 0.5) * cell - BW }, { scaleX: bumpScale.value }, { scaleY: bumpScale.value }] }));
+  const disc = useAnimatedStyle(() => ({ transform: [{ translateX: pad + (at.value + 0.5) * cell - CIRCLE / 2 }] }));
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { height: BH + H + insets.bottom }]} accessibilityRole="tablist">
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: BH, bottom: 0, backgroundColor: bar, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line, boxShadow: SHADOW[scheme] }} />
+    <View pointerEvents="box-none" style={[styles.wrap, { width: W, left: (screen - W) / 2, bottom: Math.max(insets.bottom, 10) + 4 }]} accessibilityRole="tablist">
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: BH, bottom: 0, borderRadius: R, backgroundColor: bar, borderWidth: StyleSheet.hairlineWidth, borderColor: line, boxShadow: SHADOW[scheme] }} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 2 * BW, height: BH + 3, transformOrigin: '50% 100%' }, bump]}>
         <Svg width={2 * BW} height={BH + 3}>
           <Path d={SWELL_FILL} fill={bar} />
-          <Path d={SWELL_EDGE} fill="none" stroke={line} strokeWidth={1} />
+          <Path d={SWELL_EDGE} fill="none" stroke={line} strokeWidth={StyleSheet.hairlineWidth} />
         </Svg>
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.disc, { backgroundColor: colors.accentFill }, disc]} />
-      <View style={styles.row}>
+      <View style={[styles.row, { left: pad, right: pad }]}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const label = descriptors[route.key].options.title ?? route.name;
@@ -133,8 +137,8 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  row: { position: 'absolute', top: BH, left: 0, right: 0, height: H, flexDirection: 'row' },
+  wrap: { position: 'absolute', height: BH + H },
+  row: { position: 'absolute', top: BH, height: H, flexDirection: 'row' },
   tab: { flex: 1, height: H, alignItems: 'center', paddingTop: ICON_Y - 12 },
   face: { alignItems: 'center', gap: 8, width: 84 }, // wider than the tab: a long label (Classificació) may spill over its neighbours
   icon: { alignItems: 'center', justifyContent: 'center', width: 24, height: 24 },
