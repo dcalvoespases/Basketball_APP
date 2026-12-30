@@ -47,7 +47,7 @@ export function Backdrop() {
   const ink = colors.courtLine;
   const w = (height * W) / H;
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} aria-hidden>
       <LinearGradient colors={[colors.bgTop, colors.bgBottom]} style={StyleSheet.absoluteFill} />
       {/* Opacity sits on a wrapper: react-native-svg on a phone applies an Svg style opacity twice (view and lines). */}
       <View style={{ position: 'absolute', top: 0, right: -w * 0.52, opacity: scheme === 'dark' ? 0.075 : 0.07 }}>
