@@ -16,6 +16,7 @@ backups/
 
 # Tooling / system
 .claude/*
+/*/**/.claude/
 CLAUDE.md
 .vscode/
 .idea/
