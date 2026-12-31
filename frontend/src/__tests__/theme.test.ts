@@ -12,33 +12,19 @@ const contrast = (a: string, b: string) => {
 
 describe.each([['light', light], ['dark', dark]] as [string, ThemeColors][])('%s theme meets WCAG AA for text', (_name, c) => {
   it.each([
-    ['text on bg', c.text, c.bg], ['text on surface', c.text, c.surface],
-    ['muted on bg', c.textMuted, c.bg], ['muted on surface', c.textMuted, c.surface], ['muted on alt', c.textMuted, c.surfaceAlt],
-    ['accent on surface', c.accent, c.surface], ['accent on soft', c.accent, c.accentSoft], ['accent on segment', c.accent, c.segmentActive],
-    ['onAccent on fill', c.onAccent, c.accentFill],
-    ['text on backdrop top', c.text, c.bgTop], ['text on backdrop bottom', c.text, c.bgBottom],
-    ['muted on backdrop top', c.textMuted, c.bgTop], ['muted on backdrop bottom', c.textMuted, c.bgBottom],
-    ['negative on backdrop bottom', c.negative, c.bgBottom], ['text on soft accent', c.text, c.accentSoft], ['muted on soft accent', c.textMuted, c.accentSoft],
-    ['text on attended bar', c.text, c.goingBar], ['muted on attended bar', c.textMuted, c.goingBar],
-    ['positive on surface', c.positive, c.surface], ['accent on alt', c.accent, c.surfaceAlt], ['live on surface', c.live, c.surface], ['negative on surface', c.negative, c.surface], ['negative on its bg', c.negative, c.negativeBg],
+    ['text on bg', c.text, c.bg], ['text on up', c.text, c.up], ['text on soft', c.text, c.soft],
+    ['muted on bg', c.textMuted, c.bg], ['muted on up', c.textMuted, c.up], ['muted on soft', c.textMuted, c.soft],
+    ['accent on bg', c.accent, c.bg], ['accent on up', c.accent, c.up], ['accent on soft', c.accent, c.soft],
+    ['win on bg', c.win, c.bg], ['win on up', c.win, c.up], ['loss on bg', c.loss, c.bg], ['loss on up', c.loss, c.up],
+    ['onAccent on the ball', c.onAccent, c.accentFill],
   ])('%s', (_label, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('list rules and borders are visible enough on the backdrop (3:1 for UI parts)', () => {
-    expect(contrast(c.rule, c.bgBottom)).toBeGreaterThanOrEqual(1.4); // decorative divider, content never depends on it
-    expect(contrast(c.accentFill, c.surface)).toBeGreaterThanOrEqual(3);
-    expect(contrast(c.accentFill, c.track)).toBeGreaterThanOrEqual(2.2); // lit vs unlit gauge ticks
-  });
-
-  it('home/away badges and win/loss marks read clearly', () => {
-    expect(contrast(c.home, c.homeBg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c.away, c.awayBg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c.away, c.surface)).toBeGreaterThanOrEqual(4.5); // away % under the estimate bar
-    expect(contrast(c.home, c.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c.loss, c.lossBg)).toBeGreaterThanOrEqual(3); // bold "L" in its badge
-    expect(contrast(c.win, c.surface)).toBeGreaterThanOrEqual(3); // ring ticks and form squares
-    expect(contrast(c.loss, c.surface)).toBeGreaterThanOrEqual(3);
-    expect(contrast(c.onWin, c.win)).toBeGreaterThanOrEqual(3); // bold "W" on green
+  it('the ball and the court lines are visible as shapes', () => {
+    expect(contrast(c.accentFill, c.bg)).toBeGreaterThanOrEqual(3); // the orange dot is never the only carrier of meaning
+    expect(contrast(c.accentFill, c.up)).toBeGreaterThanOrEqual(2.8); // on the court panel the live dot always has the quarter and clock beside it
+    expect(contrast(c.line, c.bg)).toBeGreaterThanOrEqual(1.5); // decorative: the court is a drawing, content never depends on it
+    expect(contrast(c.line, c.up)).toBeGreaterThanOrEqual(1.3);
   });
 });

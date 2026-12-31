@@ -1,109 +1,98 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useMatchPreview } from '@/api/hooks';
 import type { FormGame, Match, MatchPreview as Preview, Standing, TeamBrief } from '@/api/types';
-import { scoreColors } from '@/lib/colors';
-import { formatDayMonth, formatNumber } from '@/lib/format';
+import { formatDayMonth, formatNumber, ordinal } from '@/lib/format';
+import { gameOf } from '@/lib/gcal';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
-import { radius, space } from '@/theme/tokens';
+import { SIDE, space } from '@/theme/tokens';
 
-import { gameOf } from '@/lib/gcal';
 import { AttendButton } from './AttendButton';
 import { CalendarButton } from './CalendarButton';
-import { PressableScale } from './motion';
-import { Avatar, Card, ErrorState, HomeAway, ResultBadge, Section, Skeleton, T, TeamLogo, TeamName } from './ui';
+import { Fold } from './Fold';
+import { MatchCard } from './MatchViews';
+import { FormDots, Pair, ResultScore } from './Row';
+import { ErrorState, Skeleton, T, TeamLogo } from './ui';
 
 // Home on the left and away on the right, everywhere on the game screen.
 
 type Cell = string | ReactNode;
 
 /** Left value, label, right value; the better side of each row in bold. A value may be a ready-made node. */
-export function StatRow({ label, left, right, better, last }: { label: string; left: Cell; right: Cell; better: 'left' | 'right' | null; last: boolean }) {
+export function StatRow({ label, left, right, better }: { label: string; left: Cell; right: Cell; better: 'left' | 'right' | null }) {
   const { colors } = useTheme();
   const cell = (v: Cell, side: 'left' | 'right') => (typeof v === 'string'
-    ? <T v="label" num color={better === side ? colors.text : colors.textMuted} style={{ textAlign: side, fontWeight: better === side ? '700' : '500' }}>{v}</T>
+    ? <T v={better === side ? 'label' : 'body'} num color={better === side ? colors.text : colors.textMuted} style={{ textAlign: side }}>{v}</T>
     : v);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+    <View accessible style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40 }}>
       <View style={{ flex: 1, alignItems: 'flex-start' }}>{cell(left, 'left')}</View>
-      <T v="caption" muted style={{ flex: 1.4, textAlign: 'center' }}>{label}</T>
+      <T v="caption" muted style={{ flex: 1.5, textAlign: 'center' }}>{label}</T>
       <View style={{ flex: 1, alignItems: 'flex-end' }}>{cell(right, 'right')}</View>
     </View>
   );
 }
 
-/** Rows of [label, left text, right text, left value, right value, higher is better]. */
-export function StatRows({ rows }: { rows: [string, Cell, Cell, number, number, boolean][] }) {
+/** Rows of [label, left text, right text, left value, right value, higher is better]; the two crests on top say which side is which. */
+export function StatRows({ rows, home, away }: { rows: [string, Cell, Cell, number, number, boolean][]; home?: TeamBrief | null; away?: TeamBrief | null }) {
   return (
-    <Card style={{ paddingVertical: space.xs }}>
-      {rows.map(([label, l, r, lv, rv, up], i) => (
-        <StatRow key={label} label={label} left={l} right={r} last={i === rows.length - 1}
-          better={lv === rv ? null : (lv > rv) === up ? 'left' : 'right'} />
+    <View>
+      {home || away ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 4 }}>
+          <TeamLogo uri={home?.logo} size={24} /><TeamLogo uri={away?.logo} size={24} />
+        </View>
+      ) : null}
+      {rows.map(([label, l, r, lv, rv, up]) => (
+        <StatRow key={label} label={label} left={l} right={r} better={lv === rv ? null : (lv > rv) === up ? 'left' : 'right'} />
       ))}
-    </Card>
+    </View>
   );
 }
 
-/** The estimated score and win chance: the side expected to win in green, the other in red. */
+/** The likely score and each side's chance of winning: one bar split in two, the side expected to win in full ink. */
 function Estimate({ e, home, away }: { e: NonNullable<Preview['estimate']>; home: TeamBrief | null; away: TeamBrief | null }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [hc, ac] = scoreColors(e.home, e.away, colors);
-  const [hp, ap] = scoreColors(e.home_win_pct, e.away_win_pct, colors);
-  const [hb, ab] = e.home_win_pct === e.away_win_pct ? [colors.track, colors.track]
-    : e.home_win_pct > e.away_win_pct ? [colors.win, colors.loss] : [colors.loss, colors.win];
+  const homeAhead = e.home_win_pct >= e.away_win_pct;
   return (
-    <Card style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md }}>
-        <TeamLogo uri={home?.logo} size={28} />
-        <T v="display" num color={hc}>{e.home}</T>
-        <T v="title" muted>-</T>
-        <T v="display" num color={ac}>{e.away}</T>
-        <TeamLogo uri={away?.logo} size={28} />
+    <View style={{ paddingHorizontal: SIDE, gap: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <T v="title" accessibilityRole="header">{t('preview.estimate')}</T>
+        <T v="label" num>{`${e.home}-${e.away}`}</T>
       </View>
       <View style={{ gap: 6 }} accessible accessibilityLabel={t('preview.winChance', { away: e.away_win_pct, home: e.home_win_pct })}>
-        <View style={{ flexDirection: 'row', height: 10, borderRadius: radius.pill, overflow: 'hidden', gap: 2 }}>
-          <View style={{ flex: e.home_win_pct || 1, backgroundColor: hb }} />
-          <View style={{ flex: e.away_win_pct || 1, backgroundColor: ab }} />
+        <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 }}>
+          <View style={{ flex: e.home_win_pct || 1, backgroundColor: homeAhead ? colors.text : colors.line }} />
+          <View style={{ flex: e.away_win_pct || 1, backgroundColor: homeAhead ? colors.line : colors.text }} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <T v="caption" num color={hp} style={{ fontWeight: '700' }}>{e.home_win_pct}%</T>
-          <T v="tiny" muted>{t('preview.winChanceLabel')}</T>
-          <T v="caption" num color={ap} style={{ fontWeight: '700' }}>{e.away_win_pct}%</T>
+          <T v="caption" num muted={!homeAhead}>{`${home?.short_name ?? ''} ${e.home_win_pct}%`}</T>
+          <T v="caption" num muted={homeAhead}>{`${e.away_win_pct}% ${away?.short_name ?? ''}`}</T>
         </View>
       </View>
-    </Card>
+    </View>
   );
 }
 
-function Standings({ home, away, homeForm, awayForm }: { home: Standing; away: Standing; homeForm: FormGame[]; awayForm: FormGame[] }) {
+function Compare({ home, away, homeForm, awayForm, teams }: { home: Standing; away: Standing; homeForm: FormGame[]; awayForm: FormGame[]; teams: { home: TeamBrief | null; away: TeamBrief | null } }) {
   const { t } = useTranslation();
   const lang = useLang();
-  const { colors } = useTheme();
   const pg = (s: Standing, k: 'points_for' | 'points_against') => (s.played ? s[k] / s.played : 0);
   const n1 = (v: number) => formatNumber(v, lang, 1);
   const streak = (s: Standing) => (s.streak.type && s.streak.count ? s.streak.count * (s.streak.type === 'W' ? 1 : -1) : 0);
   const streakCell = (s: Standing) => (s.streak.type && s.streak.count
-    ? <T v="label" num color={s.streak.type === 'W' ? colors.plus : colors.minus} style={{ fontWeight: '700' }}>
-        {`${t(s.streak.type === 'W' ? 'common.win' : 'common.loss')}${s.streak.count}`}
-      </T>
-    : '—');
+    ? <ResultScore result={s.streak.type} score={String(s.streak.count)} streak />
+    : '–');
   const wins = (f: FormGame[]) => f.filter((g) => g.result === 'W').length;
-  const lastFive = (f: FormGame[]) => (f.length ? (
-    <T v="label" num style={{ fontWeight: '700' }}>
-      <T v="label" num color={colors.plus} style={{ fontWeight: '700' }}>{`${wins(f)}${t('common.win')}`}</T>
-      <T v="label" muted> · </T>
-      <T v="label" num color={colors.minus} style={{ fontWeight: '700' }}>{`${f.length - wins(f)}${t('common.loss')}`}</T>
-    </T>
-  ) : '—');
+  const lastFive = (f: FormGame[]) => (f.length ? <FormDots form={[...f].reverse().map((g) => g.result)} /> : '–');
   const pct = (w: number, l: number) => (w + l ? w / (w + l) : 0);
   return (
-    <StatRows rows={[
-      [t('preview.position'), `${home.position}º`, `${away.position}º`, home.position, away.position, false],
+    <StatRows home={teams.home} away={teams.away} rows={[
+      [t('preview.position'), ordinal(home.position, lang), ordinal(away.position, lang), home.position, away.position, false],
       [t('preview.record'), `${home.wins}-${home.losses}`, `${away.wins}-${away.losses}`, pct(home.wins, home.losses), pct(away.wins, away.losses), true],
       [t('preview.last5'), lastFive(homeForm), lastFive(awayForm), wins(homeForm), wins(awayForm), true],
       [t('preview.scored'), n1(pg(home, 'points_for')), n1(pg(away, 'points_for')), pg(home, 'points_for'), pg(away, 'points_for'), true],
@@ -113,103 +102,71 @@ function Standings({ home, away, homeForm, awayForm }: { home: Standing; away: S
   );
 }
 
-/** One of a team's last games: result, venue and rival, the best player's line, and the score with the team's own
- * points in orange so it's clear which number is theirs. */
-function FormRow({ g, last }: { g: FormGame; last: boolean }) {
+/** One of a team's last games: the day, the rival, the result with the score, and the best player's line under it. */
+function FormRow({ g }: { g: FormGame }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { colors } = useTheme();
   const b = g.best;
-  const surname = b ? b.last_name || (b.name ?? '').split(/\s+/).slice(-1)[0] || '—' : '';
+  const surname = b ? b.last_name || (b.name ?? '').split(/\s+/).slice(-1)[0] || '–' : '';
   return (
-    <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={() => router.push(`/match/${g.match_id}`)}
-      accessibilityLabel={`${t(g.result === 'W' ? 'common.win' : 'common.loss')} ${g.score.team}-${g.score.opponent} ${g.opponent?.name ?? ''}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 60, paddingVertical: 8,
-        borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <ResultBadge result={g.result} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <TeamLogo uri={g.opponent?.logo} size={18} />
-          <TeamName team={g.opponent} />
-          <HomeAway home={g.is_home} />
-        </View>
-        {b ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Avatar uri={b.photo} name={b.name ?? '?'} size={28} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
-                {b.number ? <T v="tiny" num muted>{b.number}</T> : null}
-                <T v="caption" numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{surname}</T>
-              </View>
-              <T v="tiny" num muted numberOfLines={1}>
-                {`${b.points} ${t('stat.pts')} · ${b.assists ?? 0} ${t('stat.ast')} · ${b.rebounds ?? 0} ${t('stat.reb')}`}
-              </T>
-            </View>
-          </View>
-        ) : <T v="caption" muted numberOfLines={1}>{formatDayMonth(g.date)}</T>}
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/match/${g.match_id}`)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 4, opacity: pressed ? 0.55 : 1 })}
+      accessibilityLabel={`${t(g.result === 'W' ? 'common.win' : 'common.loss')} ${g.score.team}-${g.score.opponent} ${g.opponent?.name ?? ''}`}>
+      <TeamLogo uri={g.opponent?.logo} size={26} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T v="body" numberOfLines={2}>{g.opponent?.short_name ?? '–'}</T>
+        <T v="caption" muted numberOfLines={1}>
+          {b ? `${surname}, ${b.points} ${t('stat.pts')}, ${b.rebounds ?? 0} ${t('stat.reb')}, ${b.assists ?? 0} ${t('stat.ast')}` : `${formatDayMonth(g.date)}, ${t(g.is_home ? 'common.home' : 'common.away')}`}
+        </T>
       </View>
-      <T v="label" num>
-        <T v="label" num color={colors.accent} style={{ fontWeight: '700' }}>{g.score.team}</T>
-        <T v="label" muted>-</T>
-        <T v="label" num muted>{g.score.opponent}</T>
-      </T>
-    </PressableScale>
-  );
-}
-
-/** One dot per recent game: green for a win, red for a loss. */
-export function FormDots({ games, size = 9 }: { games: { result: 'W' | 'L' }[]; size?: number }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={games.map((g) => t(g.result === 'W' ? 'common.win' : 'common.loss')).join(', ')}>
-      {games.map((g, i) => <View key={i} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: g.result === 'W' ? colors.win : colors.loss }} />)}
-    </View>
+      <ResultScore result={g.result} score={`${g.score.team}-${g.score.opponent}`} />
+    </Pressable>
   );
 }
 
 function Form({ team, games }: { team: TeamBrief | null; games: FormGame[] }) {
   const { t } = useTranslation();
   return (
-    <Card style={{ paddingVertical: space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.xs }}>
+    <View style={{ marginBottom: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
         <TeamLogo uri={team?.logo} size={22} />
-        <View style={{ flex: 1, flexDirection: 'row' }}><TeamName team={team} /></View>
-        <FormDots games={[...games].reverse()} />
+        <T v="label" style={{ flex: 1 }} numberOfLines={1}>{team?.short_name ?? '–'}</T>
       </View>
-      {games.length ? games.map((g, i) => <FormRow key={g.match_id} g={g} last={i === games.length - 1} />)
-        : <T v="caption" muted>{t('preview.noGames')}</T>}
-    </Card>
+      {games.length ? games.map((g) => <FormRow key={g.match_id} g={g} />) : <T muted>{t('preview.noGames')}</T>}
+    </View>
   );
 }
 
-/** Before tip-off: whether you are going, add to calendar, estimated result, standings side by side and each team's last five games. */
+/** Before tip-off: whether you are going and the calendar, the likely result, and two folds: the teams side by side (with this
+ * season's meetings) and each team's last five games. */
 export function MatchPreview({ m }: { m: Match }) {
   const { t } = useTranslation();
   const q = useMatchPreview(m.id, true);
-  if (q.isPending) return <View style={{ gap: space.md, marginTop: space.md }}><Skeleton height={44} /><Skeleton height={160} /><Skeleton height={260} /></View>;
+  if (q.isPending) return <View style={{ gap: space.md, padding: SIDE }}><Skeleton height={20} width="40%" /><Skeleton height={60} /></View>;
   if (!q.data) return <ErrorState onRetry={() => q.refetch()} />;
   const p = q.data;
   const { home, away } = p.standings;
+  const teams = { home: m.home.team, away: m.away.team };
   return (
     <>
-      <View style={{ marginTop: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: SIDE, marginTop: space.md, flexWrap: 'wrap' }}>
         <AttendButton id={m.id} />
-        <T v="caption" muted style={{ flex: 1, textAlign: 'right' }}>{p.venue ?? ''}</T>
         <CalendarButton m={gameOf(m)} />
       </View>
-      {p.estimate ? (
-        <Section title={t('preview.estimate')}>
-          <Estimate e={p.estimate} home={m.home.team} away={m.away.team} />
-        </Section>
-      ) : null}
-      {home && away ? <Section title={t('preview.standings')}><Standings home={home} away={away} homeForm={p.form.home} awayForm={p.form.away} /></Section> : null}
-      <Section title={t('preview.form')}>
-        <View style={{ gap: space.md }}>
+      {p.venue ? <View style={{ paddingHorizontal: SIDE, marginTop: space.sm }}><Pair label={t('preview.arena')} value={p.venue} /></View> : null}
+      {p.estimate ? <View style={{ marginTop: space.md }}><Estimate e={p.estimate} home={m.home.team} away={m.away.team} /></View> : null}
+      <View style={{ marginTop: space.md }}>
+        {home && away ? (
+          <Fold title={t('preview.compare')}>
+            <Compare home={home} away={away} homeForm={p.form.home} awayForm={p.form.away} teams={teams} />
+            <T v="label" style={{ marginTop: space.lg, marginBottom: 4 }}>{t('info.headToHead')}</T>
+            {p.head_to_head.length ? p.head_to_head.map((g) => <View key={g.id} style={{ marginHorizontal: -SIDE }}><MatchCard m={g} showDate /></View>) : <T muted>{t('info.noMeeting')}</T>}
+          </Fold>
+        ) : null}
+        <Fold title={t('preview.form')}>
           <Form team={m.home.team} games={p.form.home} />
           <Form team={m.away.team} games={p.form.away} />
-        </View>
-      </Section>
+        </Fold>
+      </View>
     </>
   );
 }

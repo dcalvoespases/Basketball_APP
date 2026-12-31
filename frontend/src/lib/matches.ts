@@ -1,4 +1,4 @@
-import type { CalendarEntry, Match, TeamBrief } from '@/api/types';
+import type { BoxPlayer, BoxSide, CalendarEntry, Match, TeamBrief } from '@/api/types';
 
 const finished = (m: Match) => m.state === 'finished' && m.home.score != null && m.away.score != null;
 const byStart = (a: Match, b: Match) => (a.start_utc ?? '').localeCompare(b.start_utc ?? '') || a.id - b.id;
@@ -75,4 +75,38 @@ export function withLive(all: Match[], live: Match[]): Match[] {
 export function liveEnded(before: number[], now: number[]): boolean {
   const cur = new Set(now);
   return before.some((id) => !cur.has(id));
+}
+
+/** The one game the Today board shows: yours when it is live or today, else any live game, else your next one; without a
+ * favourite team the day's next game (or its last, when all are done), and failing that the league's next. */
+export function pickBoard(matches: Match[], today: string, favId: number | null): Match | null {
+  const mine = (m: Match) => favId != null && (m.home.team?.id === favId || m.away.team?.id === favId);
+  const live = matches.filter((m) => m.state === 'live').sort(byStart);
+  const day = matches.filter((m) => m.date === today && m.state !== 'unscheduled').sort(byStart);
+  const open = day.find((m) => m.state !== 'finished') ?? day[day.length - 1];
+  return live.find(mine) ?? day.find(mine) ?? live[0]
+    ?? (favId != null ? upcomingOf(matches, favId)[0] : open) ?? upcomingOf(matches, null)[0] ?? null;
+}
+
+/** The quarter in which the winner got furthest ahead, only when that was by 5 or more (a clear turning point): its number and the
+ * quarter's score with the winner's points first. Overtime does not count. */
+export function decisiveQuarter(m: Pick<Match, 'state' | 'home' | 'away' | 'quarter_scores'>): { winner: 'home' | 'away'; quarter: number; score: string } | null {
+  const [h, a] = [m.home.score, m.away.score];
+  if (m.state !== 'finished' || h == null || a == null || h === a) return null;
+  const winner = h > a ? 'home' : 'away', loser = winner === 'home' ? 'away' : 'home';
+  const best = m.quarter_scores.filter((q) => q.quarter <= 4).reduce<{ q: number; by: number; score: string } | null>((top, q) => {
+    const by = q[winner] - q[loser];
+    return !top || by > top.by ? { q: q.quarter, by, score: `${q[winner]}-${q[loser]}` } : top;
+  }, null);
+  return best && best.by >= 5 ? { winner, quarter: best.q, score: best.score } : null;
+}
+
+/** A player who has been on the floor (a bench player with 0:00 has not). */
+export const played = (p: BoxPlayer) => !!p.minutes && !/^0?0:00$/.test(p.minutes);
+
+export type BestKey = 'points' | 'rebounds' | 'assists';
+/** The best of each team in points, rebounds and assists: the first one when two are level; a stat is left out when a side has nobody yet. */
+export function bestPlayers(box: { home: BoxSide; away: BoxSide }): { key: BestKey; home: BoxPlayer; away: BoxPlayer }[] {
+  const top = (side: BoxSide, key: BestKey) => [...side.on_court, ...side.bench].filter(played).reduce<BoxPlayer | null>((b, p) => (!b || p[key] > b[key] ? p : b), null);
+  return (['points', 'rebounds', 'assists'] as const).flatMap((key) => { const home = top(box.home, key), away = top(box.away, key); return home && away ? [{ key, home, away }] : []; });
 }

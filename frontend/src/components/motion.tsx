@@ -1,41 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** House motion (jsolee-kit): ease-out exponential, things settle like a real object, nothing bounces. */
 export const EXPO_OUT = Easing.bezier(0.22, 1, 0.36, 1);
-export const SMOOTH_OUT = Easing.bezier(0.25, 0.4, 0.25, 1);
 export const DUR = { press: 120, fast: 200, base: 320, slow: 480 } as const;
-
-/** Staggered entrance for the first rows of a list (a short rise and fade); later rows appear instantly so
- * scrolling stays calm. */
-// No .withInitialValues(): on web Reanimated then leaves the finished element absolutely positioned (rows pile up).
-export const enter = (index = 0) => (index > 7 ? undefined : FadeInDown.delay(index * 40).duration(DUR.slow).easing(EXPO_OUT));
-
-/** Content that changes with a tab or a filter: the new content fades in. */
-export function Swap({ k, children, style }: { k: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return (
-    <Animated.View key={k} style={style}
-      entering={FadeIn.duration(DUR.base).easing(EXPO_OUT)}>
-      {children}
-    </Animated.View>
-  );
-}
-
-/** A part of a screen that stays built while hidden, so showing it again is only a fade (no rebuild). `built` false = not built
- *  yet: nothing is drawn until it is shown or built in the background. */
-export function Pane({ show, built = true, children }: { show: boolean; built?: boolean; children: ReactNode }) {
-  const reduced = useReducedMotion();
-  const o = useSharedValue(show ? 1 : 0);
-  useEffect(() => {
-    o.value = show && !reduced ? withTiming(1, { duration: DUR.base, easing: EXPO_OUT }) : show ? 1 : 0; // hidden: back to 0, so the next show fades in
-  }, [show, reduced, o]);
-  const fade = useAnimatedStyle(() => ({ opacity: o.value }));
-  if (!built && !show) return null;
-  return <Animated.View style={[{ display: show ? 'flex' : 'none' }, fade]}>{children}</Animated.View>;
-}
 
 type Props = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scaleTo?: number };
 
@@ -55,4 +26,20 @@ export function PressableScale({ style, scaleTo = 0.97, onPressIn, onPressOut, .
       style={[style, anim]}
     />
   );
+}
+
+/** A thing rising into place: opacity and a short rise, `i` rows later each 22 ms apart. It plays when it is first drawn, and again when `id`
+ * changes (the number of a row after a new word is chosen), never when its data is refreshed. */
+export function Rise({ id = 0, i = 0, y = 10, ms = 360, at = 60, step = 22, children, style }: {
+  id?: string | number; i?: number; y?: number; ms?: number; at?: number; step?: number; children: ReactNode; style?: StyleProp<ViewStyle>;
+}) {
+  const reduced = useReducedMotion();
+  const p = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (reduced) { p.value = 1; return; }
+    p.value = 0;
+    p.value = withDelay(at + i * step, withTiming(1, { duration: ms, easing: EXPO_OUT }));
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps -- only a new id plays it again
+  const a = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * y }] }));
+  return <Animated.View style={[style, a]}>{children}</Animated.View>;
 }

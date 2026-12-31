@@ -96,3 +96,9 @@ export function defaultDay(days: Map<string, DayStats>, today: string): string {
   if (days.has(today) || !dates.length) return today;
   return dates.find((d) => d > today) ?? dates[dates.length - 1];
 }
+
+/** The team a Standings page is about: yours, or the leader when there is no favourite (or it is not in the table). */
+export function heroOf(rows: Standing[], favId: number | null): Standing | null {
+  const sorted = [...rows].sort((a, b) => a.position - b.position);
+  return sorted.find((r) => r.team.id === favId) ?? sorted[0] ?? null;
+}

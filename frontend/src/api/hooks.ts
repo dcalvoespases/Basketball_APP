@@ -130,7 +130,7 @@ export function useMatchesWithLive() {
   }, [ids, refetchAll]);
   const data = useMemo(() => (all.data ? withLive(all.data, live.data ?? []) : undefined), [all.data, live.data]);
   return {
-    data, isPending: all.isPending, isError: all.isError,
+    data, isPending: all.isPending, isError: all.isError, dataUpdatedAt: Math.max(all.dataUpdatedAt, live.dataUpdatedAt),
     refetch: () => Promise.all([all.refetch(), live.refetch()]),
   };
 }

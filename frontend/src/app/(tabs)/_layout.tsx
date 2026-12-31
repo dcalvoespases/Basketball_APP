@@ -34,10 +34,10 @@ const CT = 8, CY = 5, CH = 28, ICON = 18; // the court: inset from the bar's sid
 const RING = 20, ED = 0.75, RIM = 7, FT = 9, BULGE = 15; // centre circle radius, lit lines' inset from the court's edge, rim's distance from the end, free-throw circle radius, arc depth
 const MOVE = 230, LAG = 50, SWAP = 160; // ms: the light's front edge, how long its back edge waits, icon and name change
 
-const BAR = { dark: '#1C1C1C', light: '#FFFFFF' };
-const LINE = { dark: 'rgba(255,255,255,0.10)', light: 'rgba(0,0,0,0.14)' };
-const INK = { dark: 'rgba(255,255,255,0.12)', light: 'rgba(0,0,0,0.13)' }; // the court at rest: far fainter than the icons
-const DIM = { dark: '#8A8A85', light: '#77776F' };
+const BAR = { dark: '#1B1E1C', light: '#FFFFFF' };
+const LINE = { dark: '#303532', light: '#D9DEDB' };
+const INK = { dark: '#454B48', light: '#BFC5C2' }; // the court at rest: far fainter than the icons
+const DIM = { dark: '#9BA19E', light: '#5B615E' };
 const SHADOW = { dark: '0 4px 14px rgba(0,0,0,0.6)', light: '0 4px 14px rgba(20,20,20,0.16)' }; // tight: a wide soft shadow over the scrolling page is costly to draw
 
 /** Floating bottom bar. Tabs stay where they are; the selected one's place on the court lights up. Changing tab, the light runs
@@ -146,7 +146,7 @@ function TabFace({ focused, icon, label, dim, text }: { focused: boolean; icon: 
   useEffect(() => { on.value = reduced ? (focused ? 1 : 0) : withTiming(focused ? 1 : 0, { duration: SWAP, easing: EXPO_OUT }); }, [focused, reduced, on]);
   const lit = useAnimatedStyle(() => ({ opacity: on.value }));
   const off = useAnimatedStyle(() => ({ opacity: 1 - on.value }));
-  const t = (color: string) => <T v="tiny" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T>;
+  const t = (color: string) => <T v="caption" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ letterSpacing: 0 }}>{label}</T>;
   return (
     <View style={styles.face}>
       <View style={styles.icon}>

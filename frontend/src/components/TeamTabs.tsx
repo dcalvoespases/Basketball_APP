@@ -1,26 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { useCalendar, useFormerPlayers, useRoster, useTeamNews } from '@/api/hooks';
 import type { FormerPlayer, RosterPlayer, TeamBrief } from '@/api/types';
 import { formatNumber, initialName } from '@/lib/format';
+import { plusMinusColor, signed } from '@/lib/colors';
 import { matchOfEntry } from '@/lib/matches';
 import { useLang } from '@/state/prefs';
-import { plusMinusColor, signed } from '@/lib/colors';
 import { useTheme } from '@/theme';
-import { radius, space } from '@/theme/tokens';
+import { SIDE } from '@/theme/tokens';
 
-import { PressableScale } from './motion';
-import { NewsRow, newsType } from './NewsViews';
-import { bouncy, ListPage, Page, Pullable, useRefresh } from './Screen';
+import { Fold } from './Fold';
 import { MatchCard } from './MatchViews';
-import { Icon } from './Icon';
+import { NewsRow } from './NewsViews';
+import { Heading, Row } from './Row';
+import { useRefresh } from './Screen';
 import { Avatar, EmptyState, ErrorState, OfflineNotice, SkeletonRows, T } from './ui';
-
+import { Words } from './Words';
 
 /** Refreshes everything shown for one team (header data, calendar, roster, news); only mounted queries refetch. */
 export function useTeamRefresh(teamId: number) {
@@ -28,92 +28,38 @@ export function useTeamRefresh(teamId: number) {
   return useRefresh([() => qc.refetchQueries({ queryKey: ['team', teamId], type: 'active' })]);
 }
 
-function MatchList({ team, which }: { team: TeamBrief; which: 'upcoming' | 'played' }) {
+
+/** The team's games: the next two and the last four, one line each, with the rest one tap away. */
+export function GamesSection({ team }: { team: TeamBrief }) {
   const { t } = useTranslation();
   const cal = useCalendar(team.id);
-  const refresh = useTeamRefresh(team.id);
-  const items = useMemo(() => {
-    const all = cal.data ?? [];
-    return which === 'played' ? all.filter((e) => e.state === 'finished').reverse() : all.filter((e) => e.state !== 'finished');
-  }, [cal.data, which]);
-
-  if (cal.isPending) return <SkeletonRows n={6} height={72} />;
-  if (!cal.data) return <Page refresh={refresh}><ErrorState onRetry={() => cal.refetch()} /></Page>;
-  if (!items.length) return <Page refresh={refresh}><EmptyState text={t(which === 'played' ? 'team.noPlayed' : 'team.noMatches')} /></Page>;
+  const [all, setAll] = useState(false);
+  const { next, played } = useMemo(() => {
+    const list = cal.data ?? [];
+    return { next: list.filter((e) => e.state !== 'finished'), played: list.filter((e) => e.state === 'finished').reverse() };
+  }, [cal.data]);
+  if (cal.isPending) return <SkeletonRows n={5} height={52} />;
+  if (!cal.data) return <ErrorState onRetry={() => cal.refetch()} />;
+  const more = next.length > 2 || played.length > 4;
+  const shown = (list: typeof next, n: number) => (all ? list : list.slice(0, n));
   return (
-    <Pullable refresh={refresh}><FlatList {...bouncy} data={items} keyExtractor={(e) => String(e.match_id)}
-      onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}
-      ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
-      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl }}
-      ListFooterComponent={<OfflineNotice offline={cal.isError} />}
-      renderItem={({ item }) => <MatchCard m={matchOfEntry(item, team)} teamId={team.id} showDate />} /></Pullable>
+    <>
+      {next.length ? <Heading>{t('team.upcoming')}</Heading> : null}
+      {shown(next, 2).map((e) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} />)}
+      {played.length ? <Heading>{t('team.played')}</Heading> : null}
+      {shown(played, 4).map((e) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} />)}
+      {!next.length && !played.length ? <EmptyState text={t('team.noMatches')} /> : null}
+      {more ? <Row name={t(all ? 'common.showLess' : 'common.viewAll')} onPress={() => setAll((v) => !v)} /> : null}
+      <OfflineNotice offline={cal.isError} />
+    </>
   );
 }
 
-export const CalendarTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="upcoming" />;
-export const GamesTab = ({ team }: { team: TeamBrief }) => <MatchList team={team} which="played" />;
-
-const AVATAR = 38, NAME_W = 90, NUM_W = 22;
-const statCols = { flex: 1, maxWidth: 210, flexDirection: 'row', justifyContent: 'space-between' } as const;
-
-/** Column guide on top of a roster list: the rows below carry only the numbers. */
-function RosterHeader() {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const label = (text: string) => <T v="tiny" muted style={{ minWidth: 33, textAlign: 'center' }}>{text}</T>;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 30, paddingHorizontal: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <T v="tiny" muted style={{ width: NUM_W + AVATAR + space.sm * 2 + NAME_W }}>{t('team.player')}</T>
-      <View style={statCols}>{label(t('team.pts'))}{label(t('team.reb'))}{label(t('team.ast'))}{label(t('standings.plusMinus'))}</View>
-    </View>
-  );
-}
-
-function RosterRow({ p, onPress, last, note, noteColor }: { p: RosterPlayer; onPress: () => void; last: boolean; note?: string; noteColor?: string }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const { colors } = useTheme();
-  const a = p.averages;
-  const stat = (v: number | null | undefined, label: string, text?: string, color?: string) => (
-    <View style={{ minWidth: 33, alignItems: 'center' }} accessible accessibilityLabel={`${label} ${text ?? formatNumber(v, lang, 1)}`}>
-      <T v="caption" num color={color} style={{ fontSize: 12, fontWeight: '600' }}>{text ?? formatNumber(v, lang, 1)}</T>
-    </View>
-  );
-  return (
-    <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={p.name} onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-      <T v="label" num muted style={{ width: NUM_W, textAlign: 'center' }}>{p.number ?? '–'}</T>
-      <Avatar uri={p.photo} name={p.name} size={AVATAR} />
-      <View style={{ width: NAME_W, gap: 2 }}>
-        <T v="caption" numberOfLines={1} style={{ fontWeight: '600' }}>{initialName(p.name, p.first_name)}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {p.position.code ? <T v="tiny" muted numberOfLines={1} accessibilityLabel={p.position.label ?? undefined}>{t(`pos.${p.position.code}`)}</T> : null}
-          {/* a small red cross, not a word: it always fits beside the number and the position, whatever the name */}
-          {p.status?.state === 'injured' ? (
-            <View accessible accessibilityLabel={t('team.injured')} style={{ width: 18, height: 18, borderRadius: 6, backgroundColor: colors.negativeBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="plus" size={12} color={colors.negative} />
-            </View>
-          ) : null}
-        </View>
-        {note ? <T v="tiny" muted={!noteColor} color={noteColor} numberOfLines={2}>{note}</T> : null}
-      </View>
-      <View style={statCols}>
-        {stat(a?.points, t('team.pts'))}{stat(a?.rebounds, t('team.reb'))}{stat(a?.assists, t('team.ast'))}
-        {stat(a?.plus_minus, t('standings.plusMinus'), a?.plus_minus == null ? '—' : signed(a.plus_minus, lang), plusMinusColor(a?.plus_minus, colors))}
-      </View>
-    </PressableScale>
-  );
-}
-
-function Block({ title, children }: { title?: string; children: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ gap: space.sm, marginTop: title ? space.lg : 0 }}>
-      {title ? <T v="label" muted style={{ paddingHorizontal: space.xs }}>{title}</T> : null}
-      <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' }}>{children}</View>
-    </View>
-  );
-}
+type Col = 'points' | 'rebounds' | 'assists' | 'plus_minus';
+const COLS: { key: Col; label: string }[] = [
+  { key: 'points', label: 'info.leadersPoints' }, { key: 'rebounds', label: 'info.leadersRebounds' },
+  { key: 'assists', label: 'info.leadersAssists' }, { key: 'plus_minus', label: 'info.leadersPlusMinus' },
+];
 
 /** Why a player is no longer in the squad: the club he joined, "Traded" when a transfer story says he left, or just "left". */
 function leftReason(p: FormerPlayer, t: TFunction): string {
@@ -121,52 +67,57 @@ function leftReason(p: FormerPlayer, t: TFunction): string {
   return p.reason.type === 'news' ? t('team.traded') : t('team.leftUnknown');
 }
 
-export function RosterTab({ teamId }: { teamId: number }) {
+/** The squad, one number each, chosen above the list; whoever is injured says so in red under the name. */
+export function PlayersSection({ teamId }: { teamId: number }) {
   const { t } = useTranslation();
+  const lang = useLang();
   const { colors } = useTheme();
   const router = useRouter();
+  const [col, setCol] = useState<Col>('points');
   const roster = useRoster(teamId);
   const former = useFormerPlayers(teamId);
-  const refresh = useTeamRefresh(teamId);
-  if (roster.isPending) return <SkeletonRows n={8} height={60} />;
-  if (!roster.data) return <Page refresh={refresh}><ErrorState onRetry={() => roster.refetch()} /></Page>;
-  if (!roster.data.length) return <Page refresh={refresh}><EmptyState text={t('team.noRoster')} /></Page>;
-  const injured = roster.data.filter((p) => p.status?.state === 'injured');
-  const active = roster.data.filter((p) => p.status?.state !== 'injured');
+  if (roster.isPending) return <SkeletonRows n={8} height={52} />;
+  if (!roster.data) return <ErrorState onRetry={() => roster.refetch()} />;
+  if (!roster.data.length) return <EmptyState text={t('team.noRoster')} />;
+  const value = (p: RosterPlayer) => {
+    const v = p.averages?.[col];
+    if (v == null) return <T v="label" num>–</T>;
+    return col === 'plus_minus' ? <T v="label" num color={plusMinusColor(v, colors)}>{signed(v, lang)}</T> : formatNumber(v, lang, 1);
+  };
+  const list = [...roster.data].sort((a, b) => (b.averages?.[col] ?? -Infinity) - (a.averages?.[col] ?? -Infinity));
+  const row = (p: RosterPlayer, i: number | undefined, note?: string, noteColor?: string) => (
+    <Row key={p.id} i={i} left={p.number ?? ''} leftWidth={24} name={initialName(p.name, p.first_name)} valueKey={col} value={value(p)}
+      badge={<Avatar uri={p.photo} name={p.name} size={32} />}
+      small={note ?? (p.status?.state === 'injured' ? t('team.injured') : p.position.code ? t(`pos.${p.position.code}`) : undefined)}
+      smallColor={!note && p.status?.state === 'injured' ? colors.loss : noteColor}
+      onPress={() => router.push(`/player/${p.id}`)} label={p.name} />
+  );
   const left = former.data ?? [];
-  const open = (id: number) => router.push(`/player/${id}`);
   return (
-    <Page refresh={refresh}>
-      <Block><RosterHeader />{active.map((p, i) => <RosterRow key={p.id} p={p} last={i === active.length - 1} onPress={() => open(p.id)} />)}</Block>
-      {injured.length ? (
-        <Block title={t('team.injuredList')}>
-          <RosterHeader />
-          {injured.map((p, i) => <RosterRow key={p.id} p={p} last={i === injured.length - 1} onPress={() => open(p.id)} />)}
-        </Block>
-      ) : null}
+    <>
+      <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label) }))} />
+      {list.map((p, i) => row(p, i))}
       {left.length ? (
-        <Block title={t('team.leftList')}>
-          <RosterHeader />
-          {left.map((p, i) => <RosterRow key={p.id} p={p} last={i === left.length - 1} onPress={() => open(p.id)} note={leftReason(p, t)}
-            noteColor={p.reason.type === 'news' ? colors.away : undefined} />)}
-        </Block>
+        <Fold title={t('team.leftList')} short={String(left.length)}>
+          <View style={{ marginHorizontal: -SIDE }}>{left.map((p) => row(p, undefined, leftReason(p, t), p.reason.type === 'news' ? colors.accent : undefined))}</View>
+        </Fold>
       ) : null}
       <OfflineNotice offline={roster.isError} />
-    </Page>
+    </>
   );
 }
 
-export function TeamNewsTab({ teamId }: { teamId: number }) {
+/** The team's news on the plain page; the first stories at once. */
+export function TeamNewsSection({ teamId }: { teamId: number }) {
   const { t } = useTranslation();
   const news = useTeamNews(teamId);
-  const refresh = useTeamRefresh(teamId);
-  if (news.isPending) return <SkeletonRows n={5} height={92} />;
-  if (!news.data) return <Page refresh={refresh}><ErrorState onRetry={() => news.refetch()} /></Page>;
-  if (!news.data.length) return <Page refresh={refresh}><EmptyState text={t('team.noNews')} /></Page>;
+  if (news.isPending) return <SkeletonRows n={4} height={80} />;
+  if (!news.data) return <ErrorState onRetry={() => news.refetch()} />;
+  if (!news.data.length) return <EmptyState text={t('team.noNews')} />;
   return (
-    <ListPage refresh={refresh} data={news.data} keyExtractor={(n) => String(n.id)} getItemType={newsType} extraData={news.dataUpdatedAt}
-      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 120 }}
-      ListFooterComponent={<OfflineNotice offline={news.isError} />}
-      renderItem={({ item }) => <NewsRow n={item} />} />
+    <>
+      {news.data.slice(0, 20).map((n, i) => <NewsRow key={n.id} n={n} first={i === 0} />)}
+      <OfflineNotice offline={news.isError} />
+    </>
   );
 }
