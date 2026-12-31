@@ -29,8 +29,8 @@ const match = (home: number, away: number, hs: number | null, as: number | null,
 
 describe('colors', () => {
   it('colors plus/minus by sign', () => {
-    expect(plusMinusColor(5, light)).toBe(light.plus); // green
-    expect(plusMinusColor(-1, dark)).toBe(dark.minus); // red
+    expect(plusMinusColor(5, light)).toBe(light.win); // green
+    expect(plusMinusColor(-1, dark)).toBe(dark.loss); // red
     expect(plusMinusColor(0, light)).toBe(light.textMuted);
     expect(plusMinusColor(null, light)).toBe(light.textMuted);
   });
@@ -39,7 +39,7 @@ describe('colors', () => {
     expect(signed(-3)).toBe('-3');
     expect(signed(0)).toBe('0');
     expect(signed(12.5)).toBe('+12.5');
-    expect(signed(undefined)).toBe('—');
+    expect(signed(undefined)).toBe('–');
     expect(signed(12.5, 'es')).toBe('+12,5');
   });
   it('zone color ramps from pale to deep and handles no data', () => {
@@ -73,7 +73,7 @@ describe('language and formatting', () => {
     expect(formatDate('2026-09-27', 'en', { weekday: undefined })).toBe('Sep 27');
     expect(formatDate('2026-09-27', 'es', { weekday: undefined })).toContain('sept');
     expect(formatNumber(12.5, 'es', 1)).toBe('12,5');
-    expect(formatNumber(null, 'en')).toBe('—');
+    expect(formatNumber(null, 'en')).toBe('–');
     expect(formatBirthDate('03-01-2001', 'en')).toContain('2001');
     expect(formatBirthDate('weird', 'en')).toBe('weird');
     expect(ageFromBirth('03-01-2001', Date.parse('2026-12-10T00:00:00Z'))).toBe(25);

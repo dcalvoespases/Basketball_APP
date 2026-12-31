@@ -1,23 +1,25 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { useStandings, useTeam } from '@/api/hooks';
-import { TickRing } from '@/components/Charts';
+import { useCalendar, useStandings, useTeam } from '@/api/hooks';
+import { Fold } from '@/components/Fold';
+import { Half, Hero, Line } from '@/components/Half';
 import { Icon } from '@/components/Icon';
-import { PressableScale, Swap } from '@/components/motion';
-import { Frame, RefreshButton } from '@/components/Screen';
-import { CalendarTab, GamesTab, RosterTab, TeamNewsTab, useTeamRefresh } from '@/components/TeamTabs';
-import { Card, ErrorState, Segmented, Skeleton, T, TeamLogo, TeamName } from '@/components/ui';
-import { formatNumber } from '@/lib/format';
-import { tick } from '@/lib/haptics';
+import { FormDots, Pair } from '@/components/Row';
+import { Frame, Page, TopBar } from '@/components/Screen';
+import { GamesSection, PlayersSection, TeamNewsSection, useTeamRefresh } from '@/components/TeamTabs';
+import { ErrorState, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Words } from '@/components/Words';
 import { plusMinusColor, signed } from '@/lib/colors';
+import { formatNumber, ordinal } from '@/lib/format';
+import { tick } from '@/lib/haptics';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space, touch } from '@/theme/tokens';
 
-type Tab = 'calendar' | 'games' | 'roster' | 'news';
+type Tab = 'games' | 'players' | 'news';
 
 export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,77 +28,56 @@ export default function TeamScreen() {
   const lang = useLang();
   const { colors } = useTheme();
   const { prefs, update } = usePrefs();
-  const [tab, setTab] = useState<Tab>('calendar');
+  const [tab, setTab] = useState<Tab>('games');
   const team = useTeam(teamId);
+  const cal = useCalendar(teamId);
+  const standings = useStandings();
   const refresh = useTeamRefresh(teamId);
   const fav = prefs.favoriteTeamId === teamId;
   const d = team.data;
-  const standings = useStandings();
   const row = standings.data?.find((r) => r.team.id === teamId); // the home and away record lives in the table
+  const form = useMemo(() => (cal.data ?? []).filter((e) => e.result).slice(-5).map((e) => e.result!), [cal.data]);
 
+  const star = (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: fav }} accessibilityLabel={fav ? t('team.favoriteUnset') : t('team.favoriteSet')}
+      onPress={() => { tick(); update({ favoriteTeamId: fav ? null : teamId }); }}
+      style={({ pressed }) => ({ minHeight: touch, minWidth: touch, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
+      <Icon name="star" size={22} color={colors.text} filled={fav} />
+    </Pressable>
+  );
+  const top = <TopBar right={star} />;
+  if (team.isPending) return <Frame>{top}<Page flush bar={false} refresh={refresh}><View style={{ backgroundColor: colors.up, alignItems: 'center', paddingTop: 16, paddingBottom: 54 }}><Skeleton height={44} width={150} /></View></Page></Frame>;
+  if (!d) return <Frame>{top}<Page flush bar={false} refresh={refresh}><ErrorState onRetry={() => team.refetch()} /></Page></Frame>;
+  const s = d.standing;
+  const pct = s && s.played ? s.wins / s.played : null;
   return (
     <Frame>
-      <Stack.Screen options={{ headerRight: () => <RefreshButton refresh={refresh} />, headerTitle: () => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <TeamLogo uri={d?.logo} size={30} />
-          {d ? <TeamName team={d} v="heading" /> : null}
-        </View>) }} />
-      {team.isPending ? <View style={{ padding: space.lg }}><Skeleton height={84} /></View>
-        : !d ? <ErrorState onRetry={() => team.refetch()} />
-        : (
-          <Swap k="ready" style={{ padding: space.lg, paddingBottom: space.sm, gap: space.md }}>
-            <Card style={{ gap: space.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-                {d.standing ? (
-                  <TickRing value={d.standing.played ? d.standing.wins / d.standing.played : 0} size={116} color={colors.win} rest={d.standing.played ? colors.loss : undefined}
-                    label={`${t('team.record')} ${d.standing.wins}-${d.standing.losses}`}>
-                    <TeamLogo uri={d.logo} size={46} />
-                  </TickRing>
-                ) : <TeamLogo uri={d.logo} size={64} />}
-                <View style={{ flex: 1, gap: 4 }}>
-                  {d.standing ? (
-                    <>
-                      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-                        <T v="display" num style={{ fontSize: 34, lineHeight: 38 }}>{d.standing.wins}-{d.standing.losses}</T>
-                        <T v="label" color={colors.accent}>#{d.standing.position}</T>
-                      </View>
-                      {/* home and away: wins in green, losses in red */}
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                        {(row ? ([['common.home', row.home], ['common.away', row.away]] as const) : []).map(([k, r]) => (
-                          <View key={k} style={{ gap: 1 }}>
-                            <T v="tiny" muted>{t(k)}</T>
-                            <T v="label" num><T v="label" num color={colors.plus}>{r.wins}</T>-<T v="label" num color={colors.minus}>{r.losses}</T></T>
-                          </View>
-                        ))}
-                        <View style={{ gap: 1 }}>
-                          <T v="tiny" muted>{t('standings.plusMinus')}</T>
-                          <T v="label" num color={plusMinusColor(d.standing.plus_minus, colors)}>{signed(d.standing.plus_minus)}</T>
-                        </View>
-                      </View>
-                    </>
-                  ) : null}
-                </View>
-                <PressableScale accessibilityRole="button" accessibilityState={{ selected: fav }} accessibilityLabel={fav ? t('team.favoriteUnset') : t('team.favoriteSet')}
-                  onPress={() => { tick(); update({ favoriteTeamId: fav ? null : teamId }); }}
-                  style={{ minHeight: touch, minWidth: touch, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' }}>
-                  <Icon name="star" size={24} color={fav ? colors.accent : colors.textMuted} filled={fav} />
-                </PressableScale>
-              </View>
-              {d.stadium.name ? <T v="caption" muted numberOfLines={1}>{d.stadium.name}{d.stadium.capacity ? ` · ${t('team.capacity', { n: formatNumber(d.stadium.capacity, lang) })}` : ''}</T> : null}
-            </Card>
-            <Segmented<Tab> value={tab} onChange={setTab} options={[
-              { key: 'calendar', label: t('team.calendar') }, { key: 'games', label: t('team.games') },
-              { key: 'roster', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
-          </Swap>
-        )}
-      {d && (
-        <Swap k={tab} style={{ flex: 1 }}>
-          {tab === 'calendar' && <CalendarTab team={d} />}
-          {tab === 'games' && <GamesTab team={d} />}
-          {tab === 'roster' && <RosterTab teamId={teamId} />}
-          {tab === 'news' && <TeamNewsTab teamId={teamId} />}
-        </Swap>
-      )}
+      {top}
+      <Page flush bar={false} refresh={refresh} updated={team.dataUpdatedAt}>
+        <Half>
+          <Hero value={s ? ordinal(s.position, lang) : undefined} name={s ? undefined : d.name} label={s ? d.name : undefined} />
+        </Half>
+        <Line circle={<TeamLogo uri={d.logo} size={40} />} />
+        {s ? <T style={{ textAlign: 'center', marginBottom: space.md }}>{t('team.recordLine', { w: s.wins, l: s.losses })}</T> : null}
+        {s ? (
+          <Fold title={t('team.detail')}>
+            {pct != null ? <Pair label={t('team.winShare')} value={`${formatNumber(pct * 100, lang)}%`} /> : null}
+            {row ? <Pair label={t('common.home')} value={`${row.home.wins}-${row.home.losses}`} /> : null}
+            {row ? <Pair label={t('common.away')} value={`${row.away.wins}-${row.away.losses}`} /> : null}
+            <Pair label={t('standings.plusMinus')} value={<T v="label" num color={plusMinusColor(s.plus_minus, colors)}>{signed(s.plus_minus, lang)}</T>} />
+            {form.length ? <Pair label={t('preview.last5')} value={<FormDots form={form} />} /> : null}
+            {s.streak.type && s.streak.count ? <Pair label={t('standings.streak')} value={`${t(s.streak.type === 'W' ? 'common.win' : 'common.loss')}${s.streak.count}`} /> : null}
+            {d.stadium.name ? <Pair label={t('team.stadium')} value={d.stadium.name} small={d.stadium.capacity ? t('team.capacity', { n: formatNumber(d.stadium.capacity, lang) }) : undefined} /> : null}
+          </Fold>
+        ) : null}
+        <View style={{ marginTop: space.md }}>
+          <Words<Tab> big value={tab} onChange={setTab} options={[
+            { key: 'games', label: t('team.games') }, { key: 'players', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
+        </View>
+        {tab === 'games' && <GamesSection team={d} />}
+        {tab === 'players' && <PlayersSection teamId={teamId} />}
+        {tab === 'news' && <TeamNewsSection teamId={teamId} />}
+      </Page>
     </Frame>
   );
 }

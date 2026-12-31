@@ -4,18 +4,18 @@ import type { ThemeColors } from '@/theme/tokens';
 /** Color of a plus/minus value: green above zero, red below, neutral at zero or missing. */
 export function plusMinusColor(value: number | null | undefined, c: ThemeColors): string {
   if (value == null || value === 0) return c.textMuted;
-  return value > 0 ? c.plus : c.minus;
+  return value > 0 ? c.win : c.loss;
 }
 
-/** Text colours of a pair of scores: the winner's green, the loser's red; neutral when level or missing. */
+/** Text colours of a pair of scores: the winner in ink, the loser quieter; both ink when level or missing. */
 export function scoreColors(a: number | null | undefined, b: number | null | undefined, c: ThemeColors): [string, string] {
   if (a == null || b == null || a === b) return [c.text, c.text];
-  return a > b ? [c.plus, c.minus] : [c.minus, c.plus];
+  return a > b ? [c.text, c.textMuted] : [c.textMuted, c.text];
 }
 
 /** "+12", "-3", "0"; one decimal (in the language's format) when the number has a fractional part. */
 export function signed(value: number | null | undefined, lang = 'en'): string {
-  if (value == null) return '—';
+  if (value == null) return '–';
   const n = formatNumber(value, lang, Number.isInteger(value) ? 0 : 1);
   return value > 0 ? `+${n}` : n;
 }

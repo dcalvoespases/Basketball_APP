@@ -1,14 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { G } from 'react-native-svg';
 
 import { useMatch } from '@/api/hooks';
 import type { BoxPlayer, MatchDetail, SideCounters } from '@/api/types';
-import { CourtLines } from '@/components/Backdrop';
+import { CourtLines } from '@/components/MatchBoard';
 import { useMatchStatus } from '@/components/MatchViews';
 import { DUR, EXPO_OUT } from '@/components/motion';
 import { Frame } from '@/components/Screen';
@@ -33,7 +33,7 @@ function Side({ m, side, color }: { m: MatchDetail; side: 'home' | 'away'; color
       <TeamLogo uri={team?.logo} size={56} />
       <View style={{ flexShrink: 1, alignItems: away ? 'flex-end' : 'flex-start' }}>
         <TeamName team={team} />
-        <T v="numeral" num color={color} style={{ fontSize: 38, lineHeight: 42 }}>{score ?? '–'}</T>
+        <T v="score" num color={color} style={{ fontSize: 38, lineHeight: 42 }}>{score ?? '–'}</T>
       </View>
     </View>
   );
@@ -45,7 +45,7 @@ function Marks({ c }: { c: SideCounters }) {
   return (
     <View style={{ width: COUNT_W, flexDirection: 'row', justifyContent: 'center', gap: 4 }}>
       {Array.from({ length: c.timeouts_max }, (_, i) => (
-        <View key={i} style={{ width: 12, height: 6, borderRadius: 3, backgroundColor: i < (c.timeouts ?? 0) ? colors.accentFill : colors.track }} />
+        <View key={i} style={{ width: 12, height: 6, borderRadius: 3, backgroundColor: i < (c.timeouts ?? 0) ? colors.accentFill : colors.line }} />
       ))}
     </View>
   );
@@ -56,8 +56,8 @@ function Counters({ home, away }: { home: SideCounters; away: SideCounters }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm } as const;
-  const fouls = (c: SideCounters) => <T v="label" num color={(c.fouls ?? 0) >= BONUS ? colors.negative : undefined} style={{ width: COUNT_W, textAlign: 'center' }}>{c.fouls ?? '–'}</T>;
-  const title = (text: string) => <T v="tiny" muted style={{ minWidth: 88, textAlign: 'center' }}>{text}</T>;
+  const fouls = (c: SideCounters) => <T v="label" num color={(c.fouls ?? 0) >= BONUS ? colors.loss : undefined} style={{ width: COUNT_W, textAlign: 'center' }}>{c.fouls ?? '–'}</T>;
+  const title = (text: string) => <T v="caption" muted style={{ minWidth: 88, textAlign: 'center' }}>{text}</T>;
   return (
     <View>
       <View style={row} accessible accessibilityLabel={`${t('live.fouls')}: ${home.fouls ?? '–'} - ${away.fouls ?? '–'}`}>
@@ -78,7 +78,7 @@ function OnCourt({ p, spot: [x, y], size }: { p: BoxPlayer; spot: [number, numbe
     <Animated.View entering={FadeIn.duration(DUR.base).easing(EXPO_OUT)}
       style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: w, marginLeft: -w / 2, marginTop: -(size + 16) / 2, alignItems: 'center', gap: 2 }}>
       <Avatar uri={p.photo} name={p.name ?? '?'} size={size} />
-      <T v="tiny" numberOfLines={1} maxFontSizeMultiplier={1.1}>{p.name ? shortName(p.name) : '—'}</T>
+      <T v="caption" numberOfLines={1} maxFontSizeMultiplier={1.1}>{p.name ? shortName(p.name) : '–'}</T>
     </Animated.View>
   );
 }
@@ -124,17 +124,17 @@ export default function LandscapeScreen() {
             <Side m={m} side="away" color={ac} />
           </> : null}
         </View>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.surfaceAlt, overflow: 'hidden', padding: space.sm }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.up, overflow: 'hidden', padding: space.sm }}>
           <View style={{ height: '100%', maxWidth: '100%', aspectRatio: 280 / 150 }}>
-            <View style={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.35 }} aria-hidden>
+            <View style={{ position: 'absolute', width: '100%', height: '100%' }} aria-hidden>
               <Svg width="100%" height="100%" viewBox="0 0 280 150">
-                <G transform="translate(0 150) rotate(-90)"><CourtLines ink={colors.courtLine} /></G>
+                <G transform="translate(0 150) rotate(-90)"><CourtLines ink={colors.line} /></G>
               </Svg>
             </View>
             {five('home').map((p, i) => <OnCourt key={p.player_id} p={p} spot={SPOTS[i]} size={size} />)}
             {five('away').map((p, i) => <OnCourt key={p.player_id} p={p} spot={[100 - SPOTS[i][0], SPOTS[i][1]]} size={size} />)}
           </View>
-          {empty ? <T v="caption" muted style={{ position: 'absolute', maxWidth: '60%', textAlign: 'center', padding: space.md, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface }}>{t('live.pending')}</T> : null}
+          {empty ? <T v="caption" muted style={{ position: 'absolute', maxWidth: '60%', textAlign: 'center', padding: space.md, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.bg }}>{t('live.pending')}</T> : null}
           <View style={{ position: 'absolute', left: space.sm, top: space.sm }}>
             <IconButton name="chevronLeft" label={t('common.close')} onPress={() => (router.canGoBack() ? router.back() : router.replace(`/match/${id}`))} />
           </View>

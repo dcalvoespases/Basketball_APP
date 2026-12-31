@@ -8,6 +8,7 @@ const PATHS = {
   sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   chevron: 'M9 18l6-6-6-6',
   chevronLeft: 'M15 18l-6-6 6-6',
+  chevronDown: 'M6 9l6 6 6-6',
   calendar: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   pulse: 'M22 12h-4l-3 9L9 3l-3 9H2',
   bars: 'M18 20V10M12 20V4M6 20v-6',

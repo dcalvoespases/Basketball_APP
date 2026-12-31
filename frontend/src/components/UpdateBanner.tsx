@@ -34,7 +34,7 @@ function Banner() {
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={t('update.tap')} onPress={() => Updates.reloadAsync()}
       style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg, right: space.lg, zIndex: 50, flexDirection: 'row', alignItems: 'center', gap: space.sm,
-        paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.accentFill }}>
+        paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.accentFill }}>
       <Icon name="refresh" size={18} color={colors.onAccent} />
       <T v="label" color={colors.onAccent} style={{ flex: 1 }}>{t('update.tap')}</T>
     </PressableScale>

@@ -1,19 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 import { type CalendarGame, useGoogleCalendar } from '@/lib/gcal';
 import { useTheme } from '@/theme';
-import { radius } from '@/theme/tokens';
+import { radius, touch } from '@/theme/tokens';
 
 import { ActionDialog } from './Dialog';
 import { Icon } from './Icon';
-import { PressableScale } from './motion';
+import { T } from './ui';
 
-/** "Add to Google Calendar" for a game with a confirmed start time: a round icon, the same on cards and on the game's own
- * screen. A check once it is in the calendar; tapping again updates the event (new time, for example).
- * Shown once a Google account is connected in Settings. */
+/** "Add to Google Calendar" for a game with a confirmed start time, a soft button next to Going on the game's own page. A check once it is
+ * in the calendar; tapping again offers to update it. Shown once a Google account is connected in Settings. */
 export function CalendarButton({ m }: { m: CalendarGame }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -34,16 +33,15 @@ export function CalendarButton({ m }: { m: CalendarGame }) {
       { label: t('common.cancel'), onPress: () => undefined },
     ]} />
   );
-  const icon = busy ? <ActivityIndicator size="small" color={colors.accent} />
-    : <Icon name={added ? 'check' : 'calendar'} size={18} color={added ? colors.accent : colors.textMuted} />;
+  const icon = busy ? <ActivityIndicator size="small" color={colors.text} /> : <Icon name={added ? 'check' : 'calendar'} size={18} color={colors.text} />;
   return (
     <>
     {dialog}
-    <PressableScale accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={press}
-      hitSlop={6} style={{ width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: added ? colors.accentSoft : colors.surfaceAlt }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={press} hitSlop={4}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: pressed ? colors.line : colors.soft })}>
       {icon}
-    </PressableScale>
+      <T v="label">{label}</T>
+    </Pressable>
     </>
   );
 }
