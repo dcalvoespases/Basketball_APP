@@ -15,7 +15,7 @@ backups/
 *.log
 
 # Tooling / system
-.claude/
+.claude/*
 CLAUDE.md
 .vscode/
 .idea/
@@ -43,3 +43,9 @@ GoogleService-Info.plist
 
 # Fly.io local state
 .fly/
+
+# The BUILD skill is published; the permission given to it stays on this computer
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/build/
+.claude/skills/build/permission.local.md
