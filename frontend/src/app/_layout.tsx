@@ -61,7 +61,9 @@ function Shell() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{
         headerShown: false, contentStyle: { backgroundColor: colors.bg },
-        animation: 'ios_from_right', fullScreenGestureEnabled: true,
+        // the system's own change of screen: on Android a short slide that fades and settles in 0.45 s ('ios_from_right' pushed a solid page
+        // across the whole screen in 0.2 s, which felt like a block)
+        animation: 'default', fullScreenGestureEnabled: true,
         ...(Platform.OS === 'android' ? { orientation: 'portrait_up' } : null), // turns the phone back when the landscape view closes
       }}>
         <Stack.Screen name="(tabs)" />

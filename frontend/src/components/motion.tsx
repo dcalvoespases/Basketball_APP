@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -26,6 +26,12 @@ export function PressableScale({ style, scaleTo = 0.97, onPressIn, onPressOut, .
       style={[style, anim]}
     />
   );
+}
+
+/** The content of a page that had to wait for its data: it fades in where the placeholder was. `on` is false when the data was already
+ * there, because then the page's own entrance is enough. */
+export function Arrive({ on, children }: { on: boolean; children: ReactNode }) {
+  return <Animated.View entering={on ? FadeIn.duration(DUR.base).easing(EXPO_OUT) : undefined}>{children}</Animated.View>;
 }
 
 /** A thing rising into place: opacity and a short rise, `i` rows later each 22 ms apart. It plays when it is first drawn, and again when `id`

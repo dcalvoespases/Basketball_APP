@@ -7,6 +7,7 @@ import { usePlayer, usePlayerGames, usePlayerNews } from '@/api/hooks';
 import type { GameRow, Player, Stats } from '@/api/types';
 import { Court, CourtLegend } from '@/components/Court';
 import { Fold } from '@/components/Fold';
+import { Arrive } from '@/components/motion';
 import { Half, Hero, Line } from '@/components/Half';
 import { NewsRow } from '@/components/NewsViews';
 import { Heading, Pair, Row } from '@/components/Row';
@@ -141,6 +142,7 @@ export default function PlayerScreen() {
   const p = q.data;
 
   const top = <TopBar />;
+  const [waited] = useState(q.isPending); // the page opened before its data was here
   if (q.isPending) return <Frame>{top}<Page flush bar={false} refresh={refresh}><View style={{ backgroundColor: colors.up, alignItems: 'center', paddingTop: 16, paddingBottom: 54 }}><Skeleton height={44} width={150} /></View></Page></Frame>;
   if (!p) return <Frame>{top}<Page flush bar={false} refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></Frame>;
   const avg = p.season.averages ?? {};
@@ -158,40 +160,42 @@ export default function PlayerScreen() {
     <Frame>
       {top}
       <Page flush bar={false} refresh={refresh}>
-        <Half>
-          {bad ? <T v="caption" color={colors.loss} style={{ textAlign: 'center' }}>{p.status.label}</T> : null}
-          <Hero name={p.name} label={p.team ? (
-            <Pressable accessibilityRole="link" accessibilityLabel={[p.number, p.position.label, p.team.name].filter(Boolean).join(', ')} onPress={() => openPage(`/team/${p.team!.id}`)} hitSlop={6}
-              style={({ pressed }) => ({ minHeight: touch - 12, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.55 : 1 })}>
-              <TeamLogo uri={p.team.logo} size={26} />
-              {where}
-            </Pressable>
-          ) : where} />
-        </Half>
-        <Line circle={<Avatar uri={p.photo} name={p.name} size={56} />} />
-        <Three s={avg} />
-        <View style={{ marginTop: space.lg }}>
-          <Fold title={t('player.about')}><About p={p} /></Fold>
-          <Fold title={t('player.allAverages')}><Averages p={p} /></Fold>
-          <Fold title={t('player.shotsIn')}><Shots p={p} /></Fold>
-          {news.data?.length ? (
-            <Fold title={t('player.tabNews')} plain>{news.data.slice(0, 6).map((n, i) => <NewsRow key={n.id} n={n} line={i > 0} />)}</Fold>
-          ) : null}
-        </View>
+        <Arrive on={waited}>
+          <Half>
+            {bad ? <T v="caption" color={colors.loss} style={{ textAlign: 'center' }}>{p.status.label}</T> : null}
+            <Hero name={p.name} label={p.team ? (
+              <Pressable accessibilityRole="link" accessibilityLabel={[p.number, p.position.label, p.team.name].filter(Boolean).join(', ')} onPress={() => openPage(`/team/${p.team!.id}`)} hitSlop={6}
+                style={({ pressed }) => ({ minHeight: touch - 12, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.55 : 1 })}>
+                <TeamLogo uri={p.team.logo} size={26} />
+                {where}
+              </Pressable>
+            ) : where} />
+          </Half>
+          <Line circle={<Avatar uri={p.photo} name={p.name} size={56} />} />
+          <Three s={avg} />
+          <View style={{ marginTop: space.lg }}>
+            <Fold title={t('player.about')}><About p={p} /></Fold>
+            <Fold title={t('player.allAverages')}><Averages p={p} /></Fold>
+            <Fold title={t('player.shotsIn')}><Shots p={p} /></Fold>
+            {news.data?.length ? (
+              <Fold title={t('player.tabNews')} plain>{news.data.slice(0, 6).map((n, i) => <NewsRow key={n.id} n={n} line={i > 0} />)}</Fold>
+            ) : null}
+          </View>
 
-        <Heading>{allGames ? t('player.games') : t('player.last5')}</Heading>
-        {p.last5.length ? (
-          <>
-            <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label) }))} />
-            {list.map((g, i) => (
-              <Row key={g.match_id} i={i} line={i > 0} name={g.opponent?.short_name ?? '–'} badge={<TeamLogo uri={g.opponent?.logo} size={28} />}
-                small={<T v="caption" muted>{g.result ? <T v="caption" color={g.result === 'W' ? colors.win : colors.loss}>{t(g.result === 'W' ? 'common.win' : 'common.loss')}</T> : null}{keepScores(`${g.result ? ` ${g.score.team}-${g.score.opponent}, ` : ''}${formatDayMonth(g.date)}, ${t(g.is_home ? 'common.home' : 'common.away').toLowerCase()}`)}</T>}
-                value={value(g)} valueKey={col} onPress={() => openPage(`/match/${g.match_id}`)} label={g.opponent?.name ?? ''} />
-            ))}
-            {p.last5.length > 4 || allGames ? <Row name={t(allGames ? 'common.showLess' : 'common.viewAll')} onPress={() => setAllGames((v) => !v)} /> : null}
-          </>
-        ) : <EmptyState text={t('player.noGames')} />}
-        <OfflineNotice offline={q.isError} />
+          <Heading>{allGames ? t('player.games') : t('player.last5')}</Heading>
+          {p.last5.length ? (
+            <>
+              <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label) }))} />
+              {list.map((g, i) => (
+                <Row key={g.match_id} i={i} line={i > 0} name={g.opponent?.short_name ?? '–'} badge={<TeamLogo uri={g.opponent?.logo} size={28} />}
+                  small={<T v="caption" muted>{g.result ? <T v="caption" color={g.result === 'W' ? colors.win : colors.loss}>{t(g.result === 'W' ? 'common.win' : 'common.loss')}</T> : null}{keepScores(`${g.result ? ` ${g.score.team}-${g.score.opponent}, ` : ''}${formatDayMonth(g.date)}, ${t(g.is_home ? 'common.home' : 'common.away').toLowerCase()}`)}</T>}
+                  value={value(g)} valueKey={col} onPress={() => openPage(`/match/${g.match_id}`)} label={g.opponent?.name ?? ''} />
+              ))}
+              {p.last5.length > 4 || allGames ? <Row name={t(allGames ? 'common.showLess' : 'common.viewAll')} onPress={() => setAllGames((v) => !v)} /> : null}
+            </>
+          ) : <EmptyState text={t('player.noGames')} />}
+          <OfflineNotice offline={q.isError} />
+        </Arrive>
       </Page>
     </Frame>
   );
