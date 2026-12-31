@@ -107,7 +107,7 @@ export default function CalendarScreen() {
   const weeks = month ? monthGrid(day) : [week];
 
   return (
-    <Page flush refresh={refresh} updated={matches.dataUpdatedAt}>
+    <Page flush refresh={refresh}>
       <Half head={head} top>
         <Rise id={month ? `m${day.slice(0, 7)}` : `w${week[0]}`} y={10} ms={320} at={0}>
           <View style={{ paddingHorizontal: SIDE, paddingBottom: space.md }}>
@@ -143,7 +143,7 @@ export default function CalendarScreen() {
           </>
         ) : (
           <View style={{ marginTop: space.sm }}>
-            {games.map((m, i) => <Rise key={m.id} i={Math.min(i, 8)} id={day}><MatchCard m={m} highlightTeam={prefs.favoriteTeamId} /></Rise>)}
+            {games.map((m, i) => <Rise key={m.id} i={Math.min(i, 8)} id={day}><MatchCard m={m} highlightTeam={prefs.favoriteTeamId} line={i > 0} /></Rise>)}
           </View>
         )}
       <OfflineNotice offline={matches.isError} />

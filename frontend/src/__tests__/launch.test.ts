@@ -20,9 +20,11 @@ function nativeAccepts(props: Record<string, unknown>) {
 
 const mockSent = jest.fn();
 const mockAccepts = nativeAccepts;
+let mockLayout: unknown;
 jest.mock('expo-widgets', () => ({
   widgetsDirectory: 'file:///widgets/',
-  createWidget: (_name: string, _layout: unknown, initial: Record<string, unknown>) => {
+  createWidget: (_name: string, layout: unknown, initial: Record<string, unknown>) => {
+    mockLayout = layout;
     mockAccepts(initial);
     return { updateSnapshot: (p: Record<string, unknown>) => { mockAccepts(p); mockSent(p); } };
   },
@@ -55,6 +57,20 @@ describe('the widget only hands the phone values it accepts', () => {
     mockSent.mockClear();
     await pushToWidget(games, null, 'en', 'system');
     expect(mockSent).toHaveBeenCalledTimes(1);
+  });
+  it('still draws what an older version left on the home screen', () => {
+    jest.requireActual('../widgets/NextMatch.android');
+    const views = ['Box', 'Column', 'Image', 'Row', 'Spacer', 'Text'];
+    const sizes = ['background', 'cornerRadius', 'fillMaxHeight', 'fillMaxSize', 'height', 'openURL', 'padding', 'paddingAll', 'size', 'width'];
+    const modifier = (...values: unknown[]) => { if (values.some((v) => v == null)) throw new Error('a size without a number'); return values; };
+    const element = (type: string, p: object) => ({ type, ...p });
+    // The widget travels as text, so this runs what the phone runs, with only the names it has there.
+    const draw = new Function('_jsx', '_jsxs', ...views, ...sizes, `return (${mockLayout as string})`)(element, element, ...views, ...sizes.map(() => modifier));
+    const side = { name: 'Team', abbr: 'TEA', logo: 'file:///1.png' };
+    const old = { empty: false, emptyText: '', home: side, away: side, time: '20:30', day: '02/01', url: 'x', theme: 'system', court: 'file:///c.png', digits: [{ uri: 'file:///2.png', width: 20 }] };
+    const drawn = (props: object) => JSON.stringify(draw(props, { colorScheme: 'dark' }));
+    expect(drawn(old)).toContain('"children":"20:30"');
+    expect(drawn({ ...old, digitHeight: 11 })).toContain('[20,11]');
   });
 });
 
@@ -103,4 +119,12 @@ describe('animations only call functions the animation thread can run', () => {
     expect(files.length).toBeGreaterThan(40);
     expect(files.flatMap((f) => badWorkletCalls(readFileSync(join(src, f), 'utf8')).map((b) => `${f}: ${b}`))).toEqual([]);
   });
+});
+
+// Expo Go has no widgets: a plain import there stops the app on opening. Only NextMatch may import it, and sync.ts loads that inside a try.
+// (Checked in the text because Jest loads imports lazily and Metro does not.)
+it('nothing but the widget itself imports the widget code at start', () => {
+  const dir = join(__dirname, '../widgets');
+  const eager = readdirSync(dir).filter((f) => /^import .*from '(expo-widgets|@expo\/ui|\.\/NextMatch)/m.test(readFileSync(join(dir, f), 'utf8')));
+  expect(eager.sort()).toEqual(['NextMatch.android.tsx', 'NextMatch.ios.tsx']);
 });

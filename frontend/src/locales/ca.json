@@ -28,8 +28,7 @@
     "noData": "Sense dades",
     "showLess": "Veure menys",
     "cancel": "Cancel·lar",
-    "back": "Enrere",
-    "updated": "Actualitzat {{time}}. Refresca"
+    "back": "Enrere"
   },
   "standings": {
     "plusMinus": "+/-",
@@ -226,10 +225,8 @@
     "season": "Lliga regular",
     "roundsOf": "{{done}} de {{total}} jornades",
     "rounds": "jornades",
-    "copaIn_one": "El tall de la Copa del Rei és després de la jornada {{round}}: en falta {{count}}",
-    "copaIn_other": "El tall de la Copa del Rei és després de la jornada {{round}}: en falten {{count}}",
-    "seasonLeft_one": "Falta {{count}} jornada per al playoff",
-    "seasonLeft_other": "Falten {{count}} jornades per al playoff"
+    "copaCut": "El tall de la Copa del Rei és després de la jornada {{round}}",
+    "playoffsAfter": "El playoff comença després de la jornada {{round}}"
   },
   "statLong": {
     "stl": "Recuperacions",

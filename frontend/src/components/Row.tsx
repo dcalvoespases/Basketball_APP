@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { keepScores } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
-import { GAME_ROW, ROW, SIDE, space, touch } from '@/theme/tokens';
+import { GAME_ROW, radius, ROW, SIDE, space, touch } from '@/theme/tokens';
 
 import { Rise } from './motion';
 import { T } from './ui';
@@ -29,6 +29,12 @@ export function FormDots({ form }: { form: ('W' | 'L')[] }) {
   );
 }
 
+/** The thin line between two rows of a list, drawn on top of the lower one, from margin to margin. */
+export function Rule({ inset = SIDE }: { inset?: number }) {
+  const { colors } = useTheme();
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: inset, right: inset, height: 1, backgroundColor: colors.rule }} />;
+}
+
 /** A heading above a list: the same distance above and below on every page. */
 export function Heading({ children }: { children: string }) {
   return <T v="title" accessibilityRole="header" style={{ paddingHorizontal: SIDE, marginTop: space.xl, marginBottom: space.sm }}>{children}</T>;
@@ -43,14 +49,15 @@ export function ResultScore({ result, score, streak }: { result: 'W' | 'L'; scor
 
 export type RowProps = {
   left?: ReactNode; leftWidth?: number; badge?: ReactNode; name: string; small?: ReactNode; smallColor?: string;
-  value?: ReactNode; valueKey?: string | number; mine?: boolean; tall?: boolean; i?: number; onPress?: () => void; label?: string;
+  value?: ReactNode; valueKey?: string | number; mine?: boolean; tall?: boolean; line?: boolean; i?: number; onPress?: () => void; label?: string;
 };
 
 /** One line of a list on the plain page: what it is at the left, who, and one number at the right (48 px; 52 for a game). The
- * first nine rows rise into place when the page opens (`i`); `valueKey` makes the number rise again when another one is chosen. */
-export function Row({ left, leftWidth = 20, badge, name, small, smallColor, value, valueKey, mine, tall, i, onPress, label }: RowProps) {
+ * first nine rows rise into place when the page opens (`i`); `valueKey` makes the number rise again when another one is chosen; `line` draws the thin line above it. */
+export function Row({ left, leftWidth = 20, badge, name, small, smallColor, value, valueKey, mine, tall, line, i, onPress, label }: RowProps) {
   const body = (
     <>
+      {line ? <Rule /> : null}
       {left != null ? <View style={{ width: leftWidth, alignItems: 'flex-end' }}>{typeof left === 'string' || typeof left === 'number'
         ? <T v={mine ? 'label' : 'body'} num muted={!mine} style={{ textAlign: 'right' }}>{left}</T> : left}</View> : null}
       {badge}
@@ -87,7 +94,29 @@ export function Pair({ label, value, color, small, dense }: { label: string; val
   );
 }
 
-/** One choice among several (a language, a theme): the chosen one carries the ball. */
+/** A few short choices side by side, all in sight (a language, a theme): the chosen one is filled, like the chosen day of the month. A
+ * fourth one would go to a second line. */
+export function Options<K extends string>({ title, options, value, onChange }: { title: string; options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+  const { colors } = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={title} style={{ paddingHorizontal: SIDE, paddingTop: 12, paddingBottom: space.sm, gap: space.sm }}>
+      <T>{title}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderRadius: radius.md, backgroundColor: colors.up }}>
+        {options.map((o) => {
+          const on = o.key === value;
+          return (
+            <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ selected: on }} aria-checked={on} onPress={() => { if (!on) { tick(); onChange(o.key); } }}
+              style={({ pressed }) => ({ flexGrow: 1, flexBasis: '33%', minHeight: touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: on ? colors.text : 'transparent', opacity: pressed ? 0.55 : 1 })}>
+              <T v={on ? 'label' : 'body'} numberOfLines={1} color={on ? colors.bg : undefined}>{o.label}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** One choice among several, one per line (a reminder): the chosen one carries the ball. */
 export function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => { tick(); onPress(); }}

@@ -24,9 +24,9 @@ export default function NewsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ListPage flush refresh={refresh} updated={news.dataUpdatedAt} data={items} keyExtractor={(n) => String(n.id)} getItemType={(n, i) => newsType(n, i === 0)}
+      <ListPage flush refresh={refresh} data={items} keyExtractor={(n) => String(n.id)} getItemType={(n, i) => newsType(n, i === 0)}
         extraData={news.dataUpdatedAt}
-        renderItem={({ item, index }) => (index < 9 ? <Rise i={index} id={cat}><NewsRow n={item} first={index === 0} /></Rise> : <NewsRow n={item} />)}
+        renderItem={({ item, index }) => (index < 9 ? <Rise i={index} id={cat}><NewsRow n={item} first={index === 0} line={index > 0} /></Rise> : <NewsRow n={item} line />)}
         ListHeaderComponent={(
           <View style={{ paddingTop: insets.top + 4, paddingBottom: 6 }}>
             <Words<Cat> big value={cat} onChange={setCat} options={CATS.map((c) => ({ key: c, label: t(`news.${c}`) }))} />

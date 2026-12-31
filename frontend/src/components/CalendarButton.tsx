@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable } from 'react-native';
 
 import { type CalendarGame, useGoogleCalendar } from '@/lib/gcal';
+import { openPage } from '@/lib/open';
 import { useTheme } from '@/theme';
 import { radius, touch } from '@/theme/tokens';
 
@@ -28,7 +28,7 @@ export function CalendarButton({ m }: { m: CalendarGame }) {
   const dialog = (
     <ActionDialog visible={ask} title={game} message={t('gcal.added')} onClose={() => setAsk(false)} actions={[
       { label: t('gcal.updateEvent'), tone: 'accent', onPress: () => g.add(m) },
-      { label: t('gcal.customize'), onPress: () => router.push('/calendar-alerts') },
+      { label: t('gcal.customize'), onPress: () => openPage('/calendar-alerts') },
       { label: t('gcal.remove'), tone: 'danger', onPress: () => g.remove(m.id) },
       { label: t('common.cancel'), onPress: () => undefined },
     ]} />

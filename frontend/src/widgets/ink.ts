@@ -8,18 +8,16 @@ const GLYPHS: Record<string, number> = {
   6: require('../../assets/widget/d6.png'), 7: require('../../assets/widget/d7.png'), 8: require('../../assets/widget/d8.png'),
   9: require('../../assets/widget/d9.png'), ':': require('../../assets/widget/colon.png'),
 };
-const HEIGHT = 20; // dp in the widget
+export const DIGIT_HEIGHT = 11; // dp in the widget: five of them fit the centre circle
 
 // Only an image inside the app works in a widget; under the dev server they are web addresses, so the widget uses plain text.
 const local = (uri: string | undefined) => (uri && !uri.startsWith('http') ? uri : '');
-
-export const courtLines = () => local(Image.resolveAssetSource(require('../../assets/widget/court.png'))?.uri);
 
 /** The images that spell a time like "20:30", or none when a character has no image. */
 export function digitsOf(time: string): { uri: string; width: number }[] {
   const out = [...time].map((c) => {
     const a = GLYPHS[c] ? Image.resolveAssetSource(GLYPHS[c]) : null;
-    return { uri: local(a?.uri), width: a ? Math.round(((a.width ?? 0) * HEIGHT) / (a.height || 1)) : 0 };
+    return { uri: local(a?.uri), width: a ? Math.round(((a.width ?? 0) * DIGIT_HEIGHT) / (a.height || 1)) : 0 };
   });
   return out.every((d) => d.uri) ? out : [];
 }

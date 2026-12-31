@@ -12,6 +12,7 @@ import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
 import { ageFromBirth, formatBirthDate, formatDate, formatDayMonth, formatNumber, madridToday, initialName, shortName, timeAgo } from '@/lib/format';
 import { pickLanguage } from '@/lib/language';
+import { counts } from '@/lib/open';
 import { enabledTypes, notificationTarget, wantsPush } from '@/lib/push';
 import { groupByRound, headToHead, liveEnded, liveOrToday, matchOfEntry, nextMatchOf, teamForm, withLive } from '@/lib/matches';
 import { addDays, addMonths, defaultDay, matchDays, monthGrid, seasonProgress, tableStatus, weekOf } from '@/lib/insights';
@@ -456,5 +457,13 @@ describe('match dates', () => {
     expect(formatDayMonth('2027-01-02')).toBe('02/01'); // next year's game: same style, no year
     expect(formatDayMonth('2027-06-05T18:00:00Z')).toBe('05/06');
     expect(formatDayMonth(null)).toBe('');
+  });
+});
+
+describe('a page opens once however fast it is tapped', () => {
+  it('ignores the second tap of a double tap, and one that arrives late on a slow phone', () => {
+    expect(counts('/team/1', '/today', 5000)).toBe(true);
+    expect(counts('/team/1', '/today', 120)).toBe(false); // the same double tap
+    expect(counts('/team/1', '/team/1', 2000)).toBe(false); // the page is already on screen
   });
 });

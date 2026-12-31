@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,18 +7,20 @@ import { useTeams } from '@/api/hooks';
 import type { NotifType } from '@/api/types';
 import { Fold } from '@/components/Fold';
 import { Icon } from '@/components/Icon';
-import { Choice, Heading, Row } from '@/components/Row';
+import { Heading, Options, Row } from '@/components/Row';
 import { Page } from '@/components/Screen';
 import { T, TeamLogo } from '@/components/ui';
 import { LANG_CODES, resources, type LangCode } from '@/i18n/languages';
 import { usualName } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { useGoogleCalendar } from '@/lib/gcal';
+import { openPage } from '@/lib/open';
 import { effectiveNotif, openSystemSettings } from '@/lib/push';
 import { usePrefs, type ThemeMode } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, SIDE, space, touch } from '@/theme/tokens';
 
+const THEMES: ThemeMode[] = ['system', 'light', 'dark'];
 const NOTIF_GROUPS: { key: 'team' | 'injuries' | 'league'; types: NotifType[] }[] = [
   { key: 'team', types: ['match_start', 'quarter_end', 'match_end', 'top_player', 'trade', 'team_news'] },
   { key: 'injuries', types: ['injury', 'injury_all'] },
@@ -70,7 +71,7 @@ function GoogleRows() {
       ) : (
         <Row name={t('settings.googleConnect')} small={t('settings.googleHint')} onPress={g.connect} value={g.isBusy('connect') ? <ActivityIndicator color={colors.text} /> : go} />
       )}
-      {g.connected ? <Row name={t('gcal.customize')} onPress={() => router.push('/calendar-alerts')} value={go} /> : null}
+      {g.connected ? <Row name={t('gcal.customize')} onPress={() => openPage('/calendar-alerts')} value={go} /> : null}
     </>
   );
 }
@@ -91,12 +92,8 @@ export default function SettingsScreen() {
         <TeamGrid />
         <T v="caption" muted style={{ marginTop: space.sm }}>{t('settings.favoriteHint')}</T>
       </Fold>
-      <Fold title={t('settings.language')} short={resources[lang].language_name}>
-        {LANG_CODES.map((c: LangCode) => <Choice key={c} label={resources[c].language_name} selected={lang === c} onPress={() => update({ language: c })} />)}
-      </Fold>
-      <Fold title={t('settings.appearance')} short={t(`settings.theme.${prefs.theme}`)}>
-        {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => <Choice key={m} label={t(`settings.theme.${m}`)} selected={prefs.theme === m} onPress={() => update({ theme: m })} />)}
-      </Fold>
+      <Options<LangCode> title={t('settings.language')} value={lang} onChange={(c) => update({ language: c })} options={LANG_CODES.map((c) => ({ key: c, label: resources[c].language_name }))} />
+      <Options<ThemeMode> title={t('settings.appearance')} value={prefs.theme} onChange={(m) => update({ theme: m })} options={THEMES.map((m) => ({ key: m, label: t(`settings.theme.${m}`) }))} />
 
       <Heading>{t('settings.notifications')}</Heading>
       {NOTIF_GROUPS.map((g) => {

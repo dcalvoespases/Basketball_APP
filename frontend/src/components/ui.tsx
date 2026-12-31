@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { TODO_MARKER } from '@/api/types';
 import { keepScores } from '@/lib/format';
@@ -104,11 +104,7 @@ export function OfflineNotice({ offline }: { offline?: boolean }) {
   return <T v="caption" color={colors.loss} style={{ textAlign: 'center', paddingVertical: space.md }}>{t('common.cachedData')}</T>;
 }
 
-export function openLink(url: string) {
-  Linking.openURL(url).catch(() => undefined);
-}
-
-/** A team's name with the ball after it when it is the favourite team; the same everywhere a team is named. */
+/** A team's name with a star after it when it is the favourite team; the same everywhere a team is named. */
 export function TeamName({ team, v = 'label', lines = 1, center, muted, style }: {
   team: { id: number; name: string; short_name?: string | null } | null | undefined;
   v?: Variant; lines?: number; center?: boolean; muted?: boolean; style?: StyleProp<TextStyle>;
@@ -119,29 +115,8 @@ export function TeamName({ team, v = 'label', lines = 1, center, muted, style }:
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, justifyContent: center ? 'center' : undefined }}>
       <T v={v} numberOfLines={lines} muted={muted} style={[{ flexShrink: 1 }, center && { textAlign: 'center' }, style]}>{team?.short_name || team?.name || '–'}</T>
-      {fav ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accentFill }} /> : null}
+      {fav ? <Icon name="star" size={13} color={colors.accentFill} filled /> : null}
     </View>
-  );
-}
-
-/** The ball and the word Live (still: nothing loops). */
-export function LiveDot({ label }: { label?: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accentFill }} />
-      {label ? <T v="caption" color={colors.accent}>{label}</T> : null}
-    </View>
-  );
-}
-
-export function IconButton({ name, label, onPress }: { name: IconName; label: string; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}
-      style={{ width: touch, height: touch, borderRadius: touch / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft }}>
-      <Icon name={name} size={20} color={colors.text} />
-    </PressableScale>
   );
 }
 

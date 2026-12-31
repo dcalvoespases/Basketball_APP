@@ -17,6 +17,7 @@ import { AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useLiveFeed } from '@/api/hooks';
+import { PageWatch } from '@/lib/open';
 import { installNotificationHandler } from '@/lib/push';
 import { PrefsProvider } from '@/state/prefs';
 import { registerWidgetRefresh, useWidgetSync } from '@/widgets/sync';
@@ -72,6 +73,7 @@ function Shell() {
         <Stack.Screen name="calendar-alerts" />
         <Stack.Screen name="oauth2redirect" options={{ animation: 'none' }} />
       </Stack>
+      <PageWatch />
       <ChangeVeil />
       <UpdateBanner />
     </View>

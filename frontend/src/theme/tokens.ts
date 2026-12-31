@@ -4,7 +4,8 @@ export type ThemeColors = {
   bg: string; // the page, and the circle on the halfway line
   up: string; // the panel above the line, and the court of a game
   soft: string; // a pressed or chosen spot: the team picker, the match action buttons, the "tonal" crest ground
-  line: string; // the halfway line, the circle, rules
+  line: string; // the halfway line, the circle
+  rule: string; // the thin line between two rows of a list
   text: string;
   textMuted: string;
   accent: string; // orange as text (links, today): 4.5 to 1 on bg and up
@@ -23,6 +24,7 @@ export const light: ThemeColors = {
   up: '#EFF1F0',
   soft: '#E4E8E6',
   line: '#BFC5C2',
+  rule: '#D9DEDB',
   text: '#101211',
   textMuted: '#5B615E',
   accent: '#B53C0A',
@@ -41,6 +43,7 @@ export const dark: ThemeColors = {
   up: '#171918',
   soft: '#262A28',
   line: '#454B48',
+  rule: '#303532',
   text: '#F3F5F3',
   textMuted: '#9BA19E',
   accent: '#FF7A2B',

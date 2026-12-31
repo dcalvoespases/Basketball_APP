@@ -1,8 +1,8 @@
-import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 import type { BoxPlayer, BoxSide, TeamBrief } from '@/api/types';
+import { openPage } from '@/lib/open';
 import { useTheme } from '@/theme';
 import { radius, space } from '@/theme/tokens';
 
@@ -23,7 +23,6 @@ const surname = (p: BoxPlayer) => {
 
 /** The five players on court for one team, each with their picture and surname, standing on a half-court drawing. */
 export function LiveCourt({ side, team }: { side: BoxSide; team: TeamBrief | null }) {
-  const router = useRouter();
   const { colors } = useTheme();
   const line = { stroke: colors.line, strokeWidth: 0.7, fill: 'none' } as const;
   return (
@@ -43,7 +42,7 @@ export function LiveCourt({ side, team }: { side: BoxSide; team: TeamBrief | nul
         </Svg>
         {side.on_court.slice(0, 5).map((p, i) => (
           <PressableScale key={p.player_id} scaleTo={0.95} accessibilityRole="link" accessibilityLabel={p.name ?? ''}
-            onPress={() => router.push(`/player/${p.player_id}`)}
+            onPress={() => openPage(`/player/${p.player_id}`)}
             style={{ position: 'absolute', left: `${SPOTS[i][0]}%`, top: `${SPOTS[i][1]}%`, width: 76, marginLeft: -38, marginTop: -26, alignItems: 'center', gap: 2 }}>
             <Avatar uri={p.photo} name={p.name ?? '?'} size={34} />
             <T v="caption" numberOfLines={1} style={{ maxWidth: 76 }}>{surname(p)}</T>

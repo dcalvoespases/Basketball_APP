@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +9,7 @@ import type { FormerPlayer, RosterPlayer, TeamBrief } from '@/api/types';
 import { formatNumber, initialName } from '@/lib/format';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { matchOfEntry } from '@/lib/matches';
+import { openPage } from '@/lib/open';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { SIDE } from '@/theme/tokens';
@@ -45,9 +45,9 @@ export function GamesSection({ team }: { team: TeamBrief }) {
   return (
     <>
       {next.length ? <Heading>{t('team.upcoming')}</Heading> : null}
-      {shown(next, 2).map((e) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} />)}
+      {shown(next, 2).map((e, i) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} line={i > 0} />)}
       {played.length ? <Heading>{t('team.played')}</Heading> : null}
-      {shown(played, 4).map((e) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} />)}
+      {shown(played, 4).map((e, i) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} line={i > 0} />)}
       {!next.length && !played.length ? <EmptyState text={t('team.noMatches')} /> : null}
       {more ? <Row name={t(all ? 'common.showLess' : 'common.viewAll')} onPress={() => setAll((v) => !v)} /> : null}
       <OfflineNotice offline={cal.isError} />
@@ -72,7 +72,6 @@ export function PlayersSection({ teamId }: { teamId: number }) {
   const { t } = useTranslation();
   const lang = useLang();
   const { colors } = useTheme();
-  const router = useRouter();
   const [col, setCol] = useState<Col>('points');
   const roster = useRoster(teamId);
   const former = useFormerPlayers(teamId);
@@ -85,12 +84,12 @@ export function PlayersSection({ teamId }: { teamId: number }) {
     return col === 'plus_minus' ? <T v="label" num color={plusMinusColor(v, colors)}>{signed(v, lang)}</T> : formatNumber(v, lang, 1);
   };
   const list = [...roster.data].sort((a, b) => (b.averages?.[col] ?? -Infinity) - (a.averages?.[col] ?? -Infinity));
-  const row = (p: RosterPlayer, i: number | undefined, note?: string, noteColor?: string) => (
-    <Row key={p.id} i={i} left={p.number ?? ''} leftWidth={24} name={initialName(p.name, p.first_name)} valueKey={col} value={value(p)}
+  const row = (p: RosterPlayer, i: number, note?: string, noteColor?: string) => (
+    <Row key={p.id} i={note ? undefined : i} line={i > 0} left={p.number ?? ''} leftWidth={24} name={initialName(p.name, p.first_name)} valueKey={col} value={value(p)}
       badge={<Avatar uri={p.photo} name={p.name} size={32} />}
       small={note ?? (p.status?.state === 'injured' ? t('team.injured') : p.position.code ? t(`pos.${p.position.code}`) : undefined)}
       smallColor={!note && p.status?.state === 'injured' ? colors.loss : noteColor}
-      onPress={() => router.push(`/player/${p.id}`)} label={p.name} />
+      onPress={() => openPage(`/player/${p.id}`)} label={p.name} />
   );
   const left = former.data ?? [];
   return (
@@ -99,7 +98,7 @@ export function PlayersSection({ teamId }: { teamId: number }) {
       {list.map((p, i) => row(p, i))}
       {left.length ? (
         <Fold title={t('team.leftList')} short={String(left.length)}>
-          <View style={{ marginHorizontal: -SIDE }}>{left.map((p) => row(p, undefined, leftReason(p, t), p.reason.type === 'news' ? colors.accent : undefined))}</View>
+          <View style={{ marginHorizontal: -SIDE }}>{left.map((p, i) => row(p, i, leftReason(p, t), p.reason.type === 'news' ? colors.accent : undefined))}</View>
         </Fold>
       ) : null}
       <OfflineNotice offline={roster.isError} />
@@ -116,7 +115,7 @@ export function TeamNewsSection({ teamId }: { teamId: number }) {
   if (!news.data.length) return <EmptyState text={t('team.noNews')} />;
   return (
     <>
-      {news.data.slice(0, 20).map((n, i) => <NewsRow key={n.id} n={n} first={i === 0} />)}
+      {news.data.slice(0, 20).map((n, i) => <NewsRow key={n.id} n={n} first={i === 0} line={i > 0} />)}
       <OfflineNotice offline={news.isError} />
     </>
   );

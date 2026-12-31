@@ -3,7 +3,7 @@ import type { BottomTabBarProps, BottomTabNavigationOptions } from 'expo-router/
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Easing as RNEasing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -28,11 +28,12 @@ const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: 
 
 // Geometry of the bar (px). The bar floats above the bottom of the screen, with rounded corners and the page showing around it.
 // Inside it a low court sits behind the icons (the names stay below it): free-throw line and circle, three-point arc and centre circle
-// on each half, a small rim at each end. The selected tab's place on the court (its lane, its arc area or the centre circle) is lit.
+// on each half, a small rim at each end. The selected tab's place on the court (its lane, its arc area or the centre circle) is painted.
 const H = 54, R = 14, SIDE = 12, MAX_W = 440, END = 41; // END: the first and last tab's centre is at least this far in, clear of the corner
 const CT = 8, CY = 5, CH = 28, ICON = 18; // the court: inset from the bar's sides, top, height; the icon size
-const RING = 20, ED = 0.75, RIM = 7, FT = 9, BULGE = 15; // centre circle radius, lit lines' inset from the court's edge, rim's distance from the end, free-throw circle radius, arc depth
-const MOVE = 230, LAG = 50, SWAP = 160; // ms: the light's front edge, how long its back edge waits, icon and name change
+const RING = 20, ED = 0.75, RIM = 7, FT = 9, BULGE = 15; // centre circle radius, painted lane's inset from the court's edge, rim's distance from the end, free-throw circle radius, arc depth
+const MOVE = 280, LAG = 18, SWAP = 160; // ms: the paint's front edge, how long its back edge waits (longer and a far jump paints the whole bar), name change
+const GLIDE = Easing.bezier(0.33, 1, 0.68, 1); // softer than the app's usual curve: the eye follows the paint across the bar
 
 const BAR = { dark: '#1B1E1C', light: '#FFFFFF' };
 const LINE = { dark: '#303532', light: '#D9DEDB' };
@@ -40,8 +41,9 @@ const INK = { dark: '#454B48', light: '#BFC5C2' }; // the court at rest: far fai
 const DIM = { dark: '#9BA19E', light: '#5B615E' };
 const SHADOW = { dark: '0 4px 14px rgba(0,0,0,0.6)', light: '0 4px 14px rgba(20,20,20,0.16)' }; // tight: a wide soft shadow over the scrolling page is costly to draw
 
-/** Floating bottom bar. Tabs stay where they are; the selected one's place on the court lights up. Changing tab, the light runs
- * along the court: its front edge arrives first and the back edge follows, so the lines it passes light up on the way. */
+/** Floating bottom bar. Tabs stay where they are; the selected one's place on the court is painted solid orange. Changing tab, the
+ * paint runs along the court: its front edge arrives first and the back edge follows. Each icon has a dark copy inside the paint, so it
+ * changes colour exactly where the edge passes. */
 function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -59,33 +61,35 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
     if (from === to) return;
     shown.current = to;
     if (reduced) { lo.value = to; hi.value = to + 1; return; }
-    const move = { duration: MOVE, easing: EXPO_OUT };
+    const move = { duration: MOVE, easing: GLIDE };
     if (to > from) { hi.value = withTiming(to + 1, move); lo.value = withDelay(LAG, withTiming(to, move)); } // the edge that leads is the one on the side it goes to
     else { lo.value = withTiming(to, move); hi.value = withDelay(LAG, withTiming(to + 1, move)); }
   }, [state.index, reduced, lo, hi]);
-  const bar = BAR[scheme], line = LINE[scheme], ink = INK[scheme], lit = colors.accentFill;
+  const bar = BAR[scheme], line = LINE[scheme], ink = INK[scheme], paint = colors.accentFill;
 
   // The court, left half (the right half is its mirror). x runs across the court, from its left end; free-throw line at k, start of the arc at e.
   const CW = W - 2 * CT, m = CH / 2, T = ED, B = CH - ED;
   const k = pad + cell / 2 - CT + cell / 2 - RIM, e = pad + cell * 1.5 - CT + cell / 2 - 8 - 14;
   const arc = `Q${e + 14 + BULGE} ${m} ${e} `;
   const ft = `V${m - FT}A${FT} ${FT} 0 0 1 ${k} ${m + FT}`; // the free-throw circle, bulging toward the middle
-  const dx = Math.sqrt(RING * RING - (m - T) ** 2); // where the centre circle meets the lit lines' top and bottom
+  const dx = Math.sqrt(RING * RING - (m - T) ** 2); // where the centre circle meets the court's top and bottom
   const half = `M${k} 0${ft}V${CH}M${e} 0${arc}${CH}`;
   const centre = `M${CW / 2 + dx} ${T}A${RING} ${RING} 0 0 1 ${CW / 2 + dx} ${B}M${CW / 2 - dx} ${B}A${RING} ${RING} 0 0 1 ${CW / 2 - dx} ${T}`;
-  const lane = `M5 ${T}H${k}${ft}V${B}H5A5 5 0 0 1 ${ED} ${B - 5}V${T + 5}A5 5 0 0 1 5 ${T}Z`;
-  const zone = `M${k} ${T}H${e}${arc}${B}H${k}V${m + FT}A${FT} ${FT} 0 0 0 ${k} ${m - FT}Z`;
+  const lane = `M5 ${T}H${k - 5}A5 5 0 0 1 ${k} ${T + 5}V${B - 5}A5 5 0 0 1 ${k - 5} ${B}H5A5 5 0 0 1 ${ED} ${B - 5}V${T + 5}A5 5 0 0 1 5 ${T}Z`;
+  const z = k + FT + 3; // the arc area is painted from just past the free-throw circle, which centres it on its icon
+  const zone = `M${z + 5} ${T}H${e}${arc}${B}H${z + 5}A5 5 0 0 1 ${z} ${B - 5}V${T + 5}A5 5 0 0 1 ${z + 5} ${T}Z`;
   const ring = `M${CW / 2 - dx} ${T}H${CW / 2 + dx}A${RING} ${RING} 0 0 1 ${CW / 2 + dx} ${B}H${CW / 2 - dx}A${RING} ${RING} 0 0 1 ${CW / 2 - dx} ${T}Z`;
+  const court = { position: 'absolute', left: CT, top: CY, width: CW, height: CH } as const;
   const mirror = `translate(${CW} 0) scale(-1 1)`;
   const places = [
-    { x0: 0, x1: k + FT, mir: false, d: lane, rim: true }, { x0: k, x1: e + 15, mir: false, d: zone },
+    { x0: 0, x1: k, mir: false, d: lane, rim: true }, { x0: z, x1: e + 15, mir: false, d: zone },
     { x0: e, x1: CW - e, d: ring },
-    { x0: CW - e - 15, x1: CW - k, mir: true, d: zone }, { x0: CW - k - FT, x1: CW, mir: true, d: lane, rim: true },
+    { x0: CW - e - 15, x1: CW - z, mir: true, d: zone }, { x0: CW - k, x1: CW, mir: true, d: lane, rim: true },
   ];
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { width: W, left: (screen - W) / 2, bottom: Math.max(insets.bottom, 10) + 4 }]} accessibilityRole="tablist">
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: R, backgroundColor: bar, borderWidth: StyleSheet.hairlineWidth, borderColor: line, boxShadow: SHADOW[scheme] }} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: CT, top: CY, width: CW, height: CH }}>
+      <View pointerEvents="none" style={court}>
         <Svg width={CW} height={CH}>
           <Path d={half} stroke={ink} strokeWidth={1} fill="none" />
           <Path d={half} stroke={ink} strokeWidth={1} fill="none" transform={mirror} />
@@ -93,14 +97,6 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
           <Circle cx={RIM} cy={m} r={2.2} stroke={ink} strokeWidth={1} fill="none" />
           <Circle cx={CW - RIM} cy={m} r={2.2} stroke={ink} strokeWidth={1} fill="none" />
         </Svg>
-        {places.map((pl, i) => (
-          <Lit key={i} lo={lo} hi={hi} i={i} x0={pl.x0} x1={pl.x1} w={CW} h={CH}>
-            <Svg width={CW} height={CH}>
-              <Path d={pl.d} fill={`${lit}2B`} stroke={lit} strokeWidth={1.5} strokeLinejoin="round" transform={pl.mir ? mirror : undefined} />
-              {pl.rim && <Circle cx={pl.mir ? CW - RIM : RIM} cy={m} r={2.2} stroke={lit} strokeWidth={1.5} fill="none" />}
-            </Svg>
-          </Lit>
-        ))}
       </View>
       <View style={[styles.row, { left: pad, right: pad }]}>
         {state.routes.map((route, i) => {
@@ -117,6 +113,19 @@ function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
             </PressableScale>
           );
         })}
+      </View>
+      <View pointerEvents="none" style={court}>
+        {places.map((pl, i) => (
+          <Lit key={i} lo={lo} hi={hi} i={i} x0={pl.x0} x1={pl.x1} w={CW} h={CH}>
+            <Svg width={CW} height={CH}>
+              <Path d={pl.d} fill={paint} transform={pl.mir ? mirror : undefined} />
+              {pl.rim && <Circle cx={pl.mir ? CW - RIM : RIM} cy={m} r={2.2} stroke={colors.onAccent} strokeWidth={1.5} fill="none" />}
+            </Svg>
+            <View style={{ position: 'absolute', left: pad + cell * (i + 0.5) - CT - ICON / 2, top: m - ICON / 2 }}>
+              <Icon name={ICONS[state.routes[i]?.name] ?? 'ball'} size={ICON} color={colors.onAccent} />
+            </View>
+          </Lit>
+        ))}
       </View>
     </View>
   );
@@ -139,7 +148,7 @@ function Lit({ lo, hi, i, x0, x1, w, h, children }: { lo: SharedValue<number>; h
   );
 }
 
-/** One tab: icon and name go from dim to bright when it is picked. */
+/** One tab: its name goes from dim to bright when it is picked (the paint, drawn over the icon, changes the icon). */
 function TabFace({ focused, icon, label, dim, text }: { focused: boolean; icon: IconName; label: string; dim: string; text: string }) {
   const reduced = useReducedMotion();
   const on = useSharedValue(focused ? 1 : 0);
@@ -150,8 +159,7 @@ function TabFace({ focused, icon, label, dim, text }: { focused: boolean; icon: 
   return (
     <View style={styles.face}>
       <View style={styles.icon}>
-        <Animated.View style={off}><Icon name={icon} size={ICON} color={dim} /></Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, lit]}><Icon name={icon} size={ICON} color={text} /></Animated.View>
+        <Icon name={icon} size={ICON} color={dim} />
       </View>
       <View style={styles.center}>
         <Animated.View style={off}>{t(dim)}</Animated.View>
@@ -165,7 +173,7 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
   return (
-    <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{
+    <Tabs tabBar={(p) => <TabBar {...p} />} backBehavior="history" screenOptions={{
       headerShown: false, sceneStyle: { backgroundColor: 'transparent' },
       // with reduced motion it takes no time, but it still runs: on the web it is what hides the tabs you are not on
       animation: 'shift', sceneStyleInterpolator: glide, transitionSpec: reduced ? { animation: 'timing', config: { duration: 0 } } : GLIDE_SPEC,

@@ -28,8 +28,7 @@
     "noData": "Sin datos",
     "showLess": "Ver menos",
     "cancel": "Cancelar",
-    "back": "Atrás",
-    "updated": "Actualizado {{time}}. Refrescar"
+    "back": "Atrás"
   },
   "standings": {
     "plusMinus": "+/-",
@@ -226,10 +225,8 @@
     "season": "Liga regular",
     "roundsOf": "{{done}} de {{total}} jornadas",
     "rounds": "jornadas",
-    "copaIn_one": "El corte de la Copa del Rey es tras la jornada {{round}}: falta {{count}} jornada",
-    "copaIn_other": "El corte de la Copa del Rey es tras la jornada {{round}}: faltan {{count}} jornadas",
-    "seasonLeft_one": "Falta {{count}} jornada para el playoff",
-    "seasonLeft_other": "Faltan {{count}} jornadas para el playoff"
+    "copaCut": "El corte de la Copa del Rey es tras la jornada {{round}}",
+    "playoffsAfter": "El playoff empieza tras la jornada {{round}}"
   },
   "statLong": {
     "stl": "Robos",
