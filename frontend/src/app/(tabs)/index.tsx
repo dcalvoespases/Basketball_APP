@@ -121,7 +121,7 @@ export default function StandingsScreen() {
           <Half head={head} top>
             {hero ? <Hero value={ordinal(hero.position, lang)} label={hero.team.name} onPress={() => openPage(`/team/${hero.team.id}`)} hint={hero.team.name} /> : null}
           </Half>
-          <Line circle={hero ? <TeamLogo uri={hero.team.logo} size={40} /> : undefined} />
+          <Line circle={hero ? <TeamLogo uri={hero.team.logo} size={40} /> : undefined} onPress={hero ? () => openPage(`/team/${hero.team.id}`) : undefined} />
           {table}
         </>
       )
@@ -139,7 +139,7 @@ export default function StandingsScreen() {
             )}
               onPress={() => openPage(`/player/${lead.player.id}`)} hint={`${lead.player.name}, ${teamOf(lead.team_id)}`} /> : null}
           </Half>
-          <Line circle={lead ? <Avatar uri={lead.player.photo} name={lead.player.name} size={56} /> : undefined} />
+          <Line circle={lead ? <Avatar uri={lead.player.photo} name={lead.player.name} size={56} /> : undefined} onPress={lead ? () => openPage(`/player/${lead.player.id}`) : undefined} />
           <Words<LeaderStat> value={stat} onChange={setStat} options={STATS.map((s) => ({ key: s.key, label: t(s.label), say: t(s.say) }))} />
           <View style={{ marginTop: space.xs }}>
             {top.slice(1).map((l, i) => (
