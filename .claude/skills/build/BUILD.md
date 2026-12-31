@@ -1,6 +1,6 @@
 # BUILD
 
-Version 1.0
+Version 1.1
 
 How to take a wish ("I want this to look better, but I don't know how") to something researched, chosen, built, checked and released.
 For any app, website or design. This file holds the way of working only. What the project is, who uses it, its style and its rules live in the project itself: read them there first, and where they disagree with this file, the project wins.
@@ -232,6 +232,7 @@ A different agent from the one that built it. Nothing is "done" until someone ha
 - [ ] Every changed screen was seen in light and dark, at the smallest and largest size, in the longest language.
 - [ ] Fast double taps, going back, turning the phone, losing the connection.
 - [ ] It opens from closed. A crash on opening is the worst bug there is.
+- [ ] It opens with what the previous version saved on the device (settings, stored data, widgets), not only from a clean start.
 - [ ] No errors in the console or the logs.
 - [ ] Everything reachable before is still reachable.
 
@@ -274,7 +275,7 @@ Only with sections 9 and 10 clean, and with permission (section 1).
 
 1. Write down how to go back: the exact version that is live now, for every part.
 2. Publish in the order that never leaves things broken: usually the server first, then the app, then the website.
-3. **Confirm it from outside:** open the real address, check the version, look at the logs, use the main path once.
+3. **Confirm it from outside:** open the real address, check the version, look at the logs, use the main path once. "Sent" is not "live": a publishing job can fail after the files were uploaded, so read its result.
 4. If something is wrong, go back to the previous version first and investigate afterwards.
 5. Update the project's instructions and the pictures that show the old look.
 6. Close what you started: test servers, browsers, temporary files. Never close something you didn't start.
@@ -315,6 +316,7 @@ Short, in plain words, starting with the result:
 - **An idea from the product's own world works best in small doses.** A hint of it in the structure lasts longer than a picture of it on top.
 - **A preview in the browser is not the phone.** Parts that only exist in the installed app can close it on opening: look for those before every release.
 - **A test that passes without the fix proves nothing.** Remove the fix once and watch it fail.
+- **New code meets old data.** After an update, the first thing it reads was saved by the version before. When a saved value is new, decide what happens without it.
 - **People tap twice.** Every button that opens something must open it once.
 - **Keep "back" honest:** it returns to where the person was, not to the first screen.
 - **Make sure the person knows which version they are looking at.** They may be judging one that was already live.
