@@ -34,7 +34,6 @@
     "plusMinus": "+/-",
     "streak": "Streak",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} wins, {{losses}} losses, point difference {{pm}}",
-    "copaNote": "Copa del Rey places today: the host ({{host}}) and the {{n}} best after round {{round}}",
     "table": "Table",
     "playoffLine": "Playoffs down to here",
     "relegationLine": "Relegation from here",
@@ -42,9 +41,7 @@
     "colPM": "+/-",
     "colPts": "Points",
     "colForm": "Last five",
-    "colStreak": "Streak",
-    "meaning": "What the lines mean",
-    "meaningText": "The first {{playoffs}} play for the title. The last {{down}} go down a league. A win gives {{win}} table points, a loss gives {{loss}}."
+    "colStreak": "Streak"
   },
   "info": {
     "noLive": "No matches in progress or today",
@@ -90,7 +87,6 @@
     "favoriteUnset": "Favorite team",
     "injured": "Injured",
     "open": "Open {{team}}",
-    "games": "Games",
     "leftList": "Left",
     "leftTo": "Now at {{team}}",
     "leftUnknown": "Left the club",

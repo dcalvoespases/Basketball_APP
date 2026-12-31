@@ -16,6 +16,7 @@ import { Avatar, Backend, EmptyState, ErrorState, OfflineNotice, Skeleton, T, Te
 import { Words } from '@/components/Words';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ageFromBirth, formatBirthDate, formatDayMonth, formatNumber, keepScores } from '@/lib/format';
+import { type LeaderStat, STAT_WORDS } from '@/lib/matches';
 import { openLink, openPage } from '@/lib/open';
 import { fg2Pct } from '@/lib/stats';
 import { useLang } from '@/state/prefs';
@@ -23,11 +24,8 @@ import { useTheme } from '@/theme';
 import { SIDE, space, touch } from '@/theme/tokens';
 
 type ShotKind = 'pct' | 'vol' | 'every';
-type Col = 'points' | 'rebounds' | 'assists' | 'minutes' | 'plus_minus';
-const COLS: { key: Col; label: string }[] = [
-  { key: 'points', label: 'info.leadersPoints' }, { key: 'rebounds', label: 'info.leadersRebounds' },
-  { key: 'assists', label: 'info.leadersAssists' }, { key: 'minutes', label: 'statLong.min' }, { key: 'plus_minus', label: 'info.leadersPlusMinus' },
-];
+type Col = LeaderStat | 'minutes';
+const COLS: { key: Col; label: string; say: string }[] = [...STAT_WORDS.slice(0, -1), { key: 'minutes', label: 'stat.min', say: 'statLong.min' }, ...STAT_WORDS.slice(-1)]; // minutes just before +/-
 
 /** The three numbers of the season, side by side. */
 function Three({ s }: { s: Stats }) {
@@ -185,7 +183,7 @@ export default function PlayerScreen() {
           <Heading>{allGames ? t('player.games') : t('player.last5')}</Heading>
           {p.last5.length ? (
             <>
-              <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label) }))} />
+              <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label), say: t(c.say) }))} />
               {list.map((g, i) => (
                 <Row key={g.match_id} i={i} line={i > 0} name={g.opponent?.short_name ?? '–'} badge={<TeamLogo uri={g.opponent?.logo} size={28} />}
                   small={<T v="caption" muted>{g.result ? <T v="caption" color={g.result === 'W' ? colors.win : colors.loss}>{t(g.result === 'W' ? 'common.win' : 'common.loss')}</T> : null}{keepScores(`${g.result ? ` ${g.score.team}-${g.score.opponent}, ` : ''}${formatDayMonth(g.date)}, ${t(g.is_home ? 'common.home' : 'common.away').toLowerCase()}`)}</T>}

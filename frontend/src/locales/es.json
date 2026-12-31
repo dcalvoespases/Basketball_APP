@@ -34,7 +34,6 @@
     "plusMinus": "+/-",
     "streak": "Racha",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} victorias, {{losses}} derrotas, diferencia de puntos {{pm}}",
-    "copaNote": "Plazas de Copa del Rey hoy: el anfitrión ({{host}}) y los {{n}} mejores tras la jornada {{round}}",
     "table": "Tabla",
     "playoffLine": "Hasta aquí, playoffs",
     "relegationLine": "Desde aquí, descenso",
@@ -42,9 +41,7 @@
     "colPM": "+/-",
     "colPts": "Puntos",
     "colForm": "Últimos cinco",
-    "colStreak": "Racha",
-    "meaning": "Qué significan las líneas",
-    "meaningText": "Los {{playoffs}} primeros juegan por el título. Los {{down}} últimos bajan de liga. Ganar da {{win}} puntos de tabla y perder da {{loss}}."
+    "colStreak": "Racha"
   },
   "info": {
     "noLive": "No hay partidos en juego ni hoy",
@@ -90,7 +87,6 @@
     "favoriteUnset": "Equipo favorito",
     "injured": "Lesionado",
     "open": "Abrir {{team}}",
-    "games": "Partidos",
     "leftList": "Han salido",
     "leftTo": "Ahora en {{team}}",
     "leftUnknown": "Ha dejado el club",

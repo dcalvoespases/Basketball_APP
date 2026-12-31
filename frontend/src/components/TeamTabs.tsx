@@ -8,7 +8,7 @@ import { useCalendar, useFormerPlayers, useRoster, useTeamNews } from '@/api/hoo
 import type { FormerPlayer, RosterPlayer, TeamBrief } from '@/api/types';
 import { formatNumber, initialName } from '@/lib/format';
 import { plusMinusColor, signed } from '@/lib/colors';
-import { matchOfEntry } from '@/lib/matches';
+import { type LeaderStat, matchOfEntry, STAT_WORDS } from '@/lib/matches';
 import { openPage } from '@/lib/open';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -17,7 +17,7 @@ import { SIDE } from '@/theme/tokens';
 import { Fold } from './Fold';
 import { MatchCard } from './MatchViews';
 import { NewsRow } from './NewsViews';
-import { Heading, Row } from './Row';
+import { Row } from './Row';
 import { useRefresh } from './Screen';
 import { Avatar, EmptyState, ErrorState, OfflineNotice, SkeletonRows, T } from './ui';
 import { Words } from './Words';
@@ -29,37 +29,28 @@ export function useTeamRefresh(teamId: number) {
 }
 
 
-/** The team's games: the next two and the last four, one line each, with the rest one tap away. */
-export function GamesSection({ team }: { team: TeamBrief }) {
+const GAMES = 8; // shown at first; the rest is one tap away
+
+/** The team's games, one line each: the ones to come (a live one too) or the ones played, the latest on top. */
+export function GamesSection({ team, played }: { team: TeamBrief; played?: boolean }) {
   const { t } = useTranslation();
   const cal = useCalendar(team.id);
   const [all, setAll] = useState(false);
-  const { next, played } = useMemo(() => {
-    const list = cal.data ?? [];
-    return { next: list.filter((e) => e.state !== 'finished'), played: list.filter((e) => e.state === 'finished').reverse() };
-  }, [cal.data]);
+  const list = useMemo(() => {
+    const some = (cal.data ?? []).filter((e) => (e.state === 'finished') === !!played);
+    return played ? some.reverse() : some;
+  }, [cal.data, played]);
   if (cal.isPending) return <SkeletonRows n={5} height={52} />;
   if (!cal.data) return <ErrorState onRetry={() => cal.refetch()} />;
-  const more = next.length > 2 || played.length > 4;
-  const shown = (list: typeof next, n: number) => (all ? list : list.slice(0, n));
   return (
     <>
-      {next.length ? <Heading>{t('team.upcoming')}</Heading> : null}
-      {shown(next, 2).map((e, i) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} line={i > 0} />)}
-      {played.length ? <Heading>{t('team.played')}</Heading> : null}
-      {shown(played, 4).map((e, i) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} line={i > 0} />)}
-      {!next.length && !played.length ? <EmptyState text={t('team.noMatches')} /> : null}
-      {more ? <Row name={t(all ? 'common.showLess' : 'common.viewAll')} onPress={() => setAll((v) => !v)} /> : null}
+      {(all ? list : list.slice(0, GAMES)).map((e, i) => <MatchCard key={e.match_id} m={matchOfEntry(e, team)} teamId={team.id} line={i > 0} />)}
+      {list.length ? null : <EmptyState text={t('team.noMatches')} />}
+      {list.length > GAMES ? <Row name={t(all ? 'common.showLess' : 'common.viewAll')} onPress={() => setAll((v) => !v)} /> : null}
       <OfflineNotice offline={cal.isError} />
     </>
   );
 }
-
-type Col = 'points' | 'rebounds' | 'assists' | 'plus_minus';
-const COLS: { key: Col; label: string }[] = [
-  { key: 'points', label: 'info.leadersPoints' }, { key: 'rebounds', label: 'info.leadersRebounds' },
-  { key: 'assists', label: 'info.leadersAssists' }, { key: 'plus_minus', label: 'info.leadersPlusMinus' },
-];
 
 /** Why a player is no longer in the squad: the club he joined, "Traded" when a transfer story says he left, or just "left". */
 function leftReason(p: FormerPlayer, t: TFunction): string {
@@ -72,7 +63,7 @@ export function PlayersSection({ teamId }: { teamId: number }) {
   const { t } = useTranslation();
   const lang = useLang();
   const { colors } = useTheme();
-  const [col, setCol] = useState<Col>('points');
+  const [col, setCol] = useState<LeaderStat>('points');
   const roster = useRoster(teamId);
   const former = useFormerPlayers(teamId);
   if (roster.isPending) return <SkeletonRows n={8} height={52} />;
@@ -94,7 +85,7 @@ export function PlayersSection({ teamId }: { teamId: number }) {
   const left = former.data ?? [];
   return (
     <>
-      <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label) }))} />
+      <Words<LeaderStat> value={col} onChange={setCol} options={STAT_WORDS.map((c) => ({ key: c.key, label: t(c.label), say: t(c.say) }))} />
       {list.map((p, i) => row(p, i))}
       {left.length ? (
         <Fold title={t('team.leftList')} short={String(left.length)}>

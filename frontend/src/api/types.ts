@@ -107,7 +107,7 @@ export type GameRow = {
   match_id: number; date: string | null; round: number; is_home: boolean; opponent: TeamBrief | null;
   score: { team: number | null; opponent: number | null }; result: 'W' | 'L' | null;
   minutes: string | null; points: number | null; rebounds: number | null; assists: number | null;
-  plus_minus: number | null; valuation: number | null;
+  steals: number | null; blocks: number | null; plus_minus: number | null; valuation: number | null;
 };
 
 export type Player = {
