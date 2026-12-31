@@ -355,17 +355,25 @@ def team_news(team_id: int, category: str | None = None, limit: int = Query(30, 
 
 # ------------------------------------------------------------------ players
 
+def _box_line(r) -> dict:
+    """The player's line in the full box score saved with the match: it has the steals and blocks the game row lacks."""
+    data = _json(r["boxscore_json"], None) if r["points"] is not None else None  # no points at all: he did not play
+    sides = (data or {}).values()
+    return next((p for s in sides if s for p in s["players"] if p["player_id"] == r["player_id"]), {})
+
+
 def game_json(r, tm: dict) -> dict:
     home = r["home_id"] == r["team_id"]
     mine, theirs = (r["home_score"], r["away_score"]) if home else (r["away_score"], r["home_score"])
     date, _ = local_time(r["start_utc"])
+    box = _box_line(r)
     return {
         "match_id": r["match_id"], "date": date, "round": r["round"], "is_home": home,
         "opponent": tm.get(r["away_id"] if home else r["home_id"]),
         "score": {"team": mine, "opponent": theirs},
         "result": ("W" if mine > theirs else "L") if mine is not None and theirs is not None else None,
         "minutes": r["minutes"], "points": r["points"], "rebounds": r["rebounds"], "assists": r["assists"],
-        "fouls": r["fouls"], "plus_minus": r["plus_minus"], "valuation": r["valuation"],
+        "steals": box.get("steals"), "blocks": box.get("blocks"), "fouls": r["fouls"], "plus_minus": r["plus_minus"], "valuation": r["valuation"],
         "fg": {"made": r["fgm"], "attempted": r["fga"], "pct": _pct(r["fgm"], r["fga"])},
         "fg2": {"made": r["twm"], "attempted": r["twa"], "pct": _pct(r["twm"], r["twa"])},
         "fg3": {"made": r["tpm"], "attempted": r["tpa"], "pct": _pct(r["tpm"], r["tpa"])},
@@ -374,7 +382,7 @@ def game_json(r, tm: dict) -> dict:
 
 
 def _games(conn, pid: int, limit: int | None = None) -> list[dict]:
-    sql = ("SELECT g.*, m.home_id, m.away_id, m.home_score, m.away_score, m.start_utc, m.round"
+    sql = ("SELECT g.*, m.home_id, m.away_id, m.home_score, m.away_score, m.start_utc, m.round, m.boxscore_json"
            " FROM player_games g JOIN matches m ON m.id=g.match_id WHERE g.player_id=?"
            " ORDER BY m.start_utc DESC" + (" LIMIT ?" if limit else ""))
     tm = _teams_by_id(conn)

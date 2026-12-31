@@ -68,6 +68,17 @@ def test_player_detail_plus_minus_hot_zones_last5(client):
     assert len(v["last5"]) == 1 and v["last5"][0]["points"] == 12 and v["last5"][0]["opponent"]["abbr"] == "K&U"
     games = client.get("/api/players/30005348/games").json()
     assert games[0]["result"] == "W" and games[0]["fg"]["attempted"] >= games[0]["fg3"]["attempted"]
+    # steals and blocks come from the full box score saved with the match
+    b = client.get(f"/api/matches/{games[0]['match_id']}").json()["boxscore"]
+    line = next(x for s in ("home", "away") for x in b[s]["on_court"] + b[s]["bench"] if x["player_id"] == 30005348)
+    assert (games[0]["steals"], games[0]["blocks"]) == (line["steals"], line["blocks"]) and line["points"] == 12
+
+
+def test_player_games_without_a_saved_box_score_have_no_steals_or_blocks(client, seeded):
+    with session(seeded.db_path) as conn:
+        conn.execute("UPDATE matches SET boxscore_json=NULL")
+    g = client.get("/api/players/30005348/games").json()[0]
+    assert g["points"] == 12 and g["steals"] is None and g["blocks"] is None
 
 
 def test_player_status_from_injury_news_and_source(client):
