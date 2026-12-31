@@ -19,7 +19,7 @@ import { ageFromBirth, formatBirthDate, formatDayMonth, formatNumber, keepScores
 import { type LeaderStat, STAT_WORDS } from '@/lib/matches';
 import { openLink, openPage } from '@/lib/open';
 import { fg2Pct } from '@/lib/stats';
-import { useLang } from '@/state/prefs';
+import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { SIDE, space, touch } from '@/theme/tokens';
 
@@ -130,6 +130,7 @@ export default function PlayerScreen() {
   const pid = Number(id);
   const { t } = useTranslation();
   const lang = useLang();
+  const { prefs } = usePrefs();
   const { colors } = useTheme();
   const q = usePlayer(pid);
   const [allGames, setAllGames] = useState(false);
@@ -185,9 +186,9 @@ export default function PlayerScreen() {
             <>
               <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label), say: t(c.say) }))} />
               {list.map((g, i) => (
-                <Row key={g.match_id} i={i} line={i > 0} name={g.opponent?.short_name ?? '–'} badge={<TeamLogo uri={g.opponent?.logo} size={28} />}
+                <Row key={g.match_id} i={i} line={i > 0} bold={g.result === 'L'} going={prefs.attending.includes(g.match_id)} name={g.opponent?.short_name ?? '–'} badge={<TeamLogo uri={g.opponent?.logo} size={28} />}
                   small={<T v="caption" muted>{g.result ? <T v="caption" color={g.result === 'W' ? colors.win : colors.loss}>{t(g.result === 'W' ? 'common.win' : 'common.loss')}</T> : null}{keepScores(`${g.result ? ` ${g.score.team}-${g.score.opponent}, ` : ''}${formatDayMonth(g.date)}, ${t(g.is_home ? 'common.home' : 'common.away').toLowerCase()}`)}</T>}
-                  value={value(g)} valueKey={col} onPress={() => openPage(`/match/${g.match_id}`)} label={g.opponent?.name ?? ''} />
+                  value={value(g)} valueKey={col} onPress={() => openPage(`/match/${g.match_id}`)} label={`${g.opponent?.name ?? ''}${prefs.attending.includes(g.match_id) ? `. ${t('attend.on')}` : ''}`} />
               ))}
               {p.last5.length > 4 || allGames ? <Row name={t(allGames ? 'common.showLess' : 'common.viewAll')} onPress={() => setAllGames((v) => !v)} /> : null}
             </>

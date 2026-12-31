@@ -7,13 +7,20 @@ import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { GAME_ROW, radius, ROW, SIDE, space, touch } from '@/theme/tokens';
 
+import { Icon } from './Icon';
 import { Rise } from './motion';
 import { T } from './ui';
 
-/** The ball: the one orange mark of a page (your team, a live game, a day your team plays). */
+/** The ball: the orange mark of something on now or chosen (a live game, a day your team plays). */
 export function Ball({ size = 9 }: { size?: number }) {
   const { colors } = useTheme();
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accentFill }} />;
+}
+
+/** The small star by the name of your team. */
+export function Star() {
+  const { colors } = useTheme();
+  return <Icon name="star" size={12} color={colors.accentFill} filled />;
 }
 
 /** The last games as dots: a filled one for a win, a ring for a loss. */
@@ -49,12 +56,13 @@ export function ResultScore({ result, score, streak }: { result: 'W' | 'L'; scor
 
 export type RowProps = {
   left?: ReactNode; leftWidth?: number; badge?: ReactNode; name: string; small?: ReactNode; smallColor?: string;
-  value?: ReactNode; valueKey?: string | number; mine?: boolean; tall?: boolean; line?: boolean; i?: number; onPress?: () => void; label?: string;
+  value?: ReactNode; valueKey?: string | number; mine?: boolean; bold?: boolean; going?: boolean; tall?: boolean; line?: boolean; i?: number; onPress?: () => void; label?: string;
 };
 
 /** One line of a list on the plain page: what it is at the left, who, and one number at the right (48 px; 52 for a game). The
- * first nine rows rise into place when the page opens (`i`); `valueKey` makes the number rise again when another one is chosen; `line` draws the thin line above it. */
-export function Row({ left, leftWidth = 20, badge, name, small, smallColor, value, valueKey, mine, tall, line, i, onPress, label }: RowProps) {
+ * first nine rows rise into place when the page opens (`i`); `valueKey` makes the number rise again when another one is chosen; `line` draws the thin line above it.
+ * `mine` is your team (bold, with the star); `bold` a rival that won; `going` tints a game you are going to. */
+export function Row({ left, leftWidth = 20, badge, name, small, smallColor, value, valueKey, mine, bold, going, tall, line, i, onPress, label }: RowProps) {
   const body = (
     <>
       {line ? <Rule /> : null}
@@ -63,8 +71,8 @@ export function Row({ left, leftWidth = 20, badge, name, small, smallColor, valu
       {badge}
       <View style={{ flex: 1, minWidth: 0, paddingVertical: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T v={mine ? 'label' : 'body'} numberOfLines={2} style={{ flexShrink: 1 }}>{name}</T>
-          {mine ? <Ball /> : null}
+          <T v={mine || bold ? 'label' : 'body'} numberOfLines={2} style={{ flexShrink: 1 }}>{name}</T>
+          {mine ? <Star /> : null}
         </View>
         {small ? (typeof small === 'string' ? <T v="caption" muted={!smallColor} color={smallColor}>{small}</T> : small) : null}
       </View>
@@ -74,7 +82,8 @@ export function Row({ left, leftWidth = 20, badge, name, small, smallColor, valu
       })() : null}
     </>
   );
-  const style = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: tall ? GAME_ROW : ROW, paddingHorizontal: SIDE } as const;
+  const { colors } = useTheme();
+  const style = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: tall ? GAME_ROW : ROW, paddingHorizontal: SIDE, backgroundColor: going ? colors.going : undefined } as const;
   const row = onPress
     ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [style, { opacity: pressed ? 0.55 : 1 }]}>{body}</Pressable>
     : <View accessible accessibilityLabel={label} style={style}>{body}</View>;

@@ -8,8 +8,7 @@ import { openPage } from '@/lib/open';
 import { useTheme } from '@/theme';
 import { GAME_ROW, SIDE } from '@/theme/tokens';
 
-import { Icon } from './Icon';
-import { Ball, ResultScore, Rule } from './Row';
+import { Ball, ResultScore, Rule, Star } from './Row';
 import { T, TeamLogo } from './ui';
 import { usePrefs } from '@/state/prefs';
 
@@ -34,7 +33,7 @@ const winner = (m: Match): 'home' | 'away' | null =>
 /** The one game line of the app (Today, Calendar, a team's games). Two teams around the middle: the name and crest of each, and in the
  * centre the score, or the time before the game, with a small line under it: the live quarter and clock (with the ball), the day, or the word
  * Going when you attend. With `teamId` (a team's own list) the line is about that team: the day, the opponent, and the result or the time.
- * A finished loser is quiet; your team is bold, with a star by its name. */
+ * The winner is bold and the loser quiet; your team has a star by its name. A game you are going to stands on a tinted ground. */
 export function MatchCard({ m, highlightTeam, showDate, teamId, line }: { m: Match; highlightTeam?: number | null; showDate?: boolean; teamId?: number; line?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -46,7 +45,7 @@ export function MatchCard({ m, highlightTeam, showDate, teamId, line }: { m: Mat
   const show = () => openPage(`/match/${m.id}`);
   const label = `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}${going ? `. ${t('attend.on')}` : ''}${highlightTeam != null && [m.home.team?.id, m.away.team?.id].includes(highlightTeam) ? `. ${t('calendar.favoritePlays')}` : ''}`;
   const day = m.date ? formatDayMonth(m.date) : '';
-  const style = { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: GAME_ROW, paddingHorizontal: teamId != null ? SIDE : 12, paddingVertical: 4 } as const; // a little less on the sides: long club names need the room
+  const style = { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: GAME_ROW, paddingHorizontal: teamId != null ? SIDE : 12, paddingVertical: 4, backgroundColor: going ? colors.going : undefined } as const; // a little less on the sides: long club names need the room
   const press = ({ pressed }: { pressed: boolean }) => [style, { opacity: pressed ? 0.55 : 1 }];
 
   if (teamId != null) {
@@ -60,8 +59,8 @@ export function MatchCard({ m, highlightTeam, showDate, teamId, line }: { m: Mat
         <T v="body" muted num style={{ width: 52 }}>{day}</T>
         <TeamLogo uri={other.team?.logo} size={28} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T v="body" numberOfLines={2}>{other.team?.short_name ?? '–'}</T>
-          <T v="caption" muted>{[t(home ? 'common.home' : 'common.away'), going ? t('attend.on') : ''].filter(Boolean).join(', ')}</T>
+          <T v={result === 'L' ? 'label' : 'body'} numberOfLines={2}>{other.team?.short_name ?? '–'}</T>
+          <T v="caption" muted>{t(home ? 'common.home' : 'common.away')}{going ? <T v="caption" color={colors.accent}>{`, ${t('attend.on')}`}</T> : null}</T>
         </View>
         {status.live ? (
           <View style={{ alignItems: 'flex-end' }}>
@@ -85,8 +84,8 @@ export function MatchCard({ m, highlightTeam, showDate, teamId, line }: { m: Mat
     const team = m[side].team, mine = fav(team?.id);
     return (
       <View style={{ flex: 1, minWidth: 0, flexDirection: side === 'home' ? 'row' : 'row-reverse', alignItems: 'center', gap: 3 }}>
-        <T v={mine ? 'label' : 'body'} muted={w != null && w !== side} numberOfLines={2} style={{ flex: 1, minWidth: 0, textAlign: align }}>{usualName(team?.short_name)}</T>
-        {mine ? <View style={side === 'home' ? { marginRight: -4 } : { marginLeft: -4 }}><Icon name="star" size={12} color={colors.accentFill} filled /></View> : null}
+        <T v={(w ? w === side : mine) ? 'label' : 'body'} muted={w != null && w !== side} numberOfLines={2} style={{ flex: 1, minWidth: 0, textAlign: align }}>{usualName(team?.short_name)}</T>
+        {mine ? <View style={side === 'home' ? { marginRight: -4 } : { marginLeft: -4 }}><Star /></View> : null}
       </View>
     );
   };
@@ -100,7 +99,7 @@ export function MatchCard({ m, highlightTeam, showDate, teamId, line }: { m: Mat
           {status.live ? <Ball size={8} /> : null}
           <T v="label" num numberOfLines={1}>{mid}</T>
         </View>
-        {under ? <T v="caption" num color={colors.textMuted} numberOfLines={2} style={{ textAlign: 'center' }}>{under}</T> : null}
+        {under ? <T v="caption" num color={going && !status.live ? colors.accent : colors.textMuted} numberOfLines={2} style={{ textAlign: 'center' }}>{under}</T> : null}
       </View>
       <TeamLogo uri={m.away.team?.logo} size={24} />
       {name('away', 'left')}

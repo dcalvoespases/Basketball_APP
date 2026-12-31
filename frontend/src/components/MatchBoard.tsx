@@ -6,6 +6,7 @@ import { Circle, Line, Path, Rect } from 'react-native-svg';
 
 import type { Match, TeamBrief } from '@/api/types';
 import { formatDayMonth, usualName } from '@/lib/format';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { maxContentWidth } from '@/theme/tokens';
 
@@ -86,10 +87,11 @@ export function Clock({ m }: { m: Match }) {
 
 /** A game as a whole court lying down: one team on each half, the clock in the centre circle. Live: the quarter and the clock, and the
  * circle's line turns orange (the ball). Before the game: the time and the day. Finished: the word Final. The halfway line draws itself
- * when the board is first shown. `onPress` makes the centre circle open the game. */
+ * when the board is first shown. `onPress` makes the centre circle open the game. A game you are going to has a tinted floor and says so. */
 export function MatchBoard({ m, onPress }: { m: Match; onPress?: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const going = usePrefs().prefs.attending.includes(m.id);
   const reduced = useReducedMotion();
   const { width: screen } = useWindowDimensions();
   const width = Math.min(screen, maxContentWidth);
@@ -103,10 +105,10 @@ export function MatchBoard({ m, onPress }: { m: Match; onPress?: () => void }) {
   const decided = done && h != null && a != null && h !== a;
   const crest = open ? 56 : 36;
   const day = m.date ? formatDayMonth(m.date) : '';
-  const label = `${m.home.team?.name ?? ''} ${h ?? ''} - ${a ?? ''} ${m.away.team?.name ?? ''}. ${live ? `${t('info.live')}, ${m.quarter ? t('info.quarter', { n: m.quarter }) : ''} ${m.time_left ?? ''}` : done ? t('calendar.final') : `${time ? day : ''} ${time ?? t('common.tbc')}`}`;
+  const label = `${m.home.team?.name ?? ''} ${h ?? ''} - ${a ?? ''} ${m.away.team?.name ?? ''}. ${live ? `${t('info.live')}, ${m.quarter ? t('info.quarter', { n: m.quarter }) : ''} ${m.time_left ?? ''}` : done ? t('calendar.final') : `${time ? day : ''} ${time ?? t('common.tbc')}`}${going ? `. ${t('attend.on')}` : ''}`;
   const circle = <Clock m={m} />;
   return (
-    <View accessible={!onPress} accessibilityLabel={onPress ? undefined : label} style={{ height, backgroundColor: colors.up }}>
+    <View accessible={!onPress} accessibilityLabel={onPress ? undefined : label} style={{ height, backgroundColor: going ? colors.going : colors.up }}>
       {/* only the lines that fit whole: the court's edge, the halfway line and the circle; names and scores stand where the lanes and hoops would be */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderWidth: 1, borderColor: colors.line }} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: '50%', marginLeft: -1, top: 0, bottom: 0, width: 2, backgroundColor: colors.line }, halfway]} />
@@ -118,6 +120,7 @@ export function MatchBoard({ m, onPress }: { m: Match; onPress?: () => void }) {
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1 })}>{circle}</Pressable> : circle}
       </View>
+      {going ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: height / 2 + 40, alignItems: 'center' }}><T v="caption" color={colors.accent} style={{ backgroundColor: colors.going, paddingHorizontal: 6 }}>{t('attend.on')}</T></View> : null}
     </View>
   );
 }

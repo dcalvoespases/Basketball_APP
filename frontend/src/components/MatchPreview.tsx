@@ -7,7 +7,7 @@ import type { FormGame, Match, MatchPreview as Preview, Standing, TeamBrief } fr
 import { formatDayMonth, formatNumber, ordinal } from '@/lib/format';
 import { gameOf } from '@/lib/gcal';
 import { openPage } from '@/lib/open';
-import { useLang } from '@/state/prefs';
+import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { SIDE, space } from '@/theme/tokens';
 
@@ -105,15 +105,17 @@ function Compare({ home, away, homeForm, awayForm, teams }: { home: Standing; aw
 /** One of a team's last games: the day, the rival, the result with the score, and the best player's line under it. */
 function FormRow({ g, line }: { g: FormGame; line?: boolean }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const going = usePrefs().prefs.attending.includes(g.match_id);
   const b = g.best;
   const surname = b ? b.last_name || (b.name ?? '').split(/\s+/).slice(-1)[0] || '–' : '';
   return (
-    <Pressable accessibilityRole="button" onPress={() => openPage(`/match/${g.match_id}`)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 4, opacity: pressed ? 0.55 : 1 })}
-      accessibilityLabel={`${t(g.result === 'W' ? 'common.win' : 'common.loss')} ${g.score.team}-${g.score.opponent} ${g.opponent?.name ?? ''}`}>
-      {line ? <Rule inset={0} /> : null}
+    <Pressable accessibilityRole="button" onPress={() => openPage(`/match/${g.match_id}`)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 4, marginHorizontal: -SIDE, paddingHorizontal: SIDE, backgroundColor: going ? colors.going : undefined, opacity: pressed ? 0.55 : 1 })}
+      accessibilityLabel={`${t(g.result === 'W' ? 'common.win' : 'common.loss')} ${g.score.team}-${g.score.opponent} ${g.opponent?.name ?? ''}${going ? `. ${t('attend.on')}` : ''}`}>
+      {line ? <Rule /> : null}
       <TeamLogo uri={g.opponent?.logo} size={26} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T v="body" numberOfLines={2}>{g.opponent?.short_name ?? '–'}</T>
+        <T v={g.result === 'L' ? 'label' : 'body'} numberOfLines={2}>{g.opponent?.short_name ?? '–'}</T>
         <T v="caption" muted numberOfLines={1}>
           {b ? `${surname}, ${b.points} ${t('stat.pts')}, ${b.rebounds ?? 0} ${t('stat.reb')}, ${b.assists ?? 0} ${t('stat.ast')}` : `${formatDayMonth(g.date)}, ${t(g.is_home ? 'common.home' : 'common.away')}`}
         </T>
