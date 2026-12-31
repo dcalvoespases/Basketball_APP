@@ -20,7 +20,7 @@ import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { space, touch } from '@/theme/tokens';
 
-type Tab = 'games' | 'players' | 'news';
+type Tab = 'next' | 'played' | 'players' | 'news';
 
 export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,9 +29,10 @@ export default function TeamScreen() {
   const lang = useLang();
   const { colors } = useTheme();
   const { prefs, update } = usePrefs();
-  const [tab, setTab] = useState<Tab>('games');
+  const [picked, setTab] = useState<Tab | null>(null);
   const team = useTeam(teamId);
   const cal = useCalendar(teamId);
+  const tab = picked ?? (cal.data?.length && cal.data.every((e) => e.state === 'finished') ? 'played' : 'next'); // with the season over, the played ones
   const standings = useStandings();
   const refresh = useTeamRefresh(teamId);
   const fav = prefs.favoriteTeamId === teamId;
@@ -75,9 +76,10 @@ export default function TeamScreen() {
           ) : null}
           <View style={{ marginTop: space.md }}>
             <Words<Tab> big value={tab} onChange={setTab} options={[
-              { key: 'games', label: t('team.games') }, { key: 'players', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
+              { key: 'next', label: t('team.upcoming') }, { key: 'played', label: t('team.played') }, { key: 'players', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
           </View>
-          {tab === 'games' && <GamesSection team={d} />}
+          {tab === 'next' && <GamesSection key="next" team={d} />}
+          {tab === 'played' && <GamesSection key="played" team={d} played />}
           {tab === 'players' && <PlayersSection teamId={teamId} />}
           {tab === 'news' && <TeamNewsSection teamId={teamId} />}
         </Arrive>

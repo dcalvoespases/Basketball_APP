@@ -64,6 +64,12 @@ export function matchOfEntry(e: CalendarEntry, me: TeamBrief): Match {
 }
 
 export type LeaderStat = 'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'plus_minus';
+/** The stats to choose from above a list of players or games: a short word on screen, the full one for screen readers. */
+export const STAT_WORDS: { key: LeaderStat; label: string; say: string }[] = [
+  { key: 'points', label: 'stat.pts', say: 'info.leadersPoints' }, { key: 'rebounds', label: 'stat.reb', say: 'info.leadersRebounds' },
+  { key: 'assists', label: 'stat.ast', say: 'info.leadersAssists' }, { key: 'steals', label: 'stat.stl', say: 'info.leadersSteals' },
+  { key: 'blocks', label: 'stat.blk', say: 'info.leadersBlocks' }, { key: 'plus_minus', label: 'stat.pm', say: 'info.leadersPlusMinus' },
+];
 /** The season list with the fresher live copies swapped in (live scores poll faster than the full list). */
 export function withLive(all: Match[], live: Match[]): Match[] {
   if (!live.length) return all;

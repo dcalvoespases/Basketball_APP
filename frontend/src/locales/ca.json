@@ -34,7 +34,6 @@
     "plusMinus": "+/-",
     "streak": "Ratxa",
     "rowLabel": "{{pos}}. {{team}}. {{wins}} victòries, {{losses}} derrotes, diferència de punts {{pm}}",
-    "copaNote": "Places de Copa del Rei avui: l'amfitrió ({{host}}) i els {{n}} millors després de la jornada {{round}}",
     "table": "Taula",
     "playoffLine": "Fins aquí, playoffs",
     "relegationLine": "Des d'aquí, descens",
@@ -42,9 +41,7 @@
     "colPM": "+/-",
     "colPts": "Punts",
     "colForm": "Últims cinc",
-    "colStreak": "Ratxa",
-    "meaning": "Què signifiquen les línies",
-    "meaningText": "Els {{playoffs}} primers juguen pel títol. Els {{down}} últims baixen de lliga. Guanyar dona {{win}} punts de taula i perdre en dona {{loss}}."
+    "colStreak": "Ratxa"
   },
   "info": {
     "noLive": "No hi ha partits en joc ni avui",
@@ -90,7 +87,6 @@
     "favoriteUnset": "Equip preferit",
     "injured": "Lesionat",
     "open": "Obrir {{team}}",
-    "games": "Partits",
     "leftList": "Han marxat",
     "leftTo": "Ara a {{team}}",
     "leftUnknown": "Ha deixat el club",

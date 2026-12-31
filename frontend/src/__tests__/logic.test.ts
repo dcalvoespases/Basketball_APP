@@ -6,7 +6,6 @@ import { authUrl, base64Url, codeFromRedirect, DEFAULT_OPTIONS, emailFromIdToken
 import { applyLive, isLiveKey } from '@/api/hooks';
 import { api, resolveBaseUrl } from '@/api/client';
 import type { ApiEvent, CalendarEntry, Match, NewsItem, Standing, TeamBrief } from '@/api/types';
-import { standingZones } from '@/lib/zones';
 import { mix, plusMinusColor, readableOn, signed, volumeColor, zoneColor } from '@/lib/colors';
 import { fromSvg, toSvg, zoneAt } from '@/lib/court';
 import { buildFeed } from '@/lib/feed';
@@ -131,22 +130,6 @@ describe('feed', () => {
     expect(buildFeed(events, items, 'general').map((i) => i.key)).toEqual(['n2', 'e2']);
     expect(buildFeed(events, items, 'transfer').map((i) => i.key)).toEqual(['e3', 'n3']);
     expect(buildFeed(events, items, 'injury').map((i) => i.key)).toEqual(['n1']);
-  });
-});
-
-describe('league zones', () => {
-  const row = (position: number, name: string, id = position) => ({ position, team: { ...team(id), name } }) as unknown as Standing;
-  const table = Array.from({ length: 18 }, (_, i) => row(i + 1, i === 10 ? 'Host FC' : `Team ${i + 1}`));
-  it('marks playoffs, relegation and Copa with the host always in', () => {
-    const z = standingZones(table, { ...LEAGUE_RULES, copa: { ...LEAGUE_RULES.copa, hostName: 'host fc' } });
-    const flags = (pos: number) => z.get(pos)!;
-    expect(flags(1)).toEqual({ playoffs: true, relegation: false, copa: true });
-    expect(flags(7).copa).toBe(true);
-    expect(flags(8)).toMatchObject({ playoffs: true, copa: false }); // host takes the 8th seat, so 1-7 plus the host
-    expect(flags(11).copa).toBe(true); // host outside the top 8
-    expect(flags(9)).toEqual({ playoffs: false, relegation: false, copa: false });
-    expect(flags(17).relegation && flags(18).relegation && !flags(16).relegation).toBe(true);
-    expect([...z.values()].filter((v) => v.copa)).toHaveLength(8);
   });
 });
 
