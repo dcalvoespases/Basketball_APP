@@ -1,6 +1,6 @@
 # BUILD
 
-Version 1.1
+Version 1.2
 
 How to take a wish ("I want this to look better, but I don't know how") to something researched, chosen, built, checked and released.
 For any app, website or design. This file holds the way of working only. What the project is, who uses it, its style and its rules live in the project itself: read them there first, and where they disagree with this file, the project wins.
@@ -17,11 +17,11 @@ Contents: 1 Install and permission · 2 Questions and the 20-minute rule · 3 Ag
 
 ### Send this message BEFORE installing
 
-Send it in the chat, in the person's language, and wait for the answer:
+Send it in the chat, in the person's language, and wait for the answer. With no answer after 20 minutes, install in `ask` mode:
 
 > **BUILD can do all the work by itself.** With your permission I will research, design, build, test, save to GitHub and release without stopping to ask you. That includes using accounts you are already signed in to on this computer, such as Google, when the task needs it.
 >
-> **I will still ask you every time** before I spend money, delete something that can't be recovered, write to other people in your name, or change passwords or security settings. I will never type your passwords or card numbers.
+> **I will still ask you every time** before I spend money, delete something that can't be recovered, write to other people in your name, make something private public, create accounts or accept terms, or change passwords or security settings. I will never type your passwords or card numbers.
 >
 > **Do you accept?** If you say no, or don't answer, I will ask before every important step. You can change your mind at any time by telling me.
 
@@ -60,7 +60,7 @@ The AI's own safety rules and the approval prompts of the program it runs in sti
 
 ### Install the files
 
-1. Create the folder `.claude/skills/build/` in the project and put this file in it as `BUILD.md`.
+1. Create the folder `.claude/skills/build/` in the project and move this file into it as `BUILD.md`, leaving no other copy in the project.
 2. Beside it, create `SKILL.md` with exactly this:
 
    ```markdown
@@ -72,8 +72,28 @@ The AI's own safety rules and the approval prompts of the program it runs in sti
    Read [BUILD.md](BUILD.md), in this folder, from start to finish and follow it. Then read `permission.local.md`, if it exists, to know whether to ask before important steps.
    ```
 
-3. Add `.claude/skills/build/permission.local.md` to `.gitignore`.
-4. If the skill should be published with the project, run `git check-ignore -v .claude/skills/build/BUILD.md`. Many projects ignore `.claude/` or any folder called `build/`; if it prints a line, add an exception at the end of `.gitignore`.
+3. Tell git what to keep. Many projects ignore `.claude/` or any folder called `build/`, which hides this skill, so add one of these at the **end** of `.gitignore`, in this order:
+
+   - If the project doesn't ignore `.claude/`:
+
+     ```gitignore
+     !.claude/skills/build/
+     .claude/skills/build/permission.local.md
+     ```
+
+   - If it does (the other files in `.claude/` stay ignored):
+
+     ```gitignore
+     !.claude/
+     .claude/*
+     !.claude/skills/
+     .claude/skills/*
+     !.claude/skills/build/
+     .claude/skills/build/permission.local.md
+     ```
+
+   If the person doesn't want the skill published with the project, add only `.claude/skills/build/` instead.
+4. Check it with git: `git status --short --untracked-files=all` must list `BUILD.md` and `SKILL.md` and nothing else from `.claude/` that is private, and `git check-ignore .claude/skills/build/permission.local.md` must print that path.
 5. An AI that doesn't read `.claude/skills` needs one line in its own instructions file (for example `AGENTS.md`): "For any design, app or website work, follow `.claude/skills/build/BUILD.md`."
 
 ---
