@@ -8,14 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { DUR, EXPO_OUT, PressableScale } from '@/components/motion';
+import { EXPO_OUT, PressableScale } from '@/components/motion';
 import { T } from '@/components/ui';
 import { tick } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 const ICONS: Record<string, IconName> = { index: 'bars', today: 'pulse', calendar: 'calendar', news: 'news', settings: 'gear' };
 
-const SLIDE = 18; // px a tab screen glides in from, toward the side of the tab it came from
+const SLIDE = 24; // px a tab screen glides in from, toward the side of the tab it came from
 
 /** Tab screens cross-fade with a short glide toward the tab you picked (the bar's indicator moves the same way). */
 const glide: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> = ({ current }) => ({
@@ -24,7 +24,8 @@ const glide: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> =
     transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SLIDE, 0, SLIDE] }) }],
   },
 });
-const GLIDE_SPEC = { animation: 'timing', config: { duration: DUR.base, easing: RNEasing.bezier(0.22, 1, 0.36, 1) } } as const;
+// It starts gently: a curve that does most of its road in the first instants loses it in the frames a new screen takes to be drawn.
+const GLIDE_SPEC = { animation: 'timing', config: { duration: 360, easing: RNEasing.bezier(0.3, 0, 0.1, 1) } } as const;
 
 // Geometry of the bar (px). The bar floats above the bottom of the screen, with rounded corners and the page showing around it.
 // The line that crosses the app's pages runs along it, open around each icon, and the selected tab has the centre circle, in orange.

@@ -11,7 +11,7 @@ import { Icon } from '@/components/Icon';
 import { LiveCourt } from '@/components/LiveCourt';
 import { MatchBoard } from '@/components/MatchBoard';
 import { MatchPreview, StatRow, StatRows } from '@/components/MatchPreview';
-import { Rise } from '@/components/motion';
+import { Arrive } from '@/components/motion';
 import { Ball } from '@/components/Row';
 import { Frame, Page, TopBar, useRefresh } from '@/components/Screen';
 import { EmptyState, ErrorState, OfflineNotice, Skeleton, T } from '@/components/ui';
@@ -200,6 +200,7 @@ export default function MatchScreen() {
     </Pressable>
   ) : undefined;
   const top = <TopBar title={title} right={landscape} />;
+  const [waited] = useState(q.isPending); // the page opened before its data was here
   if (q.isPending) return <Frame>{top}<Page flush bar={false} refresh={refresh}><Skeleton height={200} radiusPx={0} /></Page></Frame>;
   if (!m) return <Frame>{top}<Page flush bar={false} refresh={refresh}><ErrorState onRetry={() => q.refetch()} /></Page></Frame>;
   const b = m.boxscore;
@@ -209,35 +210,35 @@ export default function MatchScreen() {
     <Frame>
       {top}
       <Page flush bar={false} refresh={refresh}>
-        <Rise y={0} ms={240} at={0}>
+        <Arrive on={waited}>
           <MatchBoard m={m} />
-        </Rise>
-        {before ? <MatchPreview m={m} /> : (
-          <>
-            <Quarters m={m} />
-            {m.state === 'finished' ? <Decisive m={m} /> : null}
-            {/* once it has started, only a game already marked shows the mark, so it can still be taken off */}
-            {prefs.attending.includes(m.id) ? <View style={{ alignItems: 'center', marginTop: space.md }}><AttendButton id={m.id} /></View> : null}
-            {!b ? <EmptyState text={t(live ? 'live.pending' : 'live.finalPending')} /> : (
-              <>
-                <Best box={b} />
-                <View style={{ marginTop: space.lg }}>
-                  {live && (b.home.on_court.length || b.away.on_court.length) ? (
-                    <Fold title={t('live.onCourtNow')}>
-                      <View style={{ gap: space.md }}>
-                        {b.home.on_court.length ? <LiveCourt side={b.home} team={m.home.team} /> : null}
-                        {b.away.on_court.length ? <LiveCourt side={b.away} team={m.away.team} /> : null}
-                      </View>
-                    </Fold>
-                  ) : null}
-                  <Fold title={t('live.teamNumbers')}><TeamStats m={m} home={b.home.totals} away={b.away.totals} /></Fold>
-                  <Fold title={t('live.everyPlayer')}><EveryPlayer m={m} box={b} live={live} /></Fold>
-                </View>
-              </>
-            )}
-          </>
-        )}
-        <OfflineNotice offline={q.isError} />
+          {before ? <MatchPreview m={m} /> : (
+            <>
+              <Quarters m={m} />
+              {m.state === 'finished' ? <Decisive m={m} /> : null}
+              {/* once it has started, only a game already marked shows the mark, so it can still be taken off */}
+              {prefs.attending.includes(m.id) ? <View style={{ alignItems: 'center', marginTop: space.md }}><AttendButton id={m.id} /></View> : null}
+              {!b ? <EmptyState text={t(live ? 'live.pending' : 'live.finalPending')} /> : (
+                <>
+                  <Best box={b} />
+                  <View style={{ marginTop: space.lg }}>
+                    {live && (b.home.on_court.length || b.away.on_court.length) ? (
+                      <Fold title={t('live.onCourtNow')}>
+                        <View style={{ gap: space.md }}>
+                          {b.home.on_court.length ? <LiveCourt side={b.home} team={m.home.team} /> : null}
+                          {b.away.on_court.length ? <LiveCourt side={b.away} team={m.away.team} /> : null}
+                        </View>
+                      </Fold>
+                    ) : null}
+                    <Fold title={t('live.teamNumbers')}><TeamStats m={m} home={b.home.totals} away={b.away.totals} /></Fold>
+                    <Fold title={t('live.everyPlayer')}><EveryPlayer m={m} box={b} live={live} /></Fold>
+                  </View>
+                </>
+              )}
+            </>
+          )}
+          <OfflineNotice offline={q.isError} />
+        </Arrive>
       </Page>
     </Frame>
   );

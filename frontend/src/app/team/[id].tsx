@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { useCalendar, useStandings, useTeam } from '@/api/hooks';
 import { Fold } from '@/components/Fold';
+import { Arrive } from '@/components/motion';
 import { Half, Hero, Line } from '@/components/Half';
 import { Icon } from '@/components/Icon';
 import { FormDots, Pair } from '@/components/Row';
@@ -46,6 +47,7 @@ export default function TeamScreen() {
     </Pressable>
   );
   const top = <TopBar right={star} />;
+  const [waited] = useState(team.isPending); // the page opened before its data was here
   if (team.isPending) return <Frame>{top}<Page flush bar={false} refresh={refresh}><View style={{ backgroundColor: colors.up, alignItems: 'center', paddingTop: 16, paddingBottom: 54 }}><Skeleton height={44} width={150} /></View></Page></Frame>;
   if (!d) return <Frame>{top}<Page flush bar={false} refresh={refresh}><ErrorState onRetry={() => team.refetch()} /></Page></Frame>;
   const s = d.standing;
@@ -54,29 +56,31 @@ export default function TeamScreen() {
     <Frame>
       {top}
       <Page flush bar={false} refresh={refresh}>
-        <Half>
-          <Hero value={s ? ordinal(s.position, lang) : undefined} name={s ? undefined : d.name} label={s ? d.name : undefined} />
-        </Half>
-        <Line circle={<TeamLogo uri={d.logo} size={40} />} />
-        {s ? <T style={{ textAlign: 'center', marginBottom: space.md }}>{t('team.recordLine', { w: s.wins, l: s.losses })}</T> : null}
-        {s ? (
-          <Fold title={t('team.detail')}>
-            {pct != null ? <Pair label={t('team.winShare')} value={`${formatNumber(pct * 100, lang)}%`} /> : null}
-            {row ? <Pair label={t('common.home')} value={`${row.home.wins}-${row.home.losses}`} /> : null}
-            {row ? <Pair label={t('common.away')} value={`${row.away.wins}-${row.away.losses}`} /> : null}
-            <Pair label={t('standings.plusMinus')} value={<T v="label" num color={plusMinusColor(s.plus_minus, colors)}>{signed(s.plus_minus, lang)}</T>} />
-            {form.length ? <Pair label={t('preview.last5')} value={<FormDots form={form} />} /> : null}
-            {s.streak.type && s.streak.count ? <Pair label={t('standings.streak')} value={`${t(s.streak.type === 'W' ? 'common.win' : 'common.loss')}${s.streak.count}`} /> : null}
-            {d.stadium.name ? <Pair label={t('team.stadium')} value={d.stadium.name} small={d.stadium.capacity ? t('team.capacity', { n: formatNumber(d.stadium.capacity, lang) }) : undefined} /> : null}
-          </Fold>
-        ) : null}
-        <View style={{ marginTop: space.md }}>
-          <Words<Tab> big value={tab} onChange={setTab} options={[
-            { key: 'games', label: t('team.games') }, { key: 'players', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
-        </View>
-        {tab === 'games' && <GamesSection team={d} />}
-        {tab === 'players' && <PlayersSection teamId={teamId} />}
-        {tab === 'news' && <TeamNewsSection teamId={teamId} />}
+        <Arrive on={waited}>
+          <Half>
+            <Hero value={s ? ordinal(s.position, lang) : undefined} name={s ? undefined : d.name} label={s ? d.name : undefined} />
+          </Half>
+          <Line circle={<TeamLogo uri={d.logo} size={40} />} />
+          {s ? <T style={{ textAlign: 'center', marginBottom: space.md }}>{t('team.recordLine', { w: s.wins, l: s.losses })}</T> : null}
+          {s ? (
+            <Fold title={t('team.detail')}>
+              {pct != null ? <Pair label={t('team.winShare')} value={`${formatNumber(pct * 100, lang)}%`} /> : null}
+              {row ? <Pair label={t('common.home')} value={`${row.home.wins}-${row.home.losses}`} /> : null}
+              {row ? <Pair label={t('common.away')} value={`${row.away.wins}-${row.away.losses}`} /> : null}
+              <Pair label={t('standings.plusMinus')} value={<T v="label" num color={plusMinusColor(s.plus_minus, colors)}>{signed(s.plus_minus, lang)}</T>} />
+              {form.length ? <Pair label={t('preview.last5')} value={<FormDots form={form} />} /> : null}
+              {s.streak.type && s.streak.count ? <Pair label={t('standings.streak')} value={`${t(s.streak.type === 'W' ? 'common.win' : 'common.loss')}${s.streak.count}`} /> : null}
+              {d.stadium.name ? <Pair label={t('team.stadium')} value={d.stadium.name} small={d.stadium.capacity ? t('team.capacity', { n: formatNumber(d.stadium.capacity, lang) }) : undefined} /> : null}
+            </Fold>
+          ) : null}
+          <View style={{ marginTop: space.md }}>
+            <Words<Tab> big value={tab} onChange={setTab} options={[
+              { key: 'games', label: t('team.games') }, { key: 'players', label: t('team.roster') }, { key: 'news', label: t('team.news') }]} />
+          </View>
+          {tab === 'games' && <GamesSection team={d} />}
+          {tab === 'players' && <PlayersSection teamId={teamId} />}
+          {tab === 'news' && <TeamNewsSection teamId={teamId} />}
+        </Arrive>
       </Page>
     </Frame>
   );
