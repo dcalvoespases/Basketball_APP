@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { SIDE, touch } from '@/theme/tokens';
 
-import { EXPO_OUT } from './motion';
+import { EXPO_OUT, PressableScale } from './motion';
 import { T } from './ui';
 
 /** The top half of a page: a flat panel as high as its content, with the page's own row on top (`head`, 44 px). A tab's panel
@@ -44,8 +44,9 @@ export function LineBar() {
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: -1, height: 2, backgroundColor: colors.line }, a]} />;
 }
 
-/** The line under the panel, with the centre circle on it: the badge, the shirt number or the clock. The circle opens 60 ms after the line. */
-export function Line({ circle }: { circle?: ReactNode }) {
+/** The line under the panel, with the centre circle on it: the badge, the shirt number or the clock. The circle opens 60 ms after the line.
+ * With `onPress` a tap on it opens what it shows; screen readers already have the same button in the Hero above. */
+export function Line({ circle, onPress }: { circle?: ReactNode; onPress?: () => void }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const p = useSharedValue(reduced ? 1 : 0);
@@ -56,7 +57,7 @@ export function Line({ circle }: { circle?: ReactNode }) {
       <LineBar />
       {circle ? (
         <Animated.View style={[{ position: 'absolute', left: '50%', top: -30, width: 60, height: 60, marginLeft: -30, borderRadius: 30, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }, a]}>
-          {circle}
+          {onPress ? <PressableScale accessible={false} focusable={false} aria-hidden onPress={onPress} hitSlop={8} scaleTo={0.92} style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>{circle}</PressableScale> : circle}
         </Animated.View>
       ) : null}
     </View>
