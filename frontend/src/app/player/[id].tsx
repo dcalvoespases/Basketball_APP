@@ -152,7 +152,7 @@ export default function PlayerScreen() {
     return typeof v === 'number' && col === 'plus_minus' ? <T v="label" num color={plusMinusColor(v, colors)}>{signed(v, lang)}</T> : String(v);
   };
   const where = (
-    <T muted style={{ flexShrink: 1, textAlign: 'center' }}>{p.number ? <T v="label" num>{`#${p.number}  `}</T> : null}{[p.position.label, p.team?.name].filter(Boolean).join(', ')}</T>
+    <T muted style={{ flexShrink: 1, textAlign: 'center' }}>{p.number ? <T v="label" num>{`${p.number}  `}</T> : null}{[p.position.label, p.team?.name].filter(Boolean).join(', ')}</T>
   );
   return (
     <Frame>
@@ -161,7 +161,7 @@ export default function PlayerScreen() {
         <Half>
           {bad ? <T v="caption" color={colors.loss} style={{ textAlign: 'center' }}>{p.status.label}</T> : null}
           <Hero name={p.name} label={p.team ? (
-            <Pressable accessibilityRole="link" accessibilityLabel={[p.number && `#${p.number}`, p.position.label, p.team.name].filter(Boolean).join(', ')} onPress={() => openPage(`/team/${p.team!.id}`)} hitSlop={6}
+            <Pressable accessibilityRole="link" accessibilityLabel={[p.number, p.position.label, p.team.name].filter(Boolean).join(', ')} onPress={() => openPage(`/team/${p.team!.id}`)} hitSlop={6}
               style={({ pressed }) => ({ minHeight: touch - 12, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.55 : 1 })}>
               <TeamLogo uri={p.team.logo} size={26} />
               {where}
