@@ -33,10 +33,10 @@ function Day({ d, m, letter, dim, circled }: { d: string; m: Marks; letter?: boo
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => { tick(); m.onSelect(d); }}
       accessibilityLabel={`${formatDate(d, lang, { weekday: 'long', day: 'numeric', month: 'long' })}${s ? `, ${s.total}` : ''}${mine ? `, ${t('calendar.favoritePlays')}` : ''}${going ? `, ${t('attend.on')}` : ''}`}
-      style={({ pressed }) => ({ flex: 1, minHeight: letter ? 64 : 48, alignItems: 'center', justifyContent: 'center', gap: 2, opacity: pressed ? 0.55 : dim ? 0.4 : 1 })}>
+      style={({ pressed }) => ({ flex: 1, minHeight: letter ? 70 : 50, alignItems: 'center', justifyContent: 'center', gap: 2, opacity: pressed ? 0.55 : dim ? 0.4 : 1 })}>
       {letter ? <T v="caption" muted>{formatTitle(d, lang, { weekday: 'narrow', day: undefined, month: undefined })}</T> : null}
-      <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: circled && sel ? colors.text : 'transparent' }}>
-        <T v={sel || today ? 'label' : 'body'} num color={circled && sel ? colors.bg : undefined}>{Number(d.slice(8, 10))}</T>
+      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: circled && sel ? colors.text : 'transparent' }}>
+        <T v="day" num style={sel || today ? { fontWeight: '600' } : undefined} color={circled && sel ? colors.bg : undefined}>{Number(d.slice(8, 10))}</T>
       </View>
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: mine || going ? colors.accentFill : s ? colors.line : 'transparent' }} />
     </Pressable>
@@ -76,7 +76,7 @@ export default function CalendarScreen() {
     .sort((a, b) => (a.start_utc ?? '').localeCompare(b.start_utc ?? '') || a.id - b.id);
   const rounds = [...new Set(games.map((m: Match) => m.round))];
   const marks: Marks = { stats, selected: day, today, fav, going, onSelect: setSelected };
-  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  const near = Math.abs(Date.parse(day) - Date.parse(today)) < 183 * 86400000; // the month alone says which one it is
 
   const jump = (n: number) => {
     tick();
@@ -97,8 +97,8 @@ export default function CalendarScreen() {
   );
   const head = (
     <>
-      <T v="words" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{formatTitle(day, lang, { weekday: undefined, day: undefined, month: 'long', year: sameYear ? undefined : 'numeric' })}</T>
-      {day !== defaultDay(stats, today) ? btn(t('common.today'), () => setSelected(defaultDay(stats, today))) : null}
+      <T v="words" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{formatTitle(day, lang, { weekday: undefined, day: undefined, month: 'long', year: near ? undefined : 'numeric' })}</T>
+      {day !== today ? btn(t('common.today'), () => setSelected(today)) : null}
       {btn(t(month ? 'calendar.showWeek' : 'calendar.showMonth'), () => setMonth((v) => !v))}
       {arrow('chevronLeft', t(month ? 'calendar.prevMonth' : 'calendar.prevWeek'), -1)}
       {arrow('chevron', t(month ? 'calendar.nextMonth' : 'calendar.nextWeek'), 1)}
@@ -130,7 +130,7 @@ export default function CalendarScreen() {
       </View>
 
       <View style={{ paddingHorizontal: SIDE, marginTop: space.xl, marginBottom: space.sm }}>
-        <T v="title" accessibilityRole="header">{formatTitle(day, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</T>
+        <T v="words" accessibilityRole="header">{formatTitle(day, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</T>
         {rounds.length ? <T v="caption" muted>{rounds.map((r) => t('common.round', { n: r })).join(', ')}</T> : null}
       </View>
 

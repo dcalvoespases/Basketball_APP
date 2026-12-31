@@ -133,6 +133,16 @@ describe('feed', () => {
   });
 });
 
+describe('the ground of a game you are going to', () => {
+  const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  it.each([['light', light], ['dark', dark]])('keeps every text readable (%s)', (_, c) => {
+    for (const ink of [c.text, c.textMuted, c.accent, c.win, c.loss]) expect(contrast(ink, c.going)).toBeGreaterThanOrEqual(4.5);
+    expect(c.going).not.toBe(c.bg);
+  });
+});
+
 describe('court and stats', () => {
   it('classifies points like the backend', () => {
     expect(zoneAt(344, 393)).toBe('restricted_area');

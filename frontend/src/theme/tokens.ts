@@ -11,6 +11,7 @@ export type ThemeColors = {
   accent: string; // orange as text (links, today): 4.5 to 1 on bg and up
   accentFill: string; // the ball: dots, live mark, fills
   onAccent: string;
+  going: string; // the ground of a game you are going to
   win: string; // a won game or a plus: only where it says won
   loss: string; // a lost game or a minus
   logoPlate: string;
@@ -30,6 +31,7 @@ export const light: ThemeColors = {
   accent: '#B53C0A',
   accentFill: '#F2600C',
   onAccent: '#101211',
+  going: '#FDE9DC',
   win: '#147A3A',
   loss: '#C0262D',
   logoPlate: '#FFFFFF',
@@ -49,6 +51,7 @@ export const dark: ThemeColors = {
   accent: '#FF7A2B',
   accentFill: '#FF6A13',
   onAccent: '#0C0D0D',
+  going: '#33200F',
   win: '#4ADE80',
   loss: '#FF7B7B',
   logoPlate: '#F3F5F3',
@@ -77,6 +80,7 @@ export const type = {
   score: { face: 'display', fontSize: 40, lineHeight: 48, fontWeight: '500', letterSpacing: -0.4 },
   words: { face: 'sans', fontSize: 20, lineHeight: 26, fontWeight: '600' },
   lead: { face: 'sans', fontSize: 21, lineHeight: 27, fontWeight: '600' }, // the first story
+  day: { face: 'sans', fontSize: 19, lineHeight: 24, fontWeight: '500' }, // a day of the calendar
   title: { face: 'sans', fontSize: 17, lineHeight: 22, fontWeight: '600' },
   heading: { face: 'sans', fontSize: 16, lineHeight: 21, fontWeight: '600' },
   body: { face: 'sans', fontSize: 15, lineHeight: 20, fontWeight: '500' },
