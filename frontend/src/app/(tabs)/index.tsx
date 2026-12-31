@@ -8,7 +8,7 @@ import { Fold } from '@/components/Fold';
 import { Half, Hero, Line } from '@/components/Half';
 import { FormDots, Pair, ResultScore, Row } from '@/components/Row';
 import { Page, useRefresh } from '@/components/Screen';
-import { ErrorState, OfflineNotice, Skeleton, SkeletonRows, T, TeamLogo } from '@/components/ui';
+import { Avatar, ErrorState, OfflineNotice, Skeleton, SkeletonRows, T, TeamLogo } from '@/components/ui';
 import { Words } from '@/components/Words';
 import { LEAGUE_RULES } from '@/config/leagueRules';
 import { plusMinusColor, signed } from '@/lib/colors';
@@ -27,9 +27,10 @@ const COLS: { key: Col; label: string }[] = [
   { key: 'wl', label: 'standings.colWL' }, { key: 'pm', label: 'standings.colPM' }, { key: 'pts', label: 'standings.colPts' },
   { key: 'form', label: 'standings.colForm' }, { key: 'streak', label: 'standings.colStreak' },
 ];
-const STATS: { key: LeaderStat; label: string }[] = [
-  { key: 'points', label: 'info.leadersPoints' }, { key: 'rebounds', label: 'info.leadersRebounds' }, { key: 'assists', label: 'info.leadersAssists' },
-  { key: 'steals', label: 'info.leadersSteals' }, { key: 'blocks', label: 'info.leadersBlocks' }, { key: 'plus_minus', label: 'info.leadersPlusMinus' },
+const STATS: { key: LeaderStat; label: string; say: string }[] = [
+  { key: 'points', label: 'stat.pts', say: 'info.leadersPoints' }, { key: 'rebounds', label: 'stat.reb', say: 'info.leadersRebounds' },
+  { key: 'assists', label: 'stat.ast', say: 'info.leadersAssists' }, { key: 'steals', label: 'stat.stl', say: 'info.leadersSteals' },
+  { key: 'blocks', label: 'stat.blk', say: 'info.leadersBlocks' }, { key: 'plus_minus', label: 'stat.pm', say: 'info.leadersPlusMinus' },
 ];
 
 /** League table points: 2 a win, 1 a loss. */
@@ -80,6 +81,7 @@ export default function StandingsScreen() {
     return s.streak.type && s.streak.count ? <ResultScore result={s.streak.type} score={String(s.streak.count)} streak /> : '–';
   };
 
+  const teamOf = (id: number) => logos.get(id)?.short_name || logos.get(id)?.name || '';
   const top = leaders.data?.[stat] ?? [];
   const lead = top[0];
   const leadValue = (v: number) => `${stat === 'plus_minus' && v > 0 ? '+' : ''}${formatNumber(v, lang, 1)}`;
@@ -129,15 +131,21 @@ export default function StandingsScreen() {
       : (
         <>
           <Half head={head} top>
-            {lead ? <Hero value={leadValue(lead.value)} label={`${initialName(lead.player.name, lead.player.first_name)}, ${logos.get(lead.team_id)?.short_name ?? ''}`}
-              onPress={() => openPage(`/player/${lead.player.id}`)} hint={lead.player.name} /> : null}
+            {lead ? <Hero value={leadValue(lead.value)} label={(
+              <View style={{ alignItems: 'center' }}>
+                <T v="label">{initialName(lead.player.name, lead.player.first_name)}</T>
+                <T muted>{teamOf(lead.team_id)}</T>
+              </View>
+            )}
+              onPress={() => openPage(`/player/${lead.player.id}`)} hint={`${lead.player.name}, ${teamOf(lead.team_id)}`} /> : null}
           </Half>
-          <Line circle={lead ? <TeamLogo uri={logos.get(lead.team_id)?.logo} size={40} /> : undefined} />
-          <Words<LeaderStat> value={stat} onChange={setStat} options={STATS.map((s) => ({ key: s.key, label: t(s.label) }))} />
+          <Line circle={lead ? <Avatar uri={lead.player.photo} name={lead.player.name} size={56} /> : undefined} />
+          <Words<LeaderStat> value={stat} onChange={setStat} options={STATS.map((s) => ({ key: s.key, label: t(s.label), say: t(s.say) }))} />
           <View style={{ marginTop: space.xs }}>
             {top.slice(1).map((l, i) => (
               <Row key={l.player.id} i={i} line={i > 0} left={i + 2} name={initialName(l.player.name, l.player.first_name)} value={leadValue(l.value)} valueKey={stat}
-                badge={<TeamLogo uri={logos.get(l.team_id)?.logo} size={28} />} onPress={() => openPage(`/player/${l.player.id}`)} label={l.player.name} />
+                badge={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Avatar uri={l.player.photo} name={l.player.name} size={34} /><TeamLogo uri={logos.get(l.team_id)?.logo} size={24} /></View>}
+                onPress={() => openPage(`/player/${l.player.id}`)} label={`${l.player.name}, ${teamOf(l.team_id)}, ${leadValue(l.value)}`} />
             ))}
           </View>
         </>
