@@ -14,7 +14,7 @@ import { useTheme } from '@/theme';
 
 import { nextMatches, type NextMatchProps } from './data';
 import { crestFile } from './images';
-import { courtLines, digitsOf } from './ink';
+import { DIGIT_HEIGHT, digitsOf } from './ink';
 
 const TASK = 'widgets-refresh';
 const native = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -30,7 +30,7 @@ try {
 
 async function withImages(p: NextMatchProps): Promise<NextMatchProps> {
   const [home, away] = await Promise.all([crestFile(p.home.logo), crestFile(p.away.logo)]);
-  const ink = Platform.OS === 'android' ? { digits: digitsOf(p.time), court: courtLines() } : {};
+  const ink = Platform.OS === 'android' ? { digits: digitsOf(p.time), digitHeight: DIGIT_HEIGHT } : {};
   return { ...p, ...ink, home: { ...p.home, logo: home }, away: { ...p.away, logo: away } };
 }
 

@@ -28,8 +28,7 @@
     "noData": "No data",
     "showLess": "Show less",
     "cancel": "Cancel",
-    "back": "Back",
-    "updated": "Updated {{time}}. Refresh"
+    "back": "Back"
   },
   "standings": {
     "plusMinus": "+/-",
@@ -226,10 +225,8 @@
     "season": "Regular season",
     "roundsOf": "{{done}} of {{total}} rounds",
     "rounds": "rounds",
-    "copaIn_one": "The Copa del Rey line is drawn after round {{round}}: {{count}} round to go",
-    "copaIn_other": "The Copa del Rey line is drawn after round {{round}}: {{count}} rounds to go",
-    "seasonLeft_one": "{{count}} round left before the playoffs",
-    "seasonLeft_other": "{{count}} rounds left before the playoffs"
+    "copaCut": "The Copa del Rey line is drawn after round {{round}}",
+    "playoffsAfter": "The playoffs start after round {{round}}"
   },
   "statLong": {
     "stl": "Steals",

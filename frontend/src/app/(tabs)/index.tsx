@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,6 +15,7 @@ import { plusMinusColor, signed } from '@/lib/colors';
 import { formatNumber, initialName, madridToday, ordinal } from '@/lib/format';
 import { heroOf, seasonProgress } from '@/lib/insights';
 import { type LeaderStat, teamForm } from '@/lib/matches';
+import { openPage } from '@/lib/open';
 import { standingZones } from '@/lib/zones';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -46,7 +46,6 @@ function Cut({ label }: { label: string }) {
 export default function StandingsScreen() {
   const { t } = useTranslation();
   const lang = useLang();
-  const router = useRouter();
   const { colors } = useTheme();
   const { prefs } = usePrefs();
   const [mode, setMode] = useState<Mode>('table');
@@ -94,8 +93,8 @@ export default function StandingsScreen() {
         {rows.map((s, i) => (
           <Fragment key={s.team.id}>
             {i === n - LEAGUE_RULES.relegation.places ? <Cut label={t('standings.relegationLine')} /> : null}
-            <Row i={i} left={s.position} mine={s.team.id === prefs.favoriteTeamId} name={s.team.short_name || s.team.name} value={value(s)} valueKey={col}
-              badge={<TeamLogo uri={s.team.logo} size={28} />} onPress={() => router.push(`/team/${s.team.id}`)}
+            <Row i={i} line={i > 0} left={s.position} mine={s.team.id === prefs.favoriteTeamId} name={s.team.short_name || s.team.name} value={value(s)} valueKey={col}
+              badge={<TeamLogo uri={s.team.logo} size={28} />} onPress={() => openPage(`/team/${s.team.id}`)}
               label={t('standings.rowLabel', { pos: s.position, team: s.team.name, wins: s.wins, losses: s.losses, pm: signed(s.plus_minus, lang) })} />
             {i === LEAGUE_RULES.playoffs.places - 1 && n > LEAGUE_RULES.playoffs.places ? <Cut label={t('standings.playoffLine')} /> : null}
           </Fragment>
@@ -118,7 +117,7 @@ export default function StandingsScreen() {
       : (
         <>
           <Half head={head} top>
-            {hero ? <Hero value={ordinal(hero.position, lang)} label={hero.team.name} onPress={() => router.push(`/team/${hero.team.id}`)} hint={hero.team.name} /> : null}
+            {hero ? <Hero value={ordinal(hero.position, lang)} label={hero.team.name} onPress={() => openPage(`/team/${hero.team.id}`)} hint={hero.team.name} /> : null}
           </Half>
           <Line circle={hero ? <TeamLogo uri={hero.team.logo} size={40} /> : undefined} />
           {table}
@@ -131,14 +130,14 @@ export default function StandingsScreen() {
         <>
           <Half head={head} top>
             {lead ? <Hero value={leadValue(lead.value)} label={`${initialName(lead.player.name, lead.player.first_name)}, ${logos.get(lead.team_id)?.short_name ?? ''}`}
-              onPress={() => router.push(`/player/${lead.player.id}`)} hint={lead.player.name} /> : null}
+              onPress={() => openPage(`/player/${lead.player.id}`)} hint={lead.player.name} /> : null}
           </Half>
           <Line circle={lead ? <TeamLogo uri={logos.get(lead.team_id)?.logo} size={40} /> : undefined} />
           <Words<LeaderStat> value={stat} onChange={setStat} options={STATS.map((s) => ({ key: s.key, label: t(s.label) }))} />
           <View style={{ marginTop: space.xs }}>
             {top.slice(1).map((l, i) => (
-              <Row key={l.player.id} i={i} left={i + 2} name={initialName(l.player.name, l.player.first_name)} value={leadValue(l.value)} valueKey={stat}
-                badge={<TeamLogo uri={logos.get(l.team_id)?.logo} size={28} />} onPress={() => router.push(`/player/${l.player.id}`)} label={l.player.name} />
+              <Row key={l.player.id} i={i} line={i > 0} left={i + 2} name={initialName(l.player.name, l.player.first_name)} value={leadValue(l.value)} valueKey={stat}
+                badge={<TeamLogo uri={logos.get(l.team_id)?.logo} size={28} />} onPress={() => openPage(`/player/${l.player.id}`)} label={l.player.name} />
             ))}
           </View>
         </>
@@ -146,7 +145,7 @@ export default function StandingsScreen() {
   );
 
   return (
-    <Page flush refresh={refresh} updated={mode === 'table' ? standings.dataUpdatedAt : leaders.dataUpdatedAt}>
+    <Page flush refresh={refresh}>
       {board}
       <OfflineNotice offline={standings.isError && !!rows} />
     </Page>

@@ -1,5 +1,4 @@
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, RefreshControl, ScrollView, View, type RefreshControlProps } from 'react-native';
@@ -7,6 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { bump } from '@/lib/haptics';
+import { closePage } from '@/lib/open';
 import { useTheme } from '@/theme';
 import { maxContentWidth, space, touch } from '@/theme/tokens';
 
@@ -43,12 +43,11 @@ export function Frame({ children }: { children: ReactNode }) {
 export function TopBar({ title, right, tone = 'up' }: { title?: string; right?: ReactNode; tone?: 'up' | 'bg' }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: tone === 'up' ? colors.up : colors.bg, paddingTop: insets.top }}>
       <View style={{ minHeight: touch, flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={4} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={4} onPress={() => closePage()}
           style={({ pressed }) => ({ width: touch, height: touch, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
           <Icon name="chevronLeft" size={22} color={colors.text} />
         </Pressable>
@@ -56,19 +55,6 @@ export function TopBar({ title, right, tone = 'up' }: { title?: string; right?: 
         <View style={{ minWidth: touch, minHeight: touch, alignItems: 'center', justifyContent: 'center' }}>{right}</View>
       </View>
     </View>
-  );
-}
-
-/** The last line of a page: when it was last updated, and the way to refresh it (pulling down works too). */
-export function Foot({ refresh, updated }: { refresh?: RefreshControlProps; updated?: number }) {
-  const { t, i18n } = useTranslation();
-  if (!refresh || !updated) return null;
-  const time = new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' }).format(updated);
-  return (
-    <Pressable accessibilityRole="button" onPress={() => { if (!refresh.refreshing) refresh.onRefresh?.(); }}
-      style={({ pressed }) => ({ minHeight: touch + 4, alignItems: 'center', justifyContent: 'center', marginTop: space.sm, opacity: pressed ? 0.55 : 1 })}>
-      <T muted>{t('common.updated', { time })}</T>
-    </Pressable>
   );
 }
 
@@ -119,9 +105,8 @@ export function Pullable({ refresh, children }: { refresh?: RefreshControlProps;
 
 const BAR_ROOM = 128; // the last row can scroll clear of the floating tab bar, also above a phone's three-button navigation
 
-/** A scrolling page. `flush`: no padding, the page lays out its own margins. `updated` (a time) adds the refresh line at the end; `bar` is false on
- * a page without the tab bar. */
-export function Page({ children, refresh, updated, tight, flush, bar = true }: { children: ReactNode; refresh?: RefreshControlProps; updated?: number; tight?: boolean; flush?: boolean; bar?: boolean }) {
+/** A scrolling page. `flush`: no padding, the page lays out its own margins. `bar` is false on a page without the tab bar. */
+export function Page({ children, refresh, tight, flush, bar = true }: { children: ReactNode; refresh?: RefreshControlProps; tight?: boolean; flush?: boolean; bar?: boolean }) {
   const insets = useSafeAreaInsets();
   const pad = flush ? { paddingTop: 0 } : { padding: space.lg, paddingTop: tight ? space.xs : space.lg };
   return (
@@ -129,7 +114,6 @@ export function Page({ children, refresh, updated, tight, flush, bar = true }: {
       <ScrollView style={{ flex: 1 }} {...bouncy} refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
         contentContainerStyle={{ ...pad, paddingBottom: bar ? BAR_ROOM : space.xl + 16 + insets.bottom, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {children}
-        <Foot refresh={refresh} updated={updated} />
       </ScrollView>
     </Pullable>
   );
@@ -140,14 +124,13 @@ const Gap = () => <View style={{ height: space.sm }} />;
 /** A page that is one long list (news). Only the cards near the screen exist, and a card that scrolls out is reused for the next
  * one (FlashList), so a hundred stories scroll like ten. Rows must take everything from their item: they keep no state of their own.
  * `flush`: the rows lay out their own margins and there is no gap between them. */
-export function ListPage<I>({ refresh, updated, flush, ListFooterComponent, contentContainerStyle, ...list }: FlashListProps<I> & { refresh: RefreshControlProps; updated?: number; flush?: boolean }) {
+export function ListPage<I>({ refresh, flush, contentContainerStyle, ...list }: FlashListProps<I> & { refresh: RefreshControlProps; flush?: boolean }) {
   return (
     <Pullable refresh={refresh}>
       <View style={{ flex: 1, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }}>
         <FlashList {...bouncy} refreshControl={<RefreshControl {...refresh} />} ItemSeparatorComponent={flush ? undefined : Gap} keyboardShouldPersistTaps="handled"
           maintainVisibleContentPosition={{ disabled: true }} // a filter replaces the whole list: nothing to hold in place
-          contentContainerStyle={{ ...(flush ? null : { padding: space.lg }), paddingBottom: BAR_ROOM, ...(contentContainerStyle as object) }}
-          ListFooterComponent={<>{ListFooterComponent as ReactNode}<Foot refresh={refresh} updated={updated} /></>} {...list} />
+          contentContainerStyle={{ ...(flush ? null : { padding: space.lg }), paddingBottom: BAR_ROOM, ...(contentContainerStyle as object) }} {...list} />
       </View>
     </Pullable>
   );

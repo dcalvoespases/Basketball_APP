@@ -17,14 +17,14 @@ export type NextMatchProps = {
   url: string; // where a tap goes: that game's screen
   theme: ThemeMode; // the app's own light/dark setting
   digits: { uri: string; width: number }[]; // the time drawn in the app's title font (Android widgets only have system fonts)
-  court: string; // faint court lines behind everything
+  digitHeight: number;
 };
 
 type Say = (key: string) => string;
 const NOBODY: Side = { name: '', abbr: '', logo: '' };
 
 export const emptyProps = (t: Say, theme: ThemeMode = 'system'): NextMatchProps => ({
-  empty: true, emptyText: t('widget.empty'), home: NOBODY, away: NOBODY, time: '', day: '', url: 'acbbasketball://today', theme, digits: [], court: '',
+  empty: true, emptyText: t('widget.empty'), home: NOBODY, away: NOBODY, time: '', day: '', url: 'acbbasketball://today', theme, digits: [], digitHeight: 0,
 });
 
 const side = (team: TeamBrief | null): Side => (team ? { name: team.name ?? '', abbr: team.abbr ?? '', logo: team.logo ?? '' } : NOBODY);

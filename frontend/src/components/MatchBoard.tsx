@@ -60,6 +60,30 @@ function Side({ team, score, dim, crest }: { team: TeamBrief | null; score: numb
   );
 }
 
+/** The centre circle of a game: the quarter and the clock inside an orange line while it is live, the time and the day before it, or the word Final. */
+export function Clock({ m }: { m: Match }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const live = m.state === 'live', done = m.state === 'finished';
+  const time = m.state === 'unscheduled' ? null : m.time; // a game with no date yet carries a placeholder time
+  const day = m.date ? formatDayMonth(m.date) : '';
+  return (
+    <View style={{ width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: live ? colors.accentFill : colors.line, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+      {live ? (
+        <>
+          <T v="caption" color={colors.accent}>{m.quarter ? t('info.quarter', { n: m.quarter }) : t('info.live')}</T>
+          <T v="label" num>{m.time_left ?? ''}</T>
+        </>
+      ) : done ? <T v="caption">{t('calendar.final')}</T> : (
+        <>
+          {time ? <T v="label" num>{time}</T> : <T v="caption" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>{t('common.tbc')}</T>}
+          {time && day ? <T v="caption" muted numberOfLines={1}>{day}</T> : null}
+        </>
+      )}
+    </View>
+  );
+}
+
 /** A game as a whole court lying down: one team on each half, the clock in the centre circle. Live: the quarter and the clock, and the
  * circle's line turns orange (the ball). Before the game: the time and the day. Finished: the word Final. The halfway line draws itself
  * when the board is first shown. `onPress` makes the centre circle open the game. */
@@ -80,21 +104,7 @@ export function MatchBoard({ m, onPress }: { m: Match; onPress?: () => void }) {
   const crest = open ? 56 : 36;
   const day = m.date ? formatDayMonth(m.date) : '';
   const label = `${m.home.team?.name ?? ''} ${h ?? ''} - ${a ?? ''} ${m.away.team?.name ?? ''}. ${live ? `${t('info.live')}, ${m.quarter ? t('info.quarter', { n: m.quarter }) : ''} ${m.time_left ?? ''}` : done ? t('calendar.final') : `${time ? day : ''} ${time ?? t('common.tbc')}`}`;
-  const circle = (
-    <View style={{ width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: live ? colors.accentFill : colors.line, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-      {live ? (
-        <>
-          <T v="caption" color={colors.accent}>{m.quarter ? t('info.quarter', { n: m.quarter }) : t('info.live')}</T>
-          <T v="label" num>{m.time_left ?? ''}</T>
-        </>
-      ) : done ? <T v="caption">{t('calendar.final')}</T> : (
-        <>
-          {time ? <T v="label" num>{time}</T> : <T v="caption" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>{t('common.tbc')}</T>}
-          {time && day ? <T v="caption" muted numberOfLines={1}>{day}</T> : null}
-        </>
-      )}
-    </View>
-  );
+  const circle = <Clock m={m} />;
   return (
     <View accessible={!onPress} accessibilityLabel={onPress ? undefined : label} style={{ height, backgroundColor: colors.up }}>
       {/* only the lines that fit whole: the court's edge, the halfway line and the circle; names and scores stand where the lanes and hoops would be */}

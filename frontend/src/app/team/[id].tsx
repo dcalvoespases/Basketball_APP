@@ -53,7 +53,7 @@ export default function TeamScreen() {
   return (
     <Frame>
       {top}
-      <Page flush bar={false} refresh={refresh} updated={team.dataUpdatedAt}>
+      <Page flush bar={false} refresh={refresh}>
         <Half>
           <Hero value={s ? ordinal(s.position, lang) : undefined} name={s ? undefined : d.name} label={s ? d.name : undefined} />
         </Half>

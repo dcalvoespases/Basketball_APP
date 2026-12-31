@@ -3,9 +3,10 @@ import * as Device from 'expo-device';
 import { Linking, Platform } from 'react-native';
 
 import { post } from '@/api/client';
-import { router } from 'expo-router';
 
 import type { NotifType } from '@/api/types';
+
+import { openPage } from './open';
 
 export type PushResult = 'registered' | 'unavailable' | 'denied' | 'error';
 /** The system's notification permission for this app; 'unsupported' on the web, simulators and Expo Go. */
@@ -47,7 +48,7 @@ export function installNotificationHandler() {
     N.addNotificationResponseReceivedListener((r) => {
       const to = notificationTarget(r.notification.request.content.data as Record<string, unknown>);
       if (to?.startsWith('http')) Linking.openURL(to).catch(() => undefined);
-      else if (to) router.push(to as never);
+      else if (to) openPage(to);
     });
   }).catch(() => undefined);
 }

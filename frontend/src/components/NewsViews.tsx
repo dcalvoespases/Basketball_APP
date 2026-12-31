@@ -1,31 +1,32 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import type { ApiEvent, NewsItem } from '@/api/types';
 import { timeAgo } from '@/lib/format';
+import { openLink, openPage } from '@/lib/open';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { radius, SIDE } from '@/theme/tokens';
 
+import { Rule } from './Row';
 import { TeamLink } from './TeamLink';
-import { openLink, T, TeamLogo } from './ui';
+import { T, TeamLogo } from './ui';
 
 /** Cards with a photo are reused only for cards with a photo. */
 export const newsType = (n: NewsItem, first?: boolean) => (first && n.image ? 'first' : n.image ? 'photo' : 'text');
 
 /** A story on the plain page, no outline: the headline (with a small photo at the right, or a large one when it is the first story) and
  * one quiet line under it: the team, the source and how long ago, and the player it is about as a link. A tap opens the original. */
-export function NewsRow({ n, first }: { n: NewsItem; first?: boolean }) {
+export function NewsRow({ n, first, line }: { n: NewsItem; first?: boolean; line?: boolean }) {
   const lang = useLang();
-  const router = useRouter();
   const { colors } = useTheme();
   const kind = n.category === 'injury' || n.category === 'transfer' ? n.category_label : '';
   const note = [n.source, timeAgo(n.published_at, lang), kind].filter(Boolean).join(', ');
   const big = first && !!n.image;
   return (
     <View style={{ paddingHorizontal: SIDE, paddingVertical: 14, gap: 8 }}>
+      {line ? <Rule /> : null}
       <Pressable accessibilityRole="link" accessibilityLabel={`${n.title}. ${n.source}`} onPress={() => openLink(n.link)}
         style={({ pressed }) => ({ gap: 12, opacity: pressed ? 0.55 : 1, flexDirection: big ? 'column' : 'row', alignItems: big ? 'stretch' : 'flex-start' })}>
         {big ? <Image source={{ uri: n.image! }} recyclingKey={n.image!} cachePolicy="memory-disk" contentFit="cover" transition={200} accessibilityLabel=""
@@ -38,7 +39,7 @@ export function NewsRow({ n, first }: { n: NewsItem; first?: boolean }) {
         {n.teams[0] ? <TeamLink team={n.teams[0]} hitSlop={14}><TeamLogo uri={n.teams[0].logo} size={16} /></TeamLink> : null}
         <T v="caption" muted style={{ flexShrink: 1 }}>{note}</T>
         {n.player ? (
-          <Pressable accessibilityRole="link" accessibilityLabel={n.player.name} hitSlop={8} onPress={() => router.push(`/player/${n.player!.id}`)}>
+          <Pressable accessibilityRole="link" accessibilityLabel={n.player.name} hitSlop={8} onPress={() => openPage(`/player/${n.player!.id}`)}>
             <T v="caption" style={{ textDecorationLine: 'underline' }}>{n.player.name}</T>
           </Pressable>
         ) : null}
@@ -48,12 +49,13 @@ export function NewsRow({ n, first }: { n: NewsItem; first?: boolean }) {
 }
 
 /** Something the backend noticed (a final score, a top performer...), in the same quiet style: the kind and time, then the line. */
-export function EventRow({ e }: { e: ApiEvent }) {
+export function EventRow({ e, line }: { e: ApiEvent; line?: boolean }) {
   const lang = useLang();
   const { t } = useTranslation();
   const link = typeof e.data.link === 'string' ? e.data.link : null;
   const body = (
     <>
+      {line ? <Rule /> : null}
       <View style={{ flex: 1, gap: 2 }}>
         <T v="caption" muted>{`${t(`event.${e.type}`)}, ${timeAgo(e.created_at, lang)}`}</T>
         <T v="heading" numberOfLines={2}>{e.title}</T>

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -12,10 +12,11 @@ import { Half, Hero, Line } from '@/components/Half';
 import { NewsRow } from '@/components/NewsViews';
 import { Heading, Pair, Row } from '@/components/Row';
 import { Frame, Page, TopBar, useRefresh } from '@/components/Screen';
-import { Backend, EmptyState, ErrorState, OfflineNotice, openLink, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Backend, EmptyState, ErrorState, OfflineNotice, Skeleton, T, TeamLogo } from '@/components/ui';
 import { Words } from '@/components/Words';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ageFromBirth, formatBirthDate, formatDayMonth, formatNumber, keepScores } from '@/lib/format';
+import { openLink, openPage } from '@/lib/open';
 import { fg2Pct } from '@/lib/stats';
 import { useLang } from '@/state/prefs';
 import { useTheme } from '@/theme';
@@ -45,38 +46,31 @@ function Three({ s }: { s: Stats }) {
   );
 }
 
-function PlusMinus({ p }: { p: Player }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const { colors } = useTheme();
-  if (typeof p.plus_minus === 'string') return <Pair label={t('player.plusMinus')} value={<Backend value={p.plus_minus} v="label" />} />;
-  const v = p.plus_minus.per_game;
-  return (
-    <>
-      <Pair label={t('player.plusMinus')} value={<T v="label" num color={plusMinusColor(v, colors)}>{v == null ? '–' : signed(v, lang)}</T>} />
-      {p.plus_minus.total != null ? <Pair label={t('player.plusMinusSeason')} value={<T v="label" num color={plusMinusColor(p.plus_minus.total, colors)}>{signed(p.plus_minus.total, lang)}</T>} /> : null}
-    </>
-  );
-}
-
+/** The other numbers of the season as a grid, three to a line with thin lines between them: the number, and what it is under it. */
 function Averages({ p }: { p: Player }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const { colors } = useTheme();
   const s = p.season.averages ?? {};
+  const pm = typeof p.plus_minus === 'string' ? null : p.plus_minus;
   const n1 = (v: number | null | undefined) => formatNumber(v ?? 0, lang, 1);
   const pct = (v: number | null | undefined) => `${n1(v)}%`;
+  const cells: [label: string, value: string, color?: string][] = [
+    [t('statLong.gp'), String(s.games ?? 0)], [t('statLong.min'), s.minutes ?? '0:00'], [t('statLong.val'), n1(s.valuation)],
+    [t('statLong.stl'), n1(s.steals)], [t('statLong.blk'), n1(s.blocks)], [t('live.to'), n1(s.turnovers)],
+    [t('statLong.fg2'), pct(s.fg2_pct ?? fg2Pct(s))], [t('statLong.fg3'), pct(s.fg3_pct)], [t('statLong.ft'), pct(s.ft_pct)],
+    [t('live.fouls'), n1(s.fouls)], [t('player.plusMinus'), signed(pm?.per_game, lang), plusMinusColor(pm?.per_game, colors)], [t('player.plusMinusSeason'), signed(pm?.total, lang), plusMinusColor(pm?.total, colors)],
+  ];
   return (
-    <>
-      <Pair label={t('statLong.min')} value={s.minutes ?? '0:00'} />
-      <Pair label={t('statLong.gp')} value={String(s.games ?? 0)} />
-      <Pair label={t('statLong.stl')} value={n1(s.steals)} />
-      <Pair label={t('statLong.blk')} value={n1(s.blocks)} />
-      <Pair label={t('statLong.val')} value={n1(s.valuation)} />
-      <Pair label={t('statLong.fg2')} value={pct(s.fg2_pct ?? fg2Pct(s))} />
-      <Pair label={t('statLong.fg3')} value={pct(s.fg3_pct)} />
-      <Pair label={t('statLong.ft')} value={pct(s.ft_pct)} />
-      <PlusMinus p={p} />
-    </>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      {cells.map(([label, value, color], i) => (
+        <View key={label} accessible accessibilityLabel={`${label} ${value}`}
+          style={{ width: '33.33%', minHeight: 76, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, paddingVertical: 10, borderColor: colors.rule, borderTopWidth: i > 2 ? 1 : 0, borderLeftWidth: i % 3 ? 1 : 0 }}>
+          <T v="words" num color={color}>{value}</T>
+          <T v="caption" muted numberOfLines={2} style={{ textAlign: 'center' }}>{label}</T>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -140,7 +134,6 @@ export default function PlayerScreen() {
   const pid = Number(id);
   const { t } = useTranslation();
   const lang = useLang();
-  const router = useRouter();
   const { colors } = useTheme();
   const q = usePlayer(pid);
   const [allGames, setAllGames] = useState(false);
@@ -165,11 +158,11 @@ export default function PlayerScreen() {
   return (
     <Frame>
       {top}
-      <Page flush bar={false} refresh={refresh} updated={q.dataUpdatedAt}>
+      <Page flush bar={false} refresh={refresh}>
         <Half>
           {bad ? <T v="caption" color={colors.loss} style={{ textAlign: 'center' }}>{p.status.label}</T> : null}
           <Hero name={p.name} label={p.team ? (
-            <Pressable accessibilityRole="link" accessibilityLabel={p.team.name} onPress={() => router.push(`/team/${p.team!.id}`)} hitSlop={6}
+            <Pressable accessibilityRole="link" accessibilityLabel={p.team.name} onPress={() => openPage(`/team/${p.team!.id}`)} hitSlop={6}
               style={({ pressed }) => ({ minHeight: touch - 12, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.55 : 1 })}>
               <TeamLogo uri={p.team.logo} size={20} />
               <T muted style={{ textDecorationLine: 'underline' }}>{where}</T>
@@ -179,11 +172,11 @@ export default function PlayerScreen() {
         <Line circle={<T v="title" num>{p.number ?? '–'}</T>} />
         <Three s={avg} />
         <View style={{ marginTop: space.lg }}>
+          <Fold title={t('player.about')}><About p={p} /></Fold>
           <Fold title={t('player.allAverages')}><Averages p={p} /></Fold>
           <Fold title={t('player.shotsIn')}><Shots p={p} /></Fold>
-          <Fold title={t('player.about')}><About p={p} /></Fold>
           {news.data?.length ? (
-            <Fold title={t('player.tabNews')} plain>{news.data.slice(0, 6).map((n) => <NewsRow key={n.id} n={n} />)}</Fold>
+            <Fold title={t('player.tabNews')} plain>{news.data.slice(0, 6).map((n, i) => <NewsRow key={n.id} n={n} line={i > 0} />)}</Fold>
           ) : null}
         </View>
 
@@ -192,9 +185,9 @@ export default function PlayerScreen() {
           <>
             <Words<Col> value={col} onChange={setCol} options={COLS.map((c) => ({ key: c.key, label: t(c.label) }))} />
             {list.map((g, i) => (
-              <Row key={g.match_id} i={i} name={g.opponent?.short_name ?? '–'} badge={<TeamLogo uri={g.opponent?.logo} size={28} />}
+              <Row key={g.match_id} i={i} line={i > 0} name={g.opponent?.short_name ?? '–'} badge={<TeamLogo uri={g.opponent?.logo} size={28} />}
                 small={<T v="caption" muted>{g.result ? <T v="caption" color={g.result === 'W' ? colors.win : colors.loss}>{t(g.result === 'W' ? 'common.win' : 'common.loss')}</T> : null}{keepScores(`${g.result ? ` ${g.score.team}-${g.score.opponent}, ` : ''}${formatDayMonth(g.date)}, ${t(g.is_home ? 'common.home' : 'common.away').toLowerCase()}`)}</T>}
-                value={value(g)} valueKey={col} onPress={() => router.push(`/match/${g.match_id}`)} label={g.opponent?.name ?? ''} />
+                value={value(g)} valueKey={col} onPress={() => openPage(`/match/${g.match_id}`)} label={g.opponent?.name ?? ''} />
             ))}
             {p.last5.length > 4 || allGames ? <Row name={t(allGames ? 'common.showLess' : 'common.viewAll')} onPress={() => setAllGames((v) => !v)} /> : null}
           </>

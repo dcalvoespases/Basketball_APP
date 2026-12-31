@@ -1,14 +1,15 @@
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { usePrefetchMatch } from '@/api/hooks';
 import type { Match } from '@/api/types';
 import { formatDayMonth, usualName } from '@/lib/format';
+import { openPage } from '@/lib/open';
 import { useTheme } from '@/theme';
 import { GAME_ROW, SIDE } from '@/theme/tokens';
 
-import { Ball, ResultScore } from './Row';
+import { Icon } from './Icon';
+import { Ball, ResultScore, Rule } from './Row';
 import { T, TeamLogo } from './ui';
 import { usePrefs } from '@/state/prefs';
 
@@ -33,8 +34,8 @@ const winner = (m: Match): 'home' | 'away' | null =>
 /** The one game line of the app (Today, Calendar, a team's games). Two teams around the middle: the name and crest of each, and in the
  * centre the score, or the time before the game, with a small line under it: the live quarter and clock (with the ball), the day, or the word
  * Going when you attend. With `teamId` (a team's own list) the line is about that team: the day, the opponent, and the result or the time.
- * A finished loser is quiet; your team is bold. */
-export function MatchCard({ m, highlightTeam, showDate, teamId }: { m: Match; highlightTeam?: number | null; showDate?: boolean; teamId?: number }) {
+ * A finished loser is quiet; your team is bold, with a star by its name. */
+export function MatchCard({ m, highlightTeam, showDate, teamId, line }: { m: Match; highlightTeam?: number | null; showDate?: boolean; teamId?: number; line?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const status = useMatchStatus()(m);
@@ -42,8 +43,8 @@ export function MatchCard({ m, highlightTeam, showDate, teamId }: { m: Match; hi
   const going = usePrefs().prefs.attending.includes(m.id);
   const prefetch = usePrefetchMatch();
   const warm = () => prefetch(m.id, m.state === 'finished');
-  const open = () => router.push(`/match/${m.id}`);
-  const label = `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}${going ? `. ${t('attend.on')}` : ''}`;
+  const show = () => openPage(`/match/${m.id}`);
+  const label = `${t('live.open')}: ${m.home.team?.short_name ?? ''} - ${m.away.team?.short_name ?? ''}${going ? `. ${t('attend.on')}` : ''}${highlightTeam != null && [m.home.team?.id, m.away.team?.id].includes(highlightTeam) ? `. ${t('calendar.favoritePlays')}` : ''}`;
   const day = m.date ? formatDayMonth(m.date) : '';
   const style = { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: GAME_ROW, paddingHorizontal: teamId != null ? SIDE : 12, paddingVertical: 4 } as const; // a little less on the sides: long club names need the room
   const press = ({ pressed }: { pressed: boolean }) => [style, { opacity: pressed ? 0.55 : 1 }];
@@ -54,7 +55,8 @@ export function MatchCard({ m, highlightTeam, showDate, teamId }: { m: Match; hi
     const own = home ? m.home.score : m.away.score, against = home ? m.away.score : m.home.score;
     const result = w ? ((w === 'home') === home ? 'W' : 'L') : null;
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={open} onPressIn={warm} style={press}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={show} onPressIn={warm} style={press}>
+        {line ? <Rule /> : null}
         <T v="body" muted num style={{ width: 52 }}>{day}</T>
         <TeamLogo uri={other.team?.logo} size={28} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -82,11 +84,15 @@ export function MatchCard({ m, highlightTeam, showDate, teamId }: { m: Match; hi
   const name = (side: 'home' | 'away', align: 'left' | 'right') => {
     const team = m[side].team, mine = fav(team?.id);
     return (
-      <T v={mine ? 'label' : 'body'} muted={w != null && w !== side} numberOfLines={2} style={{ flex: 1, minWidth: 0, textAlign: align }}>{usualName(team?.short_name)}</T>
+      <View style={{ flex: 1, minWidth: 0, flexDirection: side === 'home' ? 'row' : 'row-reverse', alignItems: 'center', gap: 3 }}>
+        <T v={mine ? 'label' : 'body'} muted={w != null && w !== side} numberOfLines={2} style={{ flex: 1, minWidth: 0, textAlign: align }}>{usualName(team?.short_name)}</T>
+        {mine ? <View style={side === 'home' ? { marginRight: -4 } : { marginLeft: -4 }}><Icon name="star" size={12} color={colors.accentFill} filled /></View> : null}
+      </View>
     );
   };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={open} onPressIn={warm} style={press}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={show} onPressIn={warm} style={press}>
+      {line ? <Rule /> : null}
       {name('home', 'right')}
       <TeamLogo uri={m.home.team?.logo} size={24} />
       <View style={{ width: 72, alignItems: 'center' }}>

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -19,6 +19,7 @@ import { Words } from '@/components/Words';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ordinal } from '@/lib/format';
 import { bestPlayers, decisiveQuarter, played } from '@/lib/matches';
+import { openPage } from '@/lib/open';
 import { useLang, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 import { SIDE, space, touch } from '@/theme/tokens';
@@ -64,11 +65,10 @@ const surname = (p: BoxPlayer) => {
 /** The best of each team in points, rebounds and assists: name and number, the stat in the middle. A tap opens the player. */
 function Best({ box }: { box: NonNullable<MatchDetail['boxscore']> }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const rows = bestPlayers(box);
   if (!rows.length) return null;
   const side = (p: BoxPlayer, v: number, align: 'left' | 'right') => (
-    <Pressable accessibilityRole="link" accessibilityLabel={p.name ?? ''} onPress={() => router.push(`/player/${p.player_id}`)}
+    <Pressable accessibilityRole="link" accessibilityLabel={p.name ?? ''} onPress={() => openPage(`/player/${p.player_id}`)}
       style={({ pressed }) => ({ flex: 1, minHeight: touch, justifyContent: 'center', alignItems: align === 'left' ? 'flex-start' : 'flex-end', opacity: pressed ? 0.55 : 1 })}>
       <View style={{ flexDirection: align === 'left' ? 'row' : 'row-reverse', alignItems: 'baseline', gap: 8 }}>
         <T v="label" num>{v}</T>
@@ -120,7 +120,6 @@ const ROW_H = 36;
 function BoxTable({ side, live }: { side: BoxSide; live?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const router = useRouter();
   const lang = useLang();
   const list = [...side.on_court, ...side.bench].filter(played);
   const ma = (v?: [number, number]) => (v ? `${v[0]}/${v[1]}` : '–'); // data saved by an older server may lack it
@@ -140,7 +139,7 @@ function BoxTable({ side, live }: { side: BoxSide; live?: boolean }) {
         <View style={{ width: NAME_W }}>
           <View style={{ height: 24 }} />
           {list.map((p) => (
-            <Pressable key={p.player_id} accessibilityRole="link" accessibilityLabel={p.name ?? ''} onPress={() => router.push(`/player/${p.player_id}`)}
+            <Pressable key={p.player_id} accessibilityRole="link" accessibilityLabel={p.name ?? ''} onPress={() => openPage(`/player/${p.player_id}`)}
               style={({ pressed }) => ({ height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.55 : 1 })}>
               <View style={{ width: 9 }}>{live && p.on_court && !out(p) ? <Ball /> : null}</View>
               <T v="caption" num muted style={{ width: 20, textAlign: 'right' }}>{p.number ?? ''}</T>
@@ -188,7 +187,6 @@ function EveryPlayer({ m, box, live }: { m: MatchDetail; box: NonNullable<MatchD
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
-  const router = useRouter();
   const { colors } = useTheme();
   const { prefs } = usePrefs();
   const q = useMatch(Number(id));
@@ -196,7 +194,7 @@ export default function MatchScreen() {
   const m = q.data;
   const title = m ? t('common.round', { n: m.round }) : '';
   const landscape = m?.state === 'live' ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('live.landscape')} onPress={() => router.push(`/landscape/${m.id}`)}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('live.landscape')} onPress={() => openPage(`/landscape/${m.id}`)}
       style={({ pressed }) => ({ width: touch, height: touch, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
       <Icon name="landscape" size={22} color={colors.text} />
     </Pressable>
@@ -210,7 +208,7 @@ export default function MatchScreen() {
   return (
     <Frame>
       {top}
-      <Page flush bar={false} refresh={refresh} updated={q.dataUpdatedAt}>
+      <Page flush bar={false} refresh={refresh}>
         <Rise y={0} ms={240} at={0}>
           <MatchBoard m={m} />
         </Rise>
