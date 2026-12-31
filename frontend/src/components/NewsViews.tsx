@@ -36,7 +36,7 @@ export function NewsRow({ n, first, line }: { n: NewsItem; first?: boolean; line
           style={{ width: 76, height: 76, borderRadius: radius.thumb, backgroundColor: colors.soft }} /> : null}
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        {n.teams[0] ? <TeamLink team={n.teams[0]} hitSlop={14}><TeamLogo uri={n.teams[0].logo} size={16} /></TeamLink> : null}
+        {n.teams[0] ? <TeamLink team={n.teams[0]} hitSlop={14}><TeamLogo uri={n.teams[0].logo} size={20} /></TeamLink> : null}
         <T v="caption" muted style={{ flexShrink: 1 }}>{note}</T>
         {n.player ? (
           <Pressable accessibilityRole="link" accessibilityLabel={n.player.name} hitSlop={8} onPress={() => openPage(`/player/${n.player!.id}`)}>

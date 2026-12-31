@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +11,7 @@ import { Half, Hero, Line } from '@/components/Half';
 import { NewsRow } from '@/components/NewsViews';
 import { Heading, Pair, Row } from '@/components/Row';
 import { Frame, Page, TopBar, useRefresh } from '@/components/Screen';
-import { Backend, EmptyState, ErrorState, OfflineNotice, Skeleton, T, TeamLogo } from '@/components/ui';
+import { Avatar, Backend, EmptyState, ErrorState, OfflineNotice, Skeleton, T, TeamLogo } from '@/components/ui';
 import { Words } from '@/components/Words';
 import { plusMinusColor, signed } from '@/lib/colors';
 import { ageFromBirth, formatBirthDate, formatDayMonth, formatNumber, keepScores } from '@/lib/format';
@@ -112,8 +111,6 @@ function About({ p }: { p: Player }) {
   const bad = s.state === 'injured';
   return (
     <View style={{ gap: 2 }}>
-      {p.photo ? <Image source={{ uri: p.photo_transparent ?? p.photo }} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.soft, alignSelf: 'center', marginBottom: space.sm }}
-        contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={p.name} /> : null}
       {bio?.height_m ? <Pair label={t('player.bio.height')} value={`${bio.height_m} m`} /> : null}
       {bio?.birth_date ? <Pair label={t('player.bio.born')} value={formatBirthDate(bio.birth_date, lang)} small={age != null ? t('player.age', { n: age }) : undefined} /> : null}
       {bio?.nationality ? <Pair label={t('player.bio.nationality')} value={bio.nationality} /> : null}
@@ -154,7 +151,9 @@ export default function PlayerScreen() {
     if (v == null) return '–';
     return typeof v === 'number' && col === 'plus_minus' ? <T v="label" num color={plusMinusColor(v, colors)}>{signed(v, lang)}</T> : String(v);
   };
-  const where = [p.position.label, p.team?.name].filter(Boolean).join(', ');
+  const where = (
+    <T muted style={{ flexShrink: 1, textAlign: 'center' }}>{p.number ? <T v="label" num>{`#${p.number}  `}</T> : null}{[p.position.label, p.team?.name].filter(Boolean).join(', ')}</T>
+  );
   return (
     <Frame>
       {top}
@@ -162,14 +161,14 @@ export default function PlayerScreen() {
         <Half>
           {bad ? <T v="caption" color={colors.loss} style={{ textAlign: 'center' }}>{p.status.label}</T> : null}
           <Hero name={p.name} label={p.team ? (
-            <Pressable accessibilityRole="link" accessibilityLabel={p.team.name} onPress={() => openPage(`/team/${p.team!.id}`)} hitSlop={6}
+            <Pressable accessibilityRole="link" accessibilityLabel={[p.number && `#${p.number}`, p.position.label, p.team.name].filter(Boolean).join(', ')} onPress={() => openPage(`/team/${p.team!.id}`)} hitSlop={6}
               style={({ pressed }) => ({ minHeight: touch - 12, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.55 : 1 })}>
-              <TeamLogo uri={p.team.logo} size={20} />
-              <T muted style={{ textDecorationLine: 'underline' }}>{where}</T>
+              <TeamLogo uri={p.team.logo} size={26} />
+              {where}
             </Pressable>
           ) : where} />
         </Half>
-        <Line circle={<T v="title" num>{p.number ?? '–'}</T>} />
+        <Line circle={<Avatar uri={p.photo} name={p.name} size={56} />} />
         <Three s={avg} />
         <View style={{ marginTop: space.lg }}>
           <Fold title={t('player.about')}><About p={p} /></Fold>

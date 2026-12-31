@@ -1,6 +1,6 @@
-import { Image } from 'expo-image';
+import { Image, type ImageProps } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { PixelRatio, StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { TODO_MARKER } from '@/api/types';
 import { keepScores } from '@/lib/format';
@@ -34,11 +34,22 @@ export function Backend({ value, v = 'body', style }: { value: string | number |
   return <T v={v} style={style}>{value == null ? '–' : String(value)}</T>;
 }
 
+/** A small round picture's image, without jagged edges. Android shrinks a PNG by keeping one pixel out of every several, so the image
+ * is asked for at twice its size and halved on the screen, where each pixel is the average of four. */
+function Picture({ uri, size, ...rest }: { uri: string; size: number } & Omit<ImageProps, 'source' | 'style'>) {
+  const px = PixelRatio.roundToNearestPixel(size);
+  return (
+    <View style={{ width: px, height: px }}>
+      <Image source={{ uri }} recyclingKey={uri} {...rest} style={{ position: 'absolute', left: 0, top: 0, width: px * 2, height: px * 2, transformOrigin: 'top left', transform: [{ scale: 0.5 }] }} />
+    </View>
+  );
+}
+
 export function TeamLogo({ uri, size = 32 }: { uri: string | null | undefined; size?: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.logoPlate, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {uri ? <Image source={{ uri }} style={{ width: size * 0.74, height: size * 0.74 }} recyclingKey={uri} contentFit="contain" transition={150} aria-hidden /> : null}
+      {uri ? <Picture uri={uri} size={size * 0.74} contentFit="contain" transition={150} aria-hidden /> : null}
     </View>
   );
 }
@@ -47,8 +58,8 @@ export function Avatar({ uri, name, size = 44, ring }: { uri: string | null | un
   const { colors } = useTheme();
   const initials = name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: ring ? 2 : 0, borderColor: colors.accentFill }}>
-      {uri ? <Image source={{ uri }} style={{ width: size, height: size }} recyclingKey={uri} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={name} />
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: ring ? 2 : StyleSheet.hairlineWidth, borderColor: ring ? colors.accentFill : colors.line }}>
+      {uri ? <Picture uri={uri} size={size} contentFit="cover" contentPosition="top" transition={200} accessibilityLabel={name} />
         : <T v="label" muted>{initials}</T>}
     </View>
   );
